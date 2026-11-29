@@ -853,6 +853,49 @@ describe('analyzeGame, engines that are slow, silent or asleep (1.1.1)', () => {
     expect({ ...third.analysis, createdAt: '' }).toEqual({ ...second.analysis, createdAt: '' });
   });
 
+  it('a game whose positions are all known starts no engine (speed round 1.4.1, A2)', async () => {
+    let created = 0;
+    const analyzeGame = createAnalyzeGame({
+      engines: 4,
+      createEngine: () => {
+        created += 1;
+        return fakeEngine();
+      },
+      loadOpeningBook,
+      now: () => new Date('2026-11-13T12:00:00Z'),
+    });
+    const once = () =>
+      new Promise<AnalysisEvent>((resolve) =>
+        analyzeGame(game, options, (event) => {
+          if (event.type === 'completed' || event.type === 'failed') resolve(event);
+        }),
+      );
+    const first = await once();
+    expect(created).toBe(4);
+    const second = await once();
+    expect(created).toBe(4);
+    if (first.type !== 'completed' || second.type !== 'completed') throw new Error('not completed');
+    expect({ ...second.analysis, createdAt: '' }).toEqual({ ...first.analysis, createdAt: '' });
+  });
+
+  it('a game with fewer positions to search than engines starts only as many as it needs', async () => {
+    let created = 0;
+    const short = { ...game, id: 'short', moves: game.moves.slice(0, 1) };
+    const events = await run(
+      {
+        engines: 8,
+        createEngine: () => {
+          created += 1;
+          return fakeEngine();
+        },
+      },
+      options,
+      short,
+    ).done;
+    expect(events.at(-1)?.type).toBe('completed');
+    expect(created).toBe(2);
+  });
+
   it('positions searched for one game are not searched again for another (perf round)', async () => {
     const searched: Array<{ fen: string; depth: number }> = [];
     const base = fakeEngine();
@@ -884,5 +927,183 @@ describe('analyzeGame, engines that are slow, silent or asleep (1.1.1)', () => {
     expect((await once(opening, options.depth + 2)).type).toBe('completed');
     expect(searched).toHaveLength(85 + 21);
     expect(searched.slice(85).every((s) => s.depth === options.depth + 2)).toBe(true);
+  });
+});
+
+// Speed round 1.4.1, A3 (docs/analysis-speed-plan.md): told which games come next, the analyser
+// keeps its engines between games and searches the next game's positions while the running one
+// ends. The analyses stay exactly what each game gives alone.
+describe('analyzeGame in a batch (speed round 1.4.1, A3)', () => {
+  /** Engines that answer from the recorded evaluations after `ms` of real time. */
+  function slowPool(ms: number) {
+    const engines: FakeEngine[] = [];
+    const searched: Array<{ fen: string; at: number }> = [];
+    let clock = 0;
+    const base = fakeEngine();
+    const analyzeGame = createAnalyzeGame({
+      engines: 4,
+      createEngine: () => {
+        const engine = fakeEngine({
+          evaluate: (fen, depth, signal) => {
+            searched.push({ fen, at: clock });
+            return new Promise<RawEval>((resolve, reject) =>
+              setTimeout(() => base.evaluate(fen, depth, signal).then(resolve, reject), ms),
+            );
+          },
+        });
+        engines.push(engine);
+        return engine;
+      },
+      loadOpeningBook,
+      now: () => new Date('2026-11-13T12:00:00Z'),
+    });
+    const once = (record: GameRecord, events: AnalysisEvent[] = []) =>
+      new Promise<AnalysisEvent[]>((resolve) => {
+        clock += 1;
+        analyzeGame(record, options, (event) => {
+          events.push(event);
+          if (event.type === 'completed' || event.type === 'failed') resolve(events);
+        });
+      });
+    return { analyzeGame, engines, searched, once, clock: () => clock };
+  }
+  const opening = { ...game, id: 'opening', moves: game.moves.slice(0, 20) };
+  const closes = (engines: FakeEngine[]) => engines.map((e) => e.log.filter((l) => l === 'close'));
+  const analysisOf = (events: AnalysisEvent[]) => {
+    const last = events.at(-1);
+    if (last?.type !== 'completed') throw new Error(`expected completed, got ${last?.type}`);
+    return { ...last.analysis, createdAt: '' };
+  };
+
+  it('keeps the engines for the next game, searches ahead, and searches nothing twice', async () => {
+    const { analyzeGame, engines, searched, once } = slowPool(2);
+    analyzeGame.lookAhead([game], options);
+    await once(opening);
+    expect(engines).toHaveLength(4);
+    expect(closes(engines).flat()).toEqual([]);
+    // While the first game ended, idle engines started on the next game's positions.
+    const ahead = searched.filter((s) => s.at === 1).length;
+    expect(ahead).toBeGreaterThan(21);
+    analyzeGame.lookAhead([], options);
+    const second = await once(game);
+    // No new engine, every position searched once, and the engines closed at the end.
+    expect(engines).toHaveLength(4);
+    expect(searched.map((s) => s.fen).sort()).toEqual(
+      recorded.positions
+        .slice(0, 85)
+        .map((p) => p.fen)
+        .sort(),
+    );
+    expect(closes(engines).map((c) => c.length)).toEqual([1, 1, 1, 1]);
+    // The same analysis as the game alone.
+    const alone = await run({}).done;
+    expect(analysisOf(second)).toEqual(analysisOf(alone));
+  });
+
+  it('without a next game the engines close at the end of the game, as before', async () => {
+    const { engines, once } = slowPool(1);
+    await once(opening);
+    expect(closes(engines).map((c) => c.length)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('release closes the engines kept for a next game that does not come', async () => {
+    const { analyzeGame, engines, once } = slowPool(1);
+    analyzeGame.lookAhead([game], options);
+    await once(opening);
+    expect(closes(engines).flat()).toEqual([]);
+    analyzeGame.release();
+    expect(closes(engines).map((c) => c.length)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('cancelling the next game closes every engine, those searching ahead included', async () => {
+    const { analyzeGame, engines, once } = slowPool(5);
+    analyzeGame.lookAhead([game], options);
+    await once(opening);
+    const events = await new Promise<AnalysisEvent[]>((resolve) => {
+      const seen: AnalysisEvent[] = [];
+      const handle = analyzeGame(game, options, (event) => {
+        seen.push(event);
+        if (event.type === 'position' && event.done === 30) handle.cancel();
+        if (event.type === 'failed' || event.type === 'completed') resolve(seen);
+      });
+    });
+    expect(events.at(-1)).toMatchObject({ type: 'failed', error: { code: 'cancelled' } });
+    for (const c of closes(engines)) expect(c).toHaveLength(1);
+  });
+});
+
+// Speed round 1.4.1, A1: results kept on the device between visits. A new analyser (a new visit)
+// with the store of an earlier one searches nothing it already searched, and gives the same
+// analysis.
+describe('analyzeGame with results kept on the device (speed round 1.4.1, A1)', () => {
+  function memoryStore() {
+    const rows = new Map<string, unknown>();
+    return {
+      rows,
+      get: (key: string) => Promise.resolve(rows.get(key)),
+      put: (key: string, value: RawEval) => {
+        rows.set(key, structuredClone(value));
+      },
+    };
+  }
+  const counted = () => {
+    const state = { created: 0, searched: 0 };
+    const base = fakeEngine();
+    const createEngine = () => {
+      state.created += 1;
+      return fakeEngine({
+        evaluate: (fen: string, depth: number, signal?: AbortSignal) => {
+          state.searched += 1;
+          return base.evaluate(fen, depth, signal);
+        },
+      });
+    };
+    return { state, createEngine };
+  };
+  const completed = (events: AnalysisEvent[]) => {
+    const last = events.at(-1);
+    if (last?.type !== 'completed') throw new Error(`expected completed, got ${last?.type}`);
+    return { ...last.analysis, createdAt: '' };
+  };
+
+  it('a second visit searches nothing, starts no engine, and gives the same analysis', async () => {
+    const store = memoryStore();
+    const first = counted();
+    const one = await run({ engines: 4, createEngine: first.createEngine, store }).done;
+    expect(first.state.searched).toBe(85);
+    expect(store.rows.size).toBe(85);
+    const [key] = store.rows.keys();
+    expect(key).toMatch(/^full\|17\.1\|18\|.+\|pv2\|h16$/);
+
+    const second = counted();
+    const two = await run({ engines: 4, createEngine: second.createEngine, store }).done;
+    expect(second.state).toEqual({ created: 0, searched: 0 });
+    expect(completed(two)).toEqual(completed(one));
+  });
+
+  it('ignores a kept value that is not an engine result, and searches that position', async () => {
+    const store = memoryStore();
+    await run({ engines: 2, createEngine: counted().createEngine, store }).done;
+    const [key] = store.rows.keys();
+    store.rows.set(key!, { depth: 18, lines: 'broken' });
+    const again = counted();
+    await run({ engines: 2, createEngine: again.createEngine, store }).done;
+    expect(again.state.searched).toBe(1);
+  });
+
+  it('a store that fails reads as nothing kept', async () => {
+    const counter = counted();
+    const events = await run({
+      engines: 2,
+      createEngine: counter.createEngine,
+      store: {
+        get: () => Promise.reject(new Error('blocked')),
+        put: () => {
+          throw new Error('full');
+        },
+      },
+    }).done;
+    expect(events.at(-1)?.type).toBe('completed');
+    expect(counter.state.searched).toBe(85);
   });
 });

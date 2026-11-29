@@ -4,6 +4,8 @@ import type { GameRecord } from '@/contract';
 const cancels: string[] = [];
 vi.mock('@/analysis', () => ({
   APP_ANALYSIS_OPTIONS: {},
+  lookAheadAnalysis: () => {},
+  releaseAnalysis: () => {},
   analyzeGame: (game: GameRecord) => ({ cancel: () => cancels.push(game.id) }),
 }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });

@@ -32,6 +32,7 @@ identical results on two machines); several tests pin values from `lichess-LAGvR
 | `lichess-HKl8S22m` | ni5hu (1985) v raphapap (1996), bullet 1+0, Lichess, 2026-11-13, 0-1 on time | Ends on the clock with no mate on the board. Has a miss and two brilliant moves. |
 | `lichess-f6WkG3uO` | ni5hu (1753) v HlalVLSI (1676), blitz 3+0, Lichess, 2026-11-13, 1-0 by checkmate | Has a brilliant move and a blunder tagged as throwing the game away. |
 | `mirror-m6/serious-games.pgn` | Two Mirror · Serious games played on chessby.me, 2026-11-28 (players renamed "Owner" and "Friend"): 3+0, the human lost 0-1 by checkmate; 10+0, the human won 1-0 after 24.Nxe6+ | PGN only, no analysis. Mirror M6 (`src/analysis/mirror/adjust.test.ts`) checks that a real Serious game read by the importer counts in the right bucket with the right points. |
+| `bench-30/games.json` | The newest 30 standard games of the public Lichess account ni5hu on 2026-11-29 (1,983 positions), as `GameRecord`s read by the import code | No analysis. The fixed game set of the analysis speed benchmark (`scripts/bench-analysis.mjs`, `docs/analysis-speed-plan.md`): every measurement before and after a speed change runs on these same games. Written once by `npm run script -- bench-games`; never rewrite it. |
 
 The two newer games were picked from 40 recent public games of one account after analysing all of
 them with `npm run script -- scan-games`. Between them the three fixtures show all ten move

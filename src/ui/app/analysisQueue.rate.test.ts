@@ -5,6 +5,8 @@ import type { AnalysisEvent, GameAnalysis, GameRecord } from '@/contract';
 const runs: { emit(event: AnalysisEvent): void }[] = [];
 vi.mock('@/analysis', () => ({
   APP_ANALYSIS_OPTIONS: { engine: 'lite', depth: 18, useCloudEval: false },
+  lookAheadAnalysis: () => {},
+  releaseAnalysis: () => {},
   analyzeGame: (_game: GameRecord, _options: unknown, emit: (event: AnalysisEvent) => void) => {
     runs.push({ emit });
     return { cancel: () => {} };

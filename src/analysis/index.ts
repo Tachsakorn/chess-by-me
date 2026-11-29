@@ -3,6 +3,9 @@
 
 export {
   analyzeGame,
+  lookAheadAnalysis,
+  prefetchAnalysisEngine,
+  releaseAnalysis,
   createLiveBoardEvaluator,
   createMirrorEngine,
   createTryEvaluator,
@@ -15,7 +18,12 @@ export {
 } from './positionEvaluator';
 export { compareWithGameMove, reviewTriedMove, type TriedLine } from './tryMove';
 export { findOpening, loadOpeningBook, type OpeningBook } from './classify';
-export { createAnalyzeGame, type AnalysisEngine, type AnalyzeGameDeps } from './analyzeGame';
+export {
+  createAnalyzeGame,
+  type AnalysisEngine,
+  type AnalyzeGameDeps,
+  type BatchAnalyzeGame,
+} from './analyzeGame';
 export { buildAnalysis, reviewMove, type BuildAnalysisInput } from './buildAnalysis';
 export { rebuildAnalysis } from './rebuild';
 export { APP_ANALYSIS_OPTIONS } from './settings';

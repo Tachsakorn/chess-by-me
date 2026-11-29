@@ -4,6 +4,7 @@
  * The batch runs through the app's analysis queue and goes on when the user leaves the page.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { prefetchAnalysisEngine } from '@/analysis';
 import { deviceEngineCount } from '@/analysis/engineCount';
 import { analysisOptions } from '@/ui/app/analysisDepth';
 import { measuredRate } from '@/ui/app/analysisRate';
@@ -59,6 +60,12 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
       ),
     [games, summaries, account.source],
   );
+  // Games left to analyse: the engine file is fetched now, so a batch starts without waiting for
+  // it (speed round 1.4.1, A5). No engine is started until a button is pressed.
+  const anyOpen = open.length > 0;
+  useEffect(() => {
+    if (anyOpen) prefetchAnalysisEngine();
+  }, [anyOpen]);
   // Analysed games of this account now; grows live while a batch runs (summaries come in).
   const analysedNow = useMemo(
     () => games.filter((game) => game.source === account.source && summaries[game.id]).length,

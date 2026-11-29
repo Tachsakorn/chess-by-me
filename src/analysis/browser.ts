@@ -9,14 +9,15 @@
  * once the file is here, and a retry or the next game uses the same copy instead of downloading
  * it again. The full engine (split in parts) still loads itself.
  */
-import type { AnalyzeGame, EngineVariant } from '@/contract';
-import { createAnalyzeGame } from './analyzeGame';
+import type { AnalysisOptions, EngineVariant, GameRecord } from '@/contract';
+import { createAnalyzeGame, type BatchAnalyzeGame } from './analyzeGame';
 import { loadOpeningBook } from './classify';
 import { createWorkerTransport, engineScriptUrl, UciEngine } from './engine';
 import { deviceEngineCount } from './engineCount';
 import { createPositionEvaluator, type PositionEvaluator } from './positionEvaluator';
 import { createLiveEvaluator, type LiveEvaluator } from './liveEvaluator';
 import { APP_ANALYSIS_OPTIONS } from './settings';
+import { searchStore } from '@/data/searchStore';
 
 const base = `${import.meta.env.BASE_URL}engines/`;
 
@@ -146,13 +147,38 @@ export function createLiveBoardEvaluator(
   );
 }
 
-export const analyzeGame: AnalyzeGame = createAnalyzeGame({
+export const analyzeGame: BatchAnalyzeGame = createAnalyzeGame({
   engines: deviceEngineCount(),
   prepareEngine,
   createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
   loadOpeningBook,
   onResume,
+  // Results kept on the device between visits (speed round 1.4.1, A1).
+  store: searchStore,
 });
+
+/**
+ * The games the queue will analyse after the running one (speed round 1.4.1, A3): the engines
+ * stay open between them and search ahead. An empty list closes them when the running game ends.
+ */
+export function lookAheadAnalysis(games: readonly GameRecord[], options: AnalysisOptions): void {
+  analyzeGame.lookAhead(games, options);
+}
+
+/**
+ * Gets the engine file ready before the user asks for an analysis (speed round 1.4.1, A5, owner:
+ * the file only, no engine started): the Mirror page calls it when there are games to analyse,
+ * so the first game of a batch does not wait for the download. Downloaded once per session (and
+ * kept on the device by the service worker); a failure is left for the analysis to report.
+ */
+export function prefetchAnalysisEngine(): void {
+  void prepareEngine(APP_ANALYSIS_OPTIONS.engine, () => {}).catch(() => {});
+}
+
+/** Nothing waits to be analysed: the engines are closed (see `BatchAnalyzeGame.release`). */
+export function releaseAnalysis(): void {
+  analyzeGame.release();
+}
 
 /**
  * The Mirror bot's engine (1.4): the lite engine of the app, MultiPV 6 and Hash 16 MB as measured

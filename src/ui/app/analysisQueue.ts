@@ -15,8 +15,8 @@
  * for it with Analyze (or opens it again): nobody may come back to it (A8-03).
  */
 import { create } from 'zustand';
-import { analyzeGame } from '@/analysis';
-import type { AnalysisHandle, GameRecord } from '@/contract';
+import { analyzeGame, lookAheadAnalysis, releaseAnalysis } from '@/analysis';
+import type { AnalysisEvent, AnalysisHandle, GameRecord } from '@/contract';
 import { local } from '@/data/local';
 import {
   analysisReducer,
@@ -79,6 +79,9 @@ export function lastAnalysisFailure(): Failure | null {
   return lastFailure;
 }
 
+/** The shortest gap between two progress updates of the screen (A6: at most four a second). */
+export const UPDATE_MS = 250;
+
 /** See `QueueState.download`. */
 export type EngineLoad = number | 'device' | null;
 
@@ -111,16 +114,46 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     // keeps the depth it started with (owner, 1.1 round 1).
     const options = analysisOptions();
     const startedAt = Date.now();
+    // Progress reaches the screen at most every UPDATE_MS (speed round 1.4.1, A6): an analysis
+    // sends several events a second per engine, and each update draws the screen again. The
+    // events of the gap are applied together, in order, so nothing is lost; a new stage (download,
+    // first position) and the end of a game are applied at once.
+    let pending: AnalysisEvent[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let lastUpdate = -Infinity;
+    const update = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      lastUpdate = Date.now();
+      const events = pending;
+      pending = [];
+      if (token !== mine || events.length === 0) return;
+      const state = get().live[id];
+      const changes: Partial<QueueState> = {};
+      if (state) changes.live = { ...get().live, [id]: events.reduce(analysisReducer, state) };
+      for (const event of events) {
+        if (event.type === 'engine-loading') {
+          const share = event.totalBytes ? event.loadedBytes / event.totalBytes : 0;
+          changes.download = event.cached ? 'device' : Math.min(99, Math.floor(share * 100));
+        } else if (event.type === 'position') {
+          changes.percent = Math.floor((event.done / event.total) * 100);
+          changes.download = null;
+        }
+      }
+      set(changes);
+    };
+    /** The stage of the last event: a new stage (the download, the first position) shows at once. */
+    let stage: string | null = null;
     handle = analyzeGame(game, options, (event) => {
       if (token !== mine) return;
-      const state = get().live[id];
-      if (state) set({ live: { ...get().live, [id]: analysisReducer(state, event) } });
-      if (event.type === 'engine-loading') {
-        const share = event.totalBytes ? event.loadedBytes / event.totalBytes : 0;
-        set({ download: event.cached ? 'device' : Math.min(99, Math.floor(share * 100)) });
-      } else if (event.type === 'position') {
-        set({ percent: Math.floor((event.done / event.total) * 100), download: null });
-      } else if (event.type === 'completed') {
+      pending.push(event);
+      const last = event.type === 'completed' || event.type === 'failed';
+      const now = event.type === 'move' ? 'position' : event.type;
+      const newStage = now !== stage;
+      stage = now;
+      if (last || newStage || Date.now() - lastUpdate >= UPDATE_MS) update();
+      else timer ??= setTimeout(update, UPDATE_MS - (Date.now() - lastUpdate));
+      if (event.type === 'completed') {
         handle = null;
         token = null;
         // How fast this device analyses, for the estimates of Analyse games on the Mirror page.
@@ -297,4 +330,28 @@ useAnalysisQueue.subscribe((state, previous) => {
     setQueuedGames(state.running, state.waiting);
     setBusy('analysis', state.running !== null || state.waiting.length > 0);
   }
+  if (
+    state.running !== previous.running ||
+    state.waiting !== previous.waiting ||
+    state.held !== previous.held
+  ) {
+    tellAnalyserWhatIsNext(state);
+  }
 });
+
+/**
+ * The analyser keeps its engines between games and searches the next games' positions while the
+ * running one ends (speed round 1.4.1, A3), so it is told which games come next, in order. With
+ * nothing running (on hold, or the line is empty) it closes its engines.
+ */
+function tellAnalyserWhatIsNext(state: QueueState): void {
+  if (state.held || state.running === null) {
+    releaseAnalysis();
+    return;
+  }
+  const next = state.waiting.flatMap((id) => {
+    const game = games.get(id);
+    return game ? [game] : [];
+  });
+  lookAheadAnalysis(next, analysisOptions());
+}

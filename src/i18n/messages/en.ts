@@ -392,7 +392,7 @@ export const en = {
       {
         // Security audit 2026-11-29, S-08: Mirror (1.4) keeps data too.
         title: 'Kept on this device',
-        body: 'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game. Mirror also keeps what it learns from your games, the games you play against it and your Mirror settings. All of it stays in this browser: the app does not send it to us.',
+        body: 'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game. Mirror also keeps what it learns from your games, the games you play against it and your Mirror settings. To analyse faster, the app also keeps the engine’s results for chess positions it has analysed (positions only, with no names or games; up to about 50 MB). All of it stays in this browser: the app does not send it to us.',
       },
       {
         title: 'Sent to Lichess and Chess.com',

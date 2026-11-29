@@ -216,6 +216,35 @@ test('mirror - opened before the first games arrive, it waits for them and count
   });
 });
 
+// Speed round 1.4.1, A5 (owner: the file only): with games left to analyse, the Mirror page gets
+// the engine file ready, so a batch does not wait for the download; no engine is started.
+test('mirror - Analyse games: the engine file is fetched on the page, no engine started', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const made = { workers: 0 };
+    (window as unknown as { made: typeof made }).made = made;
+    const Original = Worker;
+    window.Worker = class extends Original {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        // Engines only: the Mirror's own profile worker runs on this page anyway.
+        if (String(args[0]).includes('stockfish')) made.workers += 1;
+      }
+    };
+  });
+  await seed(page, '/');
+  const wasm = page.waitForResponse((response) => response.url().endsWith('.wasm'));
+  await page.getByRole('link', { name: /Play your Mirror/ }).click();
+  await expect(page.getByRole('button', { name: /^Analyse 2 games, ~\d+ min$/ })).toBeVisible({
+    timeout: 20_000,
+  });
+  expect((await wasm).ok()).toBe(true);
+  expect(
+    await page.evaluate(() => (window as unknown as { made: { workers: number } }).made.workers),
+  ).toBe(0);
+});
+
 // Analyse games (owner, 2026-11-28): the seeded account has 3 games, 1 analysed, so the first
 // button over what is left reads "2 left" (owner Q1); the others are disabled. The real engine
 // analyses both games through the app's queue.

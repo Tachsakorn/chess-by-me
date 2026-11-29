@@ -4,6 +4,8 @@ import type { GameRecord } from '@/contract';
 // An engine that never finishes: the games stay in the queue while the test looks.
 vi.mock('@/analysis', () => ({
   APP_ANALYSIS_OPTIONS: {},
+  lookAheadAnalysis: () => {},
+  releaseAnalysis: () => {},
   analyzeGame: () => ({ cancel: () => {} }),
 }));
 

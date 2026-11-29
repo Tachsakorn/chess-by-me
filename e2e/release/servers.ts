@@ -5,7 +5,15 @@
  * .release-cache/ at the root of the repository (git-ignored); wrangler never runs at the root.
  */
 import { execSync, spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,12 +21,30 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const CACHE = join(ROOT, '.release-cache');
 
-/** The production build of `tag`, made once and kept in .release-cache/<tag>. */
+/**
+ * A `node_modules` that is a link (an older cache borrowed this repository's own): removed as a
+ * link, so deleting the folder never reaches the packages it pointed to.
+ */
+function unlinkBorrowedModules(dir: string): void {
+  const modules = join(dir, 'node_modules');
+  try {
+    if (lstatSync(modules).isSymbolicLink()) unlinkSync(modules);
+  } catch {
+    // not there
+  }
+}
+
+/**
+ * The production build of `tag`, made once and kept in .release-cache/<tag>. Built with its own
+ * packages, installed from its own package-lock.json (1.4.1: borrowing this repository's
+ * node_modules broke the v1.3.0 build once a package was removed, docs/STATUS.md round 92).
+ */
 export function previousRelease(tag: string): { dist: string; worker: string } {
   const dir = join(CACHE, tag);
   const dist = join(dir, 'dist');
   const worker = join(dir, 'deploy', 'production', 'worker.js');
   if (existsSync(join(dist, 'index.html')) && existsSync(worker)) return { dist, worker };
+  unlinkBorrowedModules(dir);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const archive = join(CACHE, `${tag}.tar`);
@@ -26,7 +52,7 @@ export function previousRelease(tag: string): { dist: string; worker: string } {
   // Relative, from inside the folder: Git's tar on Windows reads "C:" as a remote host.
   execSync(`tar -xf ../${tag}.tar`, { cwd: dir, stdio: 'inherit' });
   rmSync(archive, { force: true });
-  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
+  execSync('npm ci --no-audit --no-fund', { cwd: dir, stdio: 'inherit' });
   execSync('npm run build:production', { cwd: dir, stdio: 'inherit' });
   return { dist, worker };
 }

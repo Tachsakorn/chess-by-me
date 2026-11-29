@@ -36,6 +36,11 @@ export class SearchCache {
     return found;
   }
 
+  /** Whether `key` is kept, without counting as a use. */
+  has(key: string): boolean {
+    return this.entries.has(key);
+  }
+
   set(key: string, value: RawEval): void {
     this.entries.delete(key);
     this.entries.set(key, value);

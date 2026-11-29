@@ -30,7 +30,15 @@ import type {
 } from '@/contract';
 import { buildAnalysis, reviewMove } from './buildAnalysis';
 import { expectedPoints, findOpening, moveInputAt, type OpeningBook } from './classify';
-import { ENGINE_VERSION, EngineError, evaluateGame, fetchCloudEval, type RawEval } from './engine';
+import {
+  ENGINE_VERSION,
+  EngineError,
+  evaluateGame,
+  fetchCloudEval,
+  needsSearch,
+  type RawEval,
+} from './engine';
+import { EnginePool } from './enginePool';
 import { SearchCache, searchKey } from './searchCache';
 import { searchTimeoutMs as searchTimeoutFor } from './searchTimeout';
 
@@ -49,8 +57,9 @@ export interface AnalysisEngine {
 
 export interface AnalyzeGameDeps {
   /**
-   * A fresh engine. `engines` of them are made for one game; all are closed when the game is
-   * done, failed or cancelled.
+   * A fresh engine. Up to `engines` of them are made for one game, each when a position first
+   * needs it (none when every position is already known); all are closed when the game is done,
+   * failed or cancelled.
    */
   createEngine(variant: EngineVariant): AnalysisEngine;
   /**
@@ -84,6 +93,16 @@ export interface AnalyzeGameDeps {
    * (Fable review A8-02).
    */
   onResume?(listener: () => void): () => void;
+  /**
+   * Search results kept on this device between visits (speed round 1.4.1, A1). Read when a
+   * position is not in the session's cache, before searching it; every new result is written.
+   * The key holds everything a result depends on (`storedKey`). Left out: nothing outlives the
+   * session. A failure reads as "not kept".
+   */
+  store?: {
+    get(key: string): Promise<unknown>;
+    put(key: string, value: RawEval): Promise<void> | void;
+  };
 }
 
 /** Two lines per position: a Great move is recognised by how much worse the second choice is. */
@@ -96,6 +115,61 @@ export const MULTI_PV = 2;
 export const ENGINE_HASH_MB = 16;
 const STANDARD_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+/**
+ * The key of a result kept on the device: the session key (engine, its version, depth, position
+ * without the move number) plus the two settings fixed for game analysis, so a result is never
+ * read back by a search made with other ones.
+ */
+export function storedKey(key: string): string {
+  return `${key}|pv${MULTI_PV}|h${ENGINE_HASH_MB}`;
+}
+
+/** A value read from the device is used only if it has the shape of an engine result. */
+function isRawEval(value: unknown): value is RawEval {
+  if (typeof value !== 'object' || value === null) return false;
+  const { depth, lines } = value as Partial<RawEval>;
+  return (
+    typeof depth === 'number' &&
+    Array.isArray(lines) &&
+    lines.length > 0 &&
+    lines.every(
+      (line) =>
+        typeof line === 'object' &&
+        line !== null &&
+        typeof line.rank === 'number' &&
+        typeof line.score === 'object' &&
+        line.score !== null &&
+        (line.score.kind === 'cp' || line.score.kind === 'mate') &&
+        typeof line.score.value === 'number' &&
+        Array.isArray(line.pv) &&
+        line.pv.every((move) => typeof move === 'string'),
+    )
+  );
+}
+
+/** The result kept on the device under the session key `key`, if any (and kept for the session). */
+async function fromDevice(
+  store: AnalyzeGameDeps['store'],
+  kept: SearchCache,
+  key: string,
+): Promise<RawEval | undefined> {
+  if (!store) return undefined;
+  const found = await store.get(storedKey(key)).catch(() => undefined);
+  if (!isRawEval(found)) return undefined;
+  kept.set(key, found);
+  return found;
+}
+
+/** Writes a new result to the device, if there is a store; a failure is ignored. */
+function toDevice(store: AnalyzeGameDeps['store'], key: string, value: RawEval): void {
+  if (!store) return;
+  try {
+    void Promise.resolve(store.put(storedKey(key), value)).catch(() => {});
+  } catch {
+    // not kept
+  }
+}
+
 function toAnalysisError(error: unknown): AnalysisError {
   if (error instanceof EngineError) return { code: error.code, detail: error.detail };
   return { code: 'engine-crashed', detail: error instanceof Error ? error.message : String(error) };
@@ -105,13 +179,50 @@ function toAnalysisError(error: unknown): AnalysisError {
 interface Run {
   signal: AbortSignal;
   emit(event: AnalysisEvent): void;
-  /** Hands over an engine so that `cancel` and the end of the run can close it. */
-  useEngine(engine: AnalysisEngine): void;
-  /** Closes every engine of the run. */
-  closeEngine(): void;
 }
 
-export function createAnalyzeGame(deps: AnalyzeGameDeps): AnalyzeGame {
+/**
+ * `AnalyzeGame` for a batch of games (speed round 1.4.1, A3): told which games come next, the
+ * analyser keeps its engines between games and lets an engine with nothing left to search in the
+ * running game search the next games' positions. Their results wait in the session's cache, so
+ * the next game takes them from there, exactly as if it had searched them itself.
+ */
+export interface BatchAnalyzeGame extends AnalyzeGame {
+  /**
+   * The games that will be analysed after the running one, in order, and with what options.
+   * An empty list (the default) means none: the engines are closed when the running game ends,
+   * as for a single game.
+   */
+  lookAhead(games: readonly GameRecord[], options: AnalysisOptions): void;
+  /** Nothing more to analyse for now: forget the next games and close every idle engine. */
+  release(): void;
+}
+
+/**
+ * Results that arrive together (searched ahead, kept, read from the device) are turned into lines
+ * and labels one after another; past this many milliseconds of that, the next one waits for a new
+ * task so the page can draw in between (speed round 1.4.1: up to 300 ms in one piece otherwise,
+ * measured on the 30-game benchmark).
+ */
+const SLICE_MS = 16;
+
+/** Resolves in a new task of the event loop (not a timer: tests with fake timers still run). */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
+/** Engines kept for the next game are closed if it has not started after this long. */
+const KEEP_IDLE_MS = 30_000;
+
+/** Everything of one analyser that outlives a run. */
+interface Session {
   /**
    * Every search of this session, by position, engine and depth (perf round, 2026-11-28; before
    * it only the searches of the last unfinished game were kept, Fable review 1.1 B2-02): a retry,
@@ -119,47 +230,122 @@ export function createAnalyzeGame(deps: AnalyzeGameDeps): AnalyzeGame {
    * twice. Every search starts from a cleared engine, so a kept result is exactly what a new
    * search would give (docs/perf-analysis.md).
    */
-  const kept = new SearchCache();
-  return (game, options, onEvent) => {
+  kept: SearchCache;
+  /** Searches in progress by key: a second search of the same position waits for the first. */
+  inflight: Map<string, Promise<RawEval>>;
+  pool: EnginePool<AnalysisEngine>;
+  /** The next games, see `lookAhead`. */
+  ahead: { games: readonly GameRecord[]; options: AnalysisOptions } | null;
+  /** Searches that may start on idle engines for the next games, see `lookAhead`. */
+  fill: (() => void) | null;
+  /** Where looking ahead stands in `ahead`: positions before it are done or not to search. */
+  cursor: { game: number; ply: number };
+}
+
+/**
+ * The next position of the announced games to search ahead, in game order and ply order, or
+ * null when there is none. The running game is skipped: its own searches are under way.
+ */
+function nextAhead(
+  ahead: NonNullable<Session['ahead']>,
+  running: string,
+  session: Session,
+): { key: string; fen: string; depth: number } | null {
+  const { cursor, kept, inflight } = session;
+  const { engine, depth } = ahead.options;
+  for (; cursor.game < ahead.games.length; cursor.game += 1, cursor.ply = 0) {
+    const game = ahead.games[cursor.game]!;
+    if (game.id === running || game.initialFen !== STANDARD_START) continue;
+    for (; cursor.ply <= game.moves.length; cursor.ply += 1) {
+      const fen = cursor.ply === 0 ? game.initialFen : game.moves[cursor.ply - 1]!.fenAfter;
+      const key = searchKey(engine, depth, fen);
+      if (kept.has(key) || inflight.has(key) || !needsSearch(fen)) continue;
+      cursor.ply += 1;
+      return { key, fen, depth };
+    }
+  }
+  return null;
+}
+
+export function createAnalyzeGame(deps: AnalyzeGameDeps): BatchAnalyzeGame {
+  const session: Session = {
+    kept: new SearchCache(),
+    inflight: new Map(),
+    pool: new EnginePool((variant) => deps.createEngine(variant), {
+      multiPv: MULTI_PV,
+      hashMb: ENGINE_HASH_MB,
+    }),
+    ahead: null,
+    fill: null,
+    cursor: { game: 0, ply: 0 },
+  };
+  let running = false;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Between runs: with `now`, or when a run ends with no next game announced, every engine is
+   * closed; otherwise they are kept for the next game, but not for longer than KEEP_IDLE_MS.
+   */
+  const settle = (now: boolean) => {
+    clearTimeout(idleTimer);
+    if (running) return;
+    if (now) {
+      session.pool.closeAll();
+      return;
+    }
+    idleTimer = setTimeout(() => {
+      if (!running) session.pool.closeAll();
+    }, KEEP_IDLE_MS);
+  };
+
+  const analyzeGame = ((game, options, onEvent) => {
     const controller = new AbortController();
     let finished = false;
-    let engines: AnalysisEngine[] = [];
+    running = true;
+    clearTimeout(idleTimer);
 
     const run: Run = {
       signal: controller.signal,
       emit(event) {
         if (finished) return;
-        if (event.type === 'completed' || event.type === 'failed') finished = true;
+        if (event.type === 'completed' || event.type === 'failed') {
+          finished = true;
+          running = false;
+          session.fill = null;
+          // Before the last event, so a listener that starts the next game on it finds the
+          // engines kept (next games told) or closed (none).
+          if (event.type === 'failed') session.pool.closeAll();
+          settle(!session.ahead);
+        }
         onEvent(event);
-      },
-      useEngine(created) {
-        engines.push(created);
-      },
-      closeEngine() {
-        const open = engines;
-        engines = [];
-        for (const engine of open) engine.close();
       },
     };
 
-    // The engines are closed before the last event, so a listener that starts the
-    // next game on `completed` or `failed` never has two games' engines alive.
-    analyze(deps, game, options, run, kept)
-      .catch((error: unknown) => {
-        run.closeEngine();
-        run.emit({ type: 'failed', error: toAnalysisError(error) });
-      })
-      .finally(() => run.closeEngine());
+    analyze(deps, game, options, run, session).catch((error: unknown) => {
+      run.emit({ type: 'failed', error: toAnalysisError(error) });
+    });
 
     return {
       cancel() {
         if (finished) return;
         controller.abort();
-        run.closeEngine();
         run.emit({ type: 'failed', error: { code: 'cancelled', detail: null } });
       },
     };
+  }) as BatchAnalyzeGame;
+
+  analyzeGame.lookAhead = (games, options) => {
+    session.ahead = games.length > 0 && !options.useCloudEval ? { games, options } : null;
+    session.cursor = { game: 0, ply: 0 };
+    // No next game: the engines close when the running game ends, or, between games, once the
+    // game about to start has had its time (it may be waiting for searches already under way).
+    if (session.ahead) session.fill?.();
+    else settle(false);
   };
+  analyzeGame.release = () => {
+    session.ahead = null;
+    settle(true);
+  };
+  return analyzeGame;
 }
 
 /** The beat of the heartbeat, and the gap between beats that means the page was asleep. */
@@ -176,9 +362,10 @@ async function analyze(
   game: GameRecord,
   options: AnalysisOptions,
   run: Run,
-  /** Searches already done in this session (see `createAnalyzeGame`). */
-  kept: SearchCache,
+  /** What this analyser keeps between runs (see `createAnalyzeGame`). */
+  session: Session,
 ): Promise<void> {
+  const { kept, inflight, pool } = session;
   // Let the caller receive its handle before the first event arrives.
   await Promise.resolve();
   if (run.signal.aborted) return;
@@ -236,15 +423,10 @@ async function analyze(
   }
 
   const count = Math.max(1, Math.floor(deps.engines ?? 1));
-  const startEngine = async (): Promise<AnalysisEngine> => {
-    const engine = deps.createEngine(options.engine);
-    run.useEngine(engine);
-    await engine.start({ multiPv: MULTI_PV, hashMb: ENGINE_HASH_MB });
-    return engine;
-  };
-  const pool = await Promise.all(Array.from({ length: count }, startEngine));
-  if (run.signal.aborted) return;
-  const idle = [...pool];
+  // Engines come from the analyser's pool (speed round 1.4.1): each is started when a position
+  // first needs it, not before (A2: a game whose positions are all known starts none), and the
+  // engines of the previous game are used again when the next games were announced (A3).
+  const acquire = () => pool.acquire(options.engine, count);
   /** How many more engines may be started to stand in for one that stopped answering (B2-02). */
   let spare = count;
 
@@ -365,30 +547,112 @@ async function analyze(
     });
 
   /**
-   * One search on an idle engine of the pool. A position already searched in this session with
-   * the same engine and depth is not searched again (B2-02, perf round); an engine that stops
-   * answering is closed and the position goes to a newly started one, while there are spares.
+   * One search on a cleared engine of the pool, and the result kept. `dead` engines are closed
+   * and the position goes to a newly started one, while there are spares.
+   */
+  const search = async (fen: string, depth: number, signal?: AbortSignal): Promise<RawEval> => {
+    let engine = await acquire();
+    for (;;) {
+      if (run.signal.aborted) {
+        pool.giveBack(engine);
+        throw new EngineError('cancelled');
+      }
+      engine.newGame();
+      const result = await searchOn(engine, fen, depth, signal);
+      if (result !== 'dead') {
+        pool.giveBack(engine);
+        const key = searchKey(options.engine, depth, fen);
+        kept.set(key, result);
+        toDevice(deps.store, key, result);
+        session.fill?.();
+        return result;
+      }
+      pool.discard(engine);
+      if (spare <= 0) throw new EngineError('engine-crashed', 'the engine stopped answering');
+      spare -= 1;
+      engine = await acquire();
+    }
+  };
+
+  /**
+   * One position's search result. A position already searched in this session with the same
+   * engine and depth is not searched again (B2-02, perf round), nor one being searched right now
+   * (looked ahead for this game, A3): its result is awaited instead.
    */
   const evaluate = async (fen: string, depth: number, signal?: AbortSignal): Promise<RawEval> => {
     const key = searchKey(options.engine, depth, fen);
     const saved = kept.get(key);
     if (saved) return saved;
-    let engine = idle.pop();
-    if (!engine) throw new EngineError('engine-crashed', 'no free engine');
-    for (;;) {
-      engine.newGame();
-      const result = await searchOn(engine, fen, depth, signal);
-      if (result !== 'dead') {
-        idle.push(engine);
-        kept.set(key, result);
-        return result;
+    const pending = inflight.get(key);
+    if (pending) {
+      try {
+        return await pending;
+      } catch {
+        // That search failed (its engine closed or dead): search it here.
+        if (run.signal.aborted) throw new EngineError('cancelled');
       }
-      engine.close();
-      if (spare <= 0) throw new EngineError('engine-crashed', 'the engine stopped answering');
-      spare -= 1;
-      engine = await startEngine();
-      if (run.signal.aborted) throw new EngineError('cancelled');
     }
+    const mine = fromDevice(deps.store, kept, key).then(
+      (found) => found ?? search(fen, depth, signal),
+    );
+    inflight.set(key, mine);
+    try {
+      return await mine;
+    } finally {
+      if (inflight.get(key) === mine) inflight.delete(key);
+    }
+  };
+
+  /**
+   * Looking ahead (A3): an engine with nothing left to search in this game searches the next
+   * announced game's positions, in their order, so the engines never wait at the end of a game.
+   * Run after the current tasks, so a search this game asks for right away gets the engine
+   * first. Only positions the engine would search: not over by the rules, not known, not in
+   * progress, at the depth and engine the next game will use.
+   */
+  let filling = false;
+  const fillNow = () => {
+    filling = false;
+    const ahead = session.ahead;
+    if (run.signal.aborted || !ahead || ahead.options.engine !== options.engine) return;
+    while (pool.hasIdle) {
+      const next = nextAhead(ahead, game.id, session);
+      if (!next) return;
+      const engine = pool.takeIdle();
+      if (!engine) return;
+      const key = next.key;
+      const search = (async () => {
+        const found = await fromDevice(deps.store, kept, key);
+        if (found || run.signal.aborted) {
+          pool.giveBack(engine);
+          session.fill?.();
+          if (found) return found;
+          throw new EngineError('cancelled');
+        }
+        engine.newGame();
+        const result = await searchOn(engine, next.fen, next.depth);
+        if (result === 'dead') {
+          pool.discard(engine);
+          throw new EngineError('engine-crashed', 'the engine stopped answering');
+        }
+        pool.giveBack(engine);
+        kept.set(key, result);
+        toDevice(deps.store, key, result);
+        session.fill?.();
+        return result;
+      })();
+      inflight.set(key, search);
+      search
+        .catch(() => {})
+        .finally(() => {
+          if (inflight.get(key) === search) inflight.delete(key);
+        });
+    }
+  };
+  session.fill = () => {
+    if (filling) return;
+    filling = true;
+    setTimeout(fillNow, 0);
   };
 
   const cloud = options.useCloudEval
@@ -401,11 +665,22 @@ async function analyze(
         })
     : undefined;
 
+  /** When the current piece of work on the page began (see SLICE_MS). */
+  let sliceStart = performance.now();
+  const paced = async (fen: string, depth: number, signal?: AbortSignal): Promise<RawEval> => {
+    const result = await evaluate(fen, depth, signal);
+    if (performance.now() - sliceStart > SLICE_MS) {
+      await nextTask();
+      sliceStart = performance.now();
+    }
+    return result;
+  };
+
   const known: PositionEval[] = [];
   const positions = await evaluateGame(
     game,
     { depth: options.depth, multiPv: MULTI_PV, concurrency: count },
-    { engine: { evaluate }, cloud, whiteExpected: expectedPoints },
+    { engine: { evaluate: paced }, cloud, whiteExpected: expectedPoints },
     (position, done, total) => {
       known.push(position);
       run.emit({ type: 'position', position, done, total });
@@ -430,6 +705,5 @@ async function analyze(
   } catch (error) {
     throw new EngineError('unsupported-game', error instanceof Error ? error.message : null);
   }
-  run.closeEngine();
   run.emit({ type: 'completed', analysis });
 }

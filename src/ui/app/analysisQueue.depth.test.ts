@@ -6,6 +6,8 @@ const runs: { id: string; options: AnalysisOptions; emit(event: AnalysisEvent): 
 
 vi.mock('@/analysis', () => ({
   APP_ANALYSIS_OPTIONS: { engine: 'lite', depth: 18, useCloudEval: false },
+  lookAheadAnalysis: () => {},
+  releaseAnalysis: () => {},
   analyzeGame: (
     game: GameRecord,
     options: AnalysisOptions,

@@ -5,6 +5,8 @@ const cancels: string[] = [];
 // An engine that never finishes; each run says when it is cancelled.
 vi.mock('@/analysis', () => ({
   APP_ANALYSIS_OPTIONS: {},
+  lookAheadAnalysis: () => {},
+  releaseAnalysis: () => {},
   analyzeGame: (game: GameRecord) => ({ cancel: () => cancels.push(game.id) }),
 }));
 

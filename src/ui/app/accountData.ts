@@ -4,6 +4,7 @@
  * delete: an update from the site (appStore) and the analysis queue.
  */
 import { local, ownerKey, type Accounts } from '@/data/local';
+import { searchStore } from '@/data/searchStore';
 import type { AccountSource } from '@/data/ratings';
 import { useAnalysisQueue } from './analysisQueue';
 import { useApp } from './appStore';
@@ -31,6 +32,8 @@ export async function deleteAccountData(
 export async function clearEverything(): Promise<void> {
   stopEverything();
   await local.clearAll();
+  // The engine results kept between visits (1.4.1): positions only, but "everything" means all.
+  await searchStore.clear();
   try {
     localStorage.removeItem('cbm.ratingsSite');
   } catch {

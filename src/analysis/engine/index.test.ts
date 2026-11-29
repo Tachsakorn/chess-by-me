@@ -16,6 +16,7 @@ describe('the engine package entry point', () => {
         'engineScriptUrl',
         'evaluateGame',
         'evaluatePosition',
+        'needsSearch',
         'fetchCloudEval',
         'parseBestMove',
         'parseInfo',

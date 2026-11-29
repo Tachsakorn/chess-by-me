@@ -44,6 +44,18 @@ function decidedByRules(chess: Chess): Score | null {
   return null;
 }
 
+/**
+ * True when `evaluateGame` would search this position with the engine (without cloud eval): a
+ * valid position that the rules have not decided. Used to look ahead (speed round 1.4.1, A3).
+ */
+export function needsSearch(fen: string): boolean {
+  try {
+    return decidedByRules(new Chess(fen)) === null;
+  } catch {
+    return false;
+  }
+}
+
 function isUsableScore(score: Score): boolean {
   if (score.kind === 'cp') return Number.isFinite(score.value);
   if (score.kind === 'mate') return Number.isInteger(score.moves) && score.moves >= 1;

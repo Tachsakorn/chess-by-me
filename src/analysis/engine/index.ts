@@ -8,4 +8,4 @@ export { EngineError } from './errors';
 export { createWorkerTransport, type EngineTransport } from './transport';
 export { UciEngine, type RawEval, type SearchOptions } from './uciEngine';
 export { CLOUD_EVAL_URL, fetchCloudEval, type CloudEvalOptions, type WhiteEval } from './cloudEval';
-export { evaluateGame, evaluatePosition, type EvaluateGameDeps } from './evaluateGame';
+export { evaluateGame, evaluatePosition, needsSearch, type EvaluateGameDeps } from './evaluateGame';

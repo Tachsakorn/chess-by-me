@@ -6,7 +6,7 @@
  *   review would give (owner, 2026-11-26). The position on the board and the one before it go
  *   first.
  * - the lines: the position on the board only, 3 lines, shown as they deepen, stopped at the
- *   depth in Settings or the time per move (`createLiveBoardEvaluator`, owner's choice "ก").
+ *   depth in Settings or the time per move (`createLiveBoardEvaluator`, owner's choice A).
  * - the threat, when turned on: the same engine, once the lines are done, searches the position
  *   with the other side to move (`passedPosition`); its best move is the threat. Off by default:
  *   it doubles the engine's work for each position.
@@ -179,8 +179,7 @@ export function useAnalysisBoard(board: Board, settings: BoardSettings): BoardVi
   const version = useSyncExternalStore(store.subscribe, store.version);
   const { moves, ply } = board;
   const fen = fenAt(board);
-  const wantsLines =
-    settings.lines || settings.suggestion || settings.evalBar || settings.threat;
+  const wantsLines = settings.lines || settings.suggestion || settings.evalBar || settings.threat;
   const threatFen = settings.threat ? passedPosition(fen) : null;
   const movetimeMs = settings.seconds * 1000;
 
@@ -233,7 +232,14 @@ export function useAnalysisBoard(board: Board, settings: BoardSettings): BoardVi
     const positions = [start ? { ...start, ply: 0 } : undefined, ...evals];
     const book = store.book();
     const tried: TriedLine | null = start
-      ? { game: BOARD_GAME, positions: [{ ...start, ply: 0 }], opening: null, from: 0, moves, evals }
+      ? {
+          game: BOARD_GAME,
+          positions: [{ ...start, ply: 0 }],
+          opening: null,
+          from: 0,
+          moves,
+          evals,
+        }
       : null;
     const reviews: (MoveReview | undefined)[] = moves.map(
       (_, index) => (tried && book ? reviewTriedMove(tried, index, book) : null) ?? undefined,

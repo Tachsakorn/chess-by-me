@@ -87,7 +87,7 @@ export function BoardBadge({ category, square, bottom, animate }: BoardBadgeProp
   }, []);
 
   if (!badge) return null;
-  const name = getMessages('en').category[category]; // the names are never translated (BRIEF-UI 7)
+  const name = getMessages().category[category];
 
   return (
     <>

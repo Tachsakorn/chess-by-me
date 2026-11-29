@@ -150,8 +150,8 @@
 
   /* type */
   --font:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, Anuphan,
-    'Noto Sans Thai', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, 'Noto Sans Thai',
+    sans-serif;
   --font-inter: Inter, sans-serif;
 
   /* states shared by every control (BRIEF-UI section 5) */

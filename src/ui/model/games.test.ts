@@ -136,19 +136,16 @@ describe('pickContinue', () => {
 });
 
 describe('dates', () => {
-  it('writes today’s date as the drawing does, in both languages', () => {
-    const day = new Date(2026, 10, 14);
-    expect(formatToday(day, 'en')).toBe('Saturday, November 14');
-    expect(formatToday(day, 'th')).toBe('วันเสาร์ที่ 14 พฤศจิกายน');
+  it('writes today’s date as the drawing does', () => {
+    expect(formatToday(new Date(2026, 10, 14))).toBe('Saturday, November 14');
   });
 
-  it('writes short dates with the Gregorian year and Arabic digits in Thai', () => {
-    expect(formatShortDate('2026-11-12T10:00:00Z', 'en')).toBe('Nov 12');
-    expect(formatShortDate('2026-11-12T10:00:00Z', 'th')).toBe('12 พ.ย.');
+  it('writes short dates', () => {
+    expect(formatShortDate('2026-11-12T10:00:00Z')).toBe('Nov 12');
   });
   it('shows nothing for a date the browser cannot read (B4-04)', () => {
-    expect(formatShortDate('2024-00-00T00:00:00Z', 'en')).toBe('');
-    expect(formatShortDate('2024-13-40T00:00:00Z', 'th')).toBe('');
+    expect(formatShortDate('2024-00-00T00:00:00Z')).toBe('');
+    expect(formatShortDate('2024-13-40T00:00:00Z')).toBe('');
   });
 });
 

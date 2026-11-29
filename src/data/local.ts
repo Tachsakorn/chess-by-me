@@ -9,12 +9,17 @@
  * - `summaries`: the two accuracies of each analysed game, small enough to read all at once for
  *   the lists.
  * - `kv`: the connected accounts, the last ratings seen, where the user stopped in each game, the
- *   Chess.com months already stored.
+ *   mirror profile of each account (`mirror:<owner>`, 1.4) and its M6 adjustment
+ *   (`mirror-adjust:<owner>`), which saved games are Mirror games
+ *   (`mirrorGames`, 1.4), the
+ *   Chess.com months already stored, and how each account's games were imported (`import:<owner>`).
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { validateGameAnalysis, type GameAnalysis, type GameRecord } from '@/contract';
 import { validPlayedAt, withValidDate } from './dates';
+import type { ImportSummary } from './importSummary';
 import { gamesToDrop, KEEP_PER_ACCOUNT } from './keep';
+import { mirrorEntriesOf } from './mirrorOwner';
 import type { AccountSource, RatedClass } from './ratings';
 
 export interface Accounts {
@@ -308,6 +313,32 @@ const store = {
     });
   },
 
+  /**
+   * How many of an account's games count towards KEEP_PER_ACCOUNT, by `trimOwner`'s rule: the
+   * ones not analysed, not opened and not in `protect`. The import walks back until this plus the
+   * new games reaches the limit (docs/import-depth-plan.md, risk "trim fights the walk").
+   */
+  async keptCount(owner: string, protect: ReadonlySet<string> = new Set()): Promise<number> {
+    const d = await db();
+    const [ids, analysed, progress] = await Promise.all([
+      d.getAllKeysFromIndex('games', 'owner', owner),
+      d.getAllKeys('analyses'),
+      d.get('kv', 'progress') as Promise<Record<string, ReviewProgress> | undefined>,
+    ]);
+    const kept = new Set<string>([...protect, ...analysed, ...Object.keys(progress ?? {})]);
+    return ids.filter((id) => !kept.has(id)).length;
+  },
+
+  /** How an account's games were imported (import depth, `import:<owner>`). */
+  async getImportSummary(owner: string): Promise<ImportSummary | null> {
+    return ((await (await db()).get('kv', `import:${owner}`)) as ImportSummary | undefined) ?? null;
+  },
+  async setImportSummary(owner: string, summary: ImportSummary): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', summary, `import:${owner}`);
+    });
+  },
+
   /** The Chess.com months of an account whose games are stored and no longer change. */
   async getChessComMonths(owner: string): Promise<string[]> {
     return ((await (await db()).get('kv', `chesscom-months:${owner}`)) as string[]) ?? [];
@@ -341,6 +372,77 @@ const store = {
       await tx.done;
     });
   },
+  /** The analyses kept for these games, read in one go; games without one are left out. */
+  async getAnalyses(gameIds: readonly string[]): Promise<GameAnalysis[]> {
+    const tx = (await db()).transaction('analyses');
+    const found = await Promise.all(gameIds.map((id) => tx.store.get(id)));
+    await tx.done;
+    return found.filter((analysis): analysis is GameAnalysis => analysis !== undefined);
+  },
+
+  /**
+   * Seconds per position of the last games analysed on this device, under `key` (Analyse games,
+   * 2026-11-28, `src/ui/app/analysisRate.ts`). Empty when none.
+   */
+  async getAnalysisRates(key: string): Promise<number[]> {
+    const value: unknown = await (await db()).get('kv', key);
+    return Array.isArray(value) ? value.filter((n): n is number => typeof n === 'number') : [];
+  },
+  async setAnalysisRates(key: string, values: readonly number[]): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', [...values], key);
+    });
+  },
+  /**
+   * The mirror profile of an account (mirror mode 1.4, `src/analysis/mirror/profile.ts`), kept as
+   * it is given: this layer does not know its shape. Null when there is none.
+   */
+  async getMirrorProfile(owner: string): Promise<unknown> {
+    return (await (await db()).get('kv', `mirror:${owner}`)) ?? null;
+  },
+  async setMirrorProfile(owner: string, profile: unknown): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', profile, `mirror:${owner}`);
+    });
+  },
+  /**
+   * Which saved games are Mirror games (1.4, plan M5): the games themselves are PGN games of
+   * Others; this list, kept as given, tells them apart without a contract change.
+   */
+  async listMirrorGames(): Promise<unknown[]> {
+    const value = await (await db()).get('kv', 'mirrorGames');
+    return Array.isArray(value) ? value : [];
+  },
+  async addMirrorGame(entry: unknown): Promise<void> {
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      const value = await tx.store.get('mirrorGames');
+      await tx.store.put([...(Array.isArray(value) ? value : []), entry], 'mirrorGames');
+      await tx.done;
+    });
+  },
+  /**
+   * The M6 adjustment of an account's mirror (`src/analysis/mirror/adjust.ts`), kept as given.
+   * Its own key, so building the profile again never touches it. Null when there is none.
+   */
+  async getMirrorAdjust(owner: string): Promise<unknown> {
+    return (await (await db()).get('kv', `mirror-adjust:${owner}`)) ?? null;
+  },
+  async setMirrorAdjust(owner: string, adjust: unknown): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', adjust, `mirror-adjust:${owner}`);
+    });
+  },
+  /** The next build starts from nothing, and the M6 adjustment goes with the profile. */
+  async deleteMirrorProfile(owner: string): Promise<void> {
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      await tx.store.delete(`mirror:${owner}`);
+      await tx.store.delete(`mirror-adjust:${owner}`);
+      await tx.done;
+    });
+  },
+
   async listSummaries(): Promise<AnalysisSummary[]> {
     return (await db()).getAll('summaries');
   },
@@ -370,20 +472,34 @@ const store = {
   /**
    * Deletes everything kept for one account (Fable review A2-02): its games, their analyses,
    * its ratings, where the user stopped in its games, and which Chess.com months were stored.
+   * Also the Mirror games played against its mirror and their `mirrorGames` entries: they are
+   * saved as Others games, but their PGN names the account (security audit 2026-11-29, S-01).
    */
   async deleteOwner(owner: string): Promise<void> {
     const tx = (await db()).transaction(['games', 'analyses', 'summaries', 'kv'], 'readwrite');
-    const ids = await tx.objectStore('games').index('owner').getAllKeys(owner);
+    const kv = tx.objectStore('kv');
+    const listed = await kv.get('mirrorGames');
+    const mirror = mirrorEntriesOf(Array.isArray(listed) ? listed : [], owner);
+    if (Array.isArray(listed) && mirror.kept.length !== listed.length) {
+      await kv.put(mirror.kept, 'mirrorGames');
+    }
+    const ids = [
+      ...(await tx.objectStore('games').index('owner').getAllKeys(owner)),
+      ...mirror.gameIds,
+    ];
     for (const id of ids) {
       await tx.objectStore('games').delete(id);
       await tx.objectStore('analyses').delete(id);
       await tx.objectStore('summaries').delete(id);
     }
-    const kv = tx.objectStore('kv');
     await kv.delete(`ratings:${owner}`);
     // Else a reconnected account would skip the months it no longer has, or games it never got.
     await kv.delete(`chesscom-months:${owner}`);
     await kv.delete(`dropped:${owner}`);
+    await kv.delete(`import:${owner}`);
+    // The mirror of the account is learnt from its games (mirror mode 1.4).
+    await kv.delete(`mirror:${owner}`);
+    await kv.delete(`mirror-adjust:${owner}`);
     const progress = ((await kv.get('progress')) as Record<string, ReviewProgress>) ?? {};
     const gone = new Set<string>(ids);
     await kv.put(

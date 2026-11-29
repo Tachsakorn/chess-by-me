@@ -5,7 +5,6 @@
 import type { Color, GameRecord, MoveCategory, TimeClass } from '@/contract';
 import type { RatingsShown, ReviewProgress } from '@/data/local';
 import { RATED_CLASSES, type AccountSource, type Ratings } from '@/data/ratings';
-import type { Locale } from '@/i18n';
 
 export type Outcome = 'win' | 'loss' | 'draw';
 
@@ -183,10 +182,8 @@ export function pickContinue(
 
 // ---- formatting -----------------------------------------------------------------------------
 
-/** Thai dates in the Gregorian calendar with Arabic digits (BRIEF-UI section 7). */
-export function intlLocale(locale: Locale): string {
-  return locale === 'th' ? 'th-TH-u-ca-gregory-nu-latn' : 'en-US';
-}
+/** Dates are written the American English way, the app's only language (owner, 2026-11-27). */
+const DATE_LOCALE = 'en-US';
 
 export function formatAccuracy(value: number): string {
   return value.toFixed(1);
@@ -207,25 +204,33 @@ export function sideAccuracy(
   return formatAccuracy(value);
 }
 
-export function formatToday(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+export function formatToday(date: Date): string {
+  return new Intl.DateTimeFormat(DATE_LOCALE, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   }).format(date);
 }
 
-export function formatShortDate(iso: string | null, locale: Locale): string {
+export function formatShortDate(iso: string | null): string {
   const date = iso ? new Date(iso) : null;
   // A date the browser cannot read shows as no date (Fable review 1.1 B4-04).
   if (!date || Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(intlLocale(locale), { month: 'short', day: 'numeric' }).format(
-    date,
-  );
+  return new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short', day: 'numeric' }).format(date);
 }
 
-export function formatMonth(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric' }).format(
-    date,
-  );
+/** A Chess.com archive month (`2025/12`) as "Dec 2025"; the text as it is if it is not one. */
+export function formatArchiveMonth(month: string): string {
+  const match = /^(\d{4})\/(\d{2})$/.exec(month);
+  if (!match) return month;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return new Intl.DateTimeFormat(DATE_LOCALE, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+export function formatMonth(date: Date): string {
+  return new Intl.DateTimeFormat(DATE_LOCALE, { month: 'long', year: 'numeric' }).format(date);
 }

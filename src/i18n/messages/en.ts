@@ -1,9 +1,8 @@
-// English is the source language: its shape defines what every other language must provide.
+// The app's text. English is the only language (owner, 2026-11-27).
 // Wording follows docs/ui-redesign/BRIEF-UI.md section 7 and the approved drawings.
 //
-// Never translated (BRIEF-UI section 7): move category names, Bullet / Blitz / Rapid / Classical,
-// moves in SAN, site names, Stockfish and "chessby.me". They still live here so that no
-// component holds text of its own, and the Thai file repeats them unchanged.
+// Move category names, Bullet / Blitz / Rapid / Classical, moves in SAN, site names, Stockfish and
+// "chessby.me" live here too, so that no component holds text of its own.
 
 import type { GameResult, MoveCategory, Termination, TimeClass } from '@/contract';
 
@@ -259,9 +258,14 @@ export const en = {
     pgnInvalid: "This PGN couldn't be read.",
     /** A variant or a game from a set-up position (Fable review A1-06, owner 1.1 round 2). */
     pgnUnsupported: "This game uses a variant or custom start position, which isn't supported yet.",
-    /** A pasted PGN with more than one game: only the first opens (Fable review A6-06). */
-    pgnMany: (count: number, players: string) =>
-      `This PGN has ${count} games. The first one will open (${players}).`,
+    /**
+     * A pasted PGN with more than one game: only the first opens (Fable review A6-06). `more`: the
+     * text goes on beyond the games read (security audit 2026-11-29, S-02), "20+ games".
+     */
+    pgnMany: (count: number, players: string, more = false) =>
+      `This PGN has ${count}${more ? '+' : ''} games. The first one will open (${players}).`,
+    /** Text over the paste limit (security audit 2026-11-29, S-02). */
+    pgnTooLong: 'This text is too long to read here. Paste one game, or a shorter PGN.',
     noPlayer: (name: string) => `No player named “${name}” on Lichess or Chess.com`,
     close: 'Close',
     /** A Chess.com link opens through a player's games (1.2): no player known yet. */
@@ -301,14 +305,9 @@ export const en = {
     clearCancel: 'Cancel',
     connect: 'Connect',
     accountsNote: 'Your usernames, games and reviews are kept on this device only.',
-    language: 'Language',
-    languageAuto: (current: string) => `Automatic · ${current}`,
-    languageNames: { en: 'English', th: 'ไทย' },
-    automatic: 'Automatic',
     appearance: 'Appearance',
     /** Move sounds on the review screen (owner, 2026-11-16). */
     sound: 'Sound',
-    languageNote: 'Automatic follows your device language.',
     engine: 'Engine',
     /** The search depth, picked from a list (owner, 1.1 round 1). */
     depth: 'Depth',
@@ -330,12 +329,11 @@ export const en = {
     connected: 'Connected',
     engineValue: (version: string, variant: string) => `Stockfish ${version} ${variant}`,
   },
-  /** The e-mail "Contact us" opens, in the app's language (owner, 2026-11-15). */
+  /** The e-mail "Contact us" opens (owner, 2026-11-15). */
   contact: {
     subject: 'Chess by me feedback',
     prompt: 'Tell us what happened:',
     appVersion: 'App version',
-    language: 'Language',
     screen: 'Screen',
     game: 'Game',
     move: 'Move',
@@ -392,8 +390,9 @@ export const en = {
     title: 'Privacy',
     sections: [
       {
+        // Security audit 2026-11-29, S-08: Mirror (1.4) keeps data too.
         title: 'Kept on this device',
-        body: 'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game. They stay in this browser and are never sent to us.',
+        body: 'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game. Mirror also keeps what it learns from your games, the games you play against it and your Mirror settings. All of it stays in this browser: the app does not send it to us.',
       },
       {
         title: 'Sent to Lichess and Chess.com',
@@ -401,7 +400,8 @@ export const en = {
       },
       {
         title: 'Not in this app',
-        body: 'No tracking, no analytics, no ads, no cookies. Cloudflare delivers the site, like a web host.',
+        // Security audit 2026-11-29, S-03: a game's address is a web address like any other.
+        body: 'No tracking, no analytics, no ads, no cookies. Cloudflare delivers the site, like a web host. When you open a game’s address on chessby.me (such as chessby.me/lichess/…), that address, with the game’s number and any username in it, reaches Cloudflare like any web address. The site does not store it.',
       },
     ],
     contactTitle: 'Questions',
@@ -432,7 +432,7 @@ export const en = {
     changeInSettings: 'Change it in the settings.',
     linesOff: 'Engine lines are off.',
     turnOnInSettings: 'Turn them on in the settings.',
-    stopped: "The engine stopped. Tap to try again.",
+    stopped: 'The engine stopped. Tap to try again.',
     settings: {
       title: 'Settings',
       close: 'Close',
@@ -471,6 +471,218 @@ export const en = {
       `The games and reviews of ${name} saved on this device will be deleted.`,
     disconnectConfirm: 'Disconnect and delete',
     disconnectCancel: 'Cancel',
+  },
+  /** Mirror mode (1.4): a bot that opens and slips like the user. Named "Mirror" (owner, 2026-11-27). */
+  mirror: {
+    title: 'Mirror',
+    /** The row on Home and in Search. */
+    entry: 'Play your Mirror',
+    entrySub: 'A bot that opens and slips like you',
+    account: (name: string, site: Site) => `${name} · ${siteNames[site]}`,
+    rough: 'Rough mirror',
+    roughNote: 'Analyse more of your games to make it closer to you.',
+    /** A strong player with no blunders of their own yet (owner, 2026-11-27, F4). */
+    nearEngine: 'Until then it plays close to the engine, as players of your rating do.',
+    bookDepth: (moves: number) =>
+      `Your book is about ${moves} ${moves === 1 ? 'move' : 'moves'} deep`,
+    noBook: 'No opening book yet',
+    learntFrom: (games: number) =>
+      games === 0
+        ? 'Mistakes from players of your rating'
+        : `Mistakes learnt from ${games} analysed ${games === 1 ? 'game' : 'games'}`,
+    builtFrom: (games: number, updated: string) =>
+      `Built from ${games} ${games === 1 ? 'game' : 'games'} · Updated ${updated}`,
+    today: 'today',
+    building: 'Building your Mirror',
+    /** Under "Built from": how the account's games were imported (import depth, owner Q2). */
+    imported: {
+      used: (count: number, older: boolean) =>
+        older
+          ? `${count} used (the newest) · older games not read`
+          : `${count} used · every game read`,
+      variants: (count: number) => `${count} variant ${count === 1 ? 'game' : 'games'} left out`,
+      failedMonths: (count: number) =>
+        `${count} ${count === 1 ? 'month' : 'months'} couldn't be read, trying again next update`,
+      failedLichess: "Older games couldn't be read, trying again next update",
+      reading: (site: Site, month: string | null, games: number, target: number) =>
+        `Reading ${siteNames[site]}${month ? `: ${month}` : ''} · ${games} of ${target} games`,
+    },
+    /** Analyse games, in the box under "Built from" (owner, 2026-11-28). */
+    analyse: {
+      title: 'Analyse games',
+      games: (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`,
+      /** Q1: the first size over what is left analyses what is left. */
+      left: (count: number) => `${count} left`,
+      /** Always approximate: "~3 min", "~1 h 10 min". */
+      about: (hours: number, minutes: number) =>
+        hours === 0
+          ? `~${minutes} min`
+          : minutes === 0
+            ? `~${hours} h`
+            : `~${hours} h ${minutes} min`,
+      buttonLabel: (count: number, about: string) =>
+        `Analyse ${count} ${count === 1 ? 'game' : 'games'}, ${about}`,
+      progress: (done: number, total: number, about: string) => `${done}/${total} · ${about} left`,
+      paused: (done: number, total: number) => `${done}/${total} · Paused while you play`,
+      cancel: 'Cancel',
+      finished: (count: number) => `${count} ${count === 1 ? 'game' : 'games'} analysed`,
+      /** Cancelled after at least one game. */
+      stopped: (count: number) => `Stopped · ${count} ${count === 1 ? 'game' : 'games'} analysed`,
+      failed: (count: number) => `${count} couldn't be analysed`,
+      noneLeft: 'Every game here is analysed.',
+      phoneNote: 'Takes a while on a phone. Keep it plugged in.',
+      /**
+       * What the Mirror would be after a batch (owner, 2026-11-28). The steps are the profile's
+       * tiers; what each step can learn is an estimate, hence "roughly".
+       */
+      outcome: (
+        games: number,
+        tier: 'rough' | 'overall' | 'phase' | 'phase-clock',
+        done: boolean,
+      ) => {
+        const have = `${done ? 'You have' : "You'd have"} ${games} analysed ${games === 1 ? 'game' : 'games'}`;
+        return {
+          rough: `${have}: a rough Mirror, it copies how players of your rating slip.`,
+          overall: `${have}: roughly enough for it to learn how often you slip.`,
+          phase: `${have}: roughly enough for it to learn when you slip, opening, middlegame or endgame.`,
+          'phase-clock': `${have}: roughly enough for it to also learn how you slip when your clock runs low.`,
+        }[tier];
+      },
+      /** The tapped batch would not reach another step. */
+      stays: (games: number, rough: boolean, next: number | null, top: boolean) => {
+        const where = rough
+          ? `Stays a rough Mirror at ${games} analysed ${games === 1 ? 'game' : 'games'}`
+          : `No new step at ${games} analysed ${games === 1 ? 'game' : 'games'}`;
+        if (top) return `${where}: it already learns all it can from your games.`;
+        if (next === null) return `${where}: not enough games left for the next step.`;
+        return `${where}, ${next} gets you to the next step.`;
+      },
+    },
+    /**
+     * M6 in the box (docs/mirror-m6-plan.md): Serious games against the Mirror nudge it, per kind
+     * of game. `step` is -3..3, + = stronger.
+     */
+    adjust: {
+      switchLabel: 'Auto-adjust',
+      kinds: {
+        ultraBullet: 'bullet',
+        bullet: 'bullet',
+        blitz: 'blitz',
+        rapid: 'rapid',
+        classical: 'classical',
+        correspondence: 'daily',
+      },
+      off: 'Auto-adjust is off. Your Mirror plays as built from your games.',
+      first: (played: number, total: number, kind: string) =>
+        `Serious ${kind} games tune your Mirror: ${played} of ${total} played.`,
+      since: (played: number, total: number, kind: string) =>
+        `${played} of ${total} Serious ${kind} games since then.`,
+      /** Where the Mirror is now, with why when the last change went that way. */
+      made: (step: number, why: string | null) => {
+        const size = Math.abs(step);
+        const word = size === 1 ? 'a bit ' : size === 3 ? 'much ' : '';
+        const limit = size === 3 ? ' (the limit)' : '';
+        const now = `Made ${word}${step > 0 ? 'stronger' : 'weaker'}${limit}`;
+        return why ? `${now} ${why}.` : `${now}.`;
+      },
+      /** Back at step 0 after a change. */
+      back: (why: string) => `Back to your Mirror as built ${why}.`,
+      /** The last change went back towards the Mirror as built. */
+      stepBack: (stronger: boolean, why: string) =>
+        `Last change: a step ${stronger ? 'stronger' : 'weaker'} ${why}.`,
+      /** "after you won 8 of your last 10 Serious blitz games"; with draws, the score. */
+      why: (
+        result: { wins: number; draws: number; losses: number; stronger: boolean },
+        total: number,
+        kind: string,
+      ) => {
+        const games = `of your last ${total} Serious ${kind} games`;
+        if (result.draws > 0) {
+          const points = result.wins + result.draws / 2;
+          const shown = Number.isInteger(points) ? String(points) : `${Math.floor(points)}½`;
+          return `after you scored ${shown} ${games}`;
+        }
+        return result.stronger
+          ? `after you won ${result.wins} ${games}`
+          : `after you lost ${result.losses} ${games}`;
+      },
+      reset: 'Reset adjustment',
+    },
+    buildFailed: "Your Mirror couldn't be built. You can still play a level.",
+    level: 'Level',
+    levelNote: 'Connect an account in Settings to play a bot that plays like you.',
+    playAs: 'Play as',
+    colors: { white: 'White', random: 'Random', black: 'Black' },
+    time: 'Time',
+    mode: 'Mode',
+    modes: { practice: 'Practice', serious: 'Serious' },
+    modeNote: 'Practice lets you take moves back. Serious games tune your Mirror.',
+    play: 'Play',
+    /** The play screen. */
+    navTitle: (timeClass: string, time: string, mode: string) => `${timeClass} ${time} · ${mode}`,
+    mirrorOf: (name: string) => `Mirror of ${name}`,
+    levelBot: (rating: number) => `Level ${rating}`,
+    you: 'You',
+    clockLabel: (who: string, time: string) => `${who}, ${time} left`,
+    toMove: 'to move',
+    engineLoading: 'Getting the engine ready',
+    engineFailed: "The engine couldn't start. Go back and try again.",
+    thinking: 'Thinking',
+    bookMove: 'From your book',
+    movesLabel: 'Moves',
+    resign: 'Resign',
+    offerDraw: 'Offer draw',
+    takeBack: 'Take back',
+    resignTitle: 'Resign this game?',
+    resignConfirm: 'Resign',
+    cancel: 'Cancel',
+    drawDeclined: 'Draw declined',
+    /** The end of the game. */
+    won: 'You won',
+    lost: 'You lost',
+    drawn: 'Draw',
+    resultLine: (score: string, reason: string, moves: number) =>
+      `${score} ${reason} · ${moves} ${moves === 1 ? 'move' : 'moves'}`,
+    reasons: {
+      checkmate: 'by checkmate',
+      stalemate: 'by stalemate',
+      insufficient: 'by insufficient material',
+      threefold: 'by repetition',
+      fiftyMoves: 'by the 50-move rule',
+      timeout: 'on time',
+      timeoutDraw: 'on time, nothing left to mate',
+      resignation: 'by resignation',
+      agreement: 'by agreement',
+    },
+    playAgain: 'Play again',
+    /** After the game (plan M5): saved in My Games › Others, opened in Game Review. */
+    review: 'Review',
+    savedNote: 'Saved in My Games › Others',
+    /** Share (owner, 2026-11-27): the PGN as text, or copied when there is no share sheet. */
+    share: 'Share',
+    shareLabel: 'Share this game',
+    shareTitle: 'Chess by me · Mirror game',
+    copied: 'PGN copied',
+    shareFailed: "Couldn't share this game",
+    bookTitle: 'From your book',
+    bookLine: (first: string, last: string) => (first === last ? first : `${first} … ${last}`),
+    bookCount: (san: string, count: number, total: number) =>
+      `You played ${san} here in about ${count} of ${total} games`,
+    slipTitle: 'A mistake like yours',
+    slipTitleLevel: 'A mistake of this level',
+    phases: { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' },
+    clocks: {
+      over60: 'over a minute left',
+      '20to60': '20 to 60 s left',
+      under20: 'under 20 s left',
+    },
+    slipLine: (where: string, percent: number, level: boolean) =>
+      level
+        ? `${where}: players of this rating slip on about ${percent}% of such moves`
+        : `${where}: you slip on about ${percent}% of moves here`,
+    leaveTitle: 'Leave this game?',
+    leaveBody: 'It counts as a resignation.',
+    leaveConfirm: 'Leave',
   },
 };
 

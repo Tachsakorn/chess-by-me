@@ -31,6 +31,7 @@ import type {
 import { buildAnalysis, reviewMove } from './buildAnalysis';
 import { expectedPoints, findOpening, moveInputAt, type OpeningBook } from './classify';
 import { ENGINE_VERSION, EngineError, evaluateGame, fetchCloudEval, type RawEval } from './engine';
+import { SearchCache, searchKey } from './searchCache';
 import { searchTimeoutMs as searchTimeoutFor } from './searchTimeout';
 
 /** What `analyzeGame` needs from an engine; `UciEngine` fits. */
@@ -55,7 +56,7 @@ export interface AnalyzeGameDeps {
   /**
    * How many engines search at once, each its own position (default 1). Every position is searched
    * from a cleared engine, so the result does not depend on this number (owner, 2026-11-15,
-   * speed round, choice "ก").
+   * speed round, choice A).
    */
   engines?: number;
   loadOpeningBook(): Promise<OpeningBook>;
@@ -112,16 +113,14 @@ interface Run {
 
 export function createAnalyzeGame(deps: AnalyzeGameDeps): AnalyzeGame {
   /**
-   * The searches of the last game that did not finish (Fable review 1.1 B2-02): a retry of the
-   * same game, engine and depth starts from them instead of from zero. One game at a time, so
-   * memory stays small; dropped once the game completes. Every search starts from a cleared
-   * engine, so a kept result is exactly what a new search would give.
+   * Every search of this session, by position, engine and depth (perf round, 2026-11-28; before
+   * it only the searches of the last unfinished game were kept, Fable review 1.1 B2-02): a retry,
+   * another game through the same opening, or the same game again does not search a position
+   * twice. Every search starts from a cleared engine, so a kept result is exactly what a new
+   * search would give (docs/perf-analysis.md).
    */
-  let kept: { key: string; evals: Map<string, RawEval> } | null = null;
+  const kept = new SearchCache();
   return (game, options, onEvent) => {
-    const key = `${game.id}|${options.engine}|${options.depth}`;
-    if (kept?.key !== key) kept = { key, evals: new Map() };
-    const evals = kept.evals;
     const controller = new AbortController();
     let finished = false;
     let engines: AnalysisEngine[] = [];
@@ -131,9 +130,6 @@ export function createAnalyzeGame(deps: AnalyzeGameDeps): AnalyzeGame {
       emit(event) {
         if (finished) return;
         if (event.type === 'completed' || event.type === 'failed') finished = true;
-        // Completed: nothing to keep for a retry. Dropped before anyone hears of it, so a run
-        // started on this event begins from nothing.
-        if (event.type === 'completed' && kept?.key === key) kept = null;
         onEvent(event);
       },
       useEngine(created) {
@@ -148,7 +144,7 @@ export function createAnalyzeGame(deps: AnalyzeGameDeps): AnalyzeGame {
 
     // The engines are closed before the last event, so a listener that starts the
     // next game on `completed` or `failed` never has two games' engines alive.
-    analyze(deps, game, options, run, evals)
+    analyze(deps, game, options, run, kept)
       .catch((error: unknown) => {
         run.closeEngine();
         run.emit({ type: 'failed', error: toAnalysisError(error) });
@@ -180,8 +176,8 @@ async function analyze(
   game: GameRecord,
   options: AnalysisOptions,
   run: Run,
-  /** Searches already done for this game, kept for a retry after a failure (B2-02). */
-  kept: Map<string, RawEval>,
+  /** Searches already done in this session (see `createAnalyzeGame`). */
+  kept: SearchCache,
 ): Promise<void> {
   // Let the caller receive its handle before the first event arrives.
   await Promise.resolve();
@@ -369,12 +365,13 @@ async function analyze(
     });
 
   /**
-   * One search on an idle engine of the pool. A position already evaluated in an earlier, failed
-   * run of this game is not searched again (B2-02); an engine that stops answering is closed and
-   * the position goes to a newly started one, while there are spares.
+   * One search on an idle engine of the pool. A position already searched in this session with
+   * the same engine and depth is not searched again (B2-02, perf round); an engine that stops
+   * answering is closed and the position goes to a newly started one, while there are spares.
    */
   const evaluate = async (fen: string, depth: number, signal?: AbortSignal): Promise<RawEval> => {
-    const saved = kept.get(fen);
+    const key = searchKey(options.engine, depth, fen);
+    const saved = kept.get(key);
     if (saved) return saved;
     let engine = idle.pop();
     if (!engine) throw new EngineError('engine-crashed', 'no free engine');
@@ -383,7 +380,7 @@ async function analyze(
       const result = await searchOn(engine, fen, depth, signal);
       if (result !== 'dead') {
         idle.push(engine);
-        kept.set(fen, result);
+        kept.set(key, result);
         return result;
       }
       engine.close();

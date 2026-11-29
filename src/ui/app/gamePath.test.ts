@@ -44,7 +44,7 @@ describe('pathOf', () => {
     for (const [path, search] of [
       ['/lichess/LAGvRNey', ''],
       ['/chesscom/7', ''],
-      ['/chesscom/daily/8', '?username=a%20b'],
+      ['/chesscom/daily/8', '?username=a_b-c'],
     ] as const) {
       const link = linkFromPath(path, search)!;
       const [back, query] = pathOf(link).split('?');
@@ -59,7 +59,22 @@ describe('siteUrl', () => {
       const link = linkFromPath(path)!;
       expect(parseGameLink(siteUrl(link))).toEqual(link);
     }
-    const named = linkFromPath('/chesscom/7', '?username=A%20B')!;
+    const named = linkFromPath('/chesscom/7', '?username=A_B')!;
+    expect(named).toMatchObject({ username: 'A_B' });
     expect(parseGameLink(siteUrl(named))).toEqual(named);
+  });
+});
+
+// Security audit 2026-11-29, S-05: a short address can carry any ?username=.
+describe('a bad ?username= on a short address', () => {
+  it('keeps the game and drops the name', () => {
+    for (const bad of ['..', '.', 'a%20b', 'a%2Fb', 'a.b']) {
+      expect(linkFromPath('/chesscom/7', `?username=${bad}`)).toEqual({
+        source: 'chesscom',
+        id: '7',
+        kind: 'live',
+        username: null,
+      });
+    }
   });
 });

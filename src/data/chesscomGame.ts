@@ -16,6 +16,7 @@ import type { ImportResult } from '@/contract';
 import { toRecord, type ChessComGame } from './chesscom';
 import { failure, httpFailure, type FetchOptions } from './errors';
 import { siteGetJson } from './http';
+import { validUsername } from './username';
 
 export type ChessComKind = 'live' | 'daily';
 export interface ChessComGameId {
@@ -162,7 +163,8 @@ export async function fetchChessComGame(
   usernames: readonly string[],
   options: FetchOptions = {},
 ): Promise<ImportResult> {
-  const names = [...new Set(usernames.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+  // Security audit 2026-11-29, S-05: a name that is not a username is never searched.
+  const names = [...new Set(usernames.map((n) => n.trim().toLowerCase()).filter(validUsername))];
   let anyPlayer = false;
   for (const name of names) {
     const search = await searchPlayer(wanted, name, options);

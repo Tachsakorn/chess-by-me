@@ -33,7 +33,7 @@ falling downwards. Glass is used on the two floating bars only: the tab bar and 
 
 ## Contrast (WCAG AA, checked in 1.2)
 
-Every piece of text on every screen (phone, iPad landscape, English and Thai) and every token pair
+Every piece of text on every screen (phone, iPad landscape) and every token pair
 was checked; `src/styles/contrast.test.ts` reads the values from `tokens.css` and fails if a pair
 falls below its threshold.
 
@@ -48,13 +48,13 @@ falls below its threshold.
 
 ## Type
 
-`-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, Anuphan, "Noto Sans Thai", sans-serif`.
-Inter and Anuphan are self-hosted (`@fontsource`, OFL), Latin and Thai subsets only, weights
-400–800 (Anuphan has no 800). The scale is a set of `.t-*` classes in `src/styles/base.css`:
+The app is in English only (owner, 2026-11-27).
+`-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Noto Sans Thai", sans-serif`.
+Inter is self-hosted (`@fontsource`, OFL), Latin subset only, weights 400–800; Thai letters in a
+player's name use the device's own Thai font. The scale is a set of `.t-*` classes in `src/styles/base.css`:
 large-title 34/40 800, course-hero 52, course-title 36, section 22/28 700, stat 24/28 800,
 move-title 24/30 800, headline 17/22 700, nav-title 17/22 600, body-lg 17/23, row 16/21,
-body 15/20, caption 13/18, tab 11/13 600. Thai text always has letter-spacing 0 and is never set
-at 800 in long passages. Numbers that must line up use `tabular-nums`.
+body 15/20, caption 13/18, tab 11/13 600. Numbers that must line up use `tabular-nums`.
 
 ## Screen sizes
 
@@ -150,9 +150,9 @@ up, iPad landscape) it uses two columns: the board on the left, a 390-wide colum
 - **SwitchRow** (`GroupedList.tsx`): a 48px row, label on the left, a 51×31 switch on the right
   (slides in 200ms, no motion with reduced motion). The whole row flips it; it is a real checkbox
   with `role="switch"`.
-- **Settings**: a "Sound" switch in General after Language, on by default, kept in `cbm.sound`.
+- **Settings**: a "Sound" switch in General, on by default, kept in `cbm.sound`.
   Engine and depth share one row ("Stockfish 17.1 lite · depth 18") so Settings fits a 390×844
-  screen without scrolling in both languages.
+  screen without scrolling.
 - **Move sounds** (`src/ui/sound/`): made in code with the Web Audio API, no sound files. A
   wood-on-wood knock: one for a move (castling too); a light then a heavier, lower one for a
   capture; a knock then a higher one for check; three rising knocks for promotion, mate and the
@@ -234,6 +234,82 @@ up, iPad landscape) it uses two columns: the board on the left, a 390-wide colum
     Settings or the time per move, whichever comes first). The bar and the figure follow the label
     search once known, so they agree with the Move panel. A move other than the next one replaces
     the rest of the line (no tree in v1). Nothing but the settings is kept on the device.
+- **Mirror** (1.4, named by the owner on 2026-11-27, `src/ui/mirror/`): a bot that opens and slips
+  like the user, learnt from the games on the device; nothing leaves it.
+  · Ways in: on Home, one grey row under Continue (the `mirror` icon at 20, "Play your Mirror"
+    `t-row` 600 over "A bot that opens and slips like you" `t-caption` `--text-3`, a chevron), so
+    it does not compete with the black card; Home may scroll a little at 390×844 (owner,
+    2026-11-27). The same row in Search › Review any game.
+  · Setup, `/mirror`: BackButton and "Mirror" `t-large-title` · the grey box (below) · "Play as"
+    White / Random / Black · "Time" 1+0 3+0 3+2 5+0 10+0 15+10 · "Mode" Practice / Serious with
+    "Practice lets you take moves back. Serious games tune your Mirror." All three are large
+    Segmented controls under `t-caption` 600 `--text-3` labels. Play is the page's one black
+    button (`--primary`, 52 high). Colour, mode and level are kept in `cbm.mirror`; the time
+    starts at the one the user plays most.
+  · The grey box, with an account: "name · Lichess" `t-row` 600 · with little data, "Rough mirror
+    · Analyse more of your games to make it closer to you." (a strong player with no slips of
+    their own yet: "Until then it plays close to the engine, …") · "Your book is about N moves
+    deep" and "Mistakes learnt from N analysed games" `t-body` `--text-2` · "Built from N games ·
+    Updated today" and the import line, `t-caption` `--text-3` · then Auto-adjust, then Analyse
+    games (below). While it is built: "Building your Mirror". With no account: a "Level" row (a
+    list, 800 to 2700, ten levels) and "Connect an account in Settings to play a bot that plays
+    like you." If it cannot be built: "Your Mirror couldn't be built. You can still play a level."
+  · Play, `/mirror/play`: BackButton and "Blitz 3+0 · Serious" `t-nav-title` · player rows 48
+    high (the name `t-row` 600, "· Thinking" `t-caption` `--text-3`) with a clock in `t-headline`
+    tabular figures, a 36-high pill on `--fill`, the side to move on `--primary` with
+    `--on-primary` · the blue board (the review's ReviewBoard) · the move list (a bot move from the
+    user's own book carries an 8×8 `--q-book` square, radius 2) · Resign / Offer draw / Take back
+    (Practice only), 44 high, `--fill` pills, confirmed in a ConfirmSheet · leaving a game counts
+    as resigning ("Leave this game?").
+  · The end of a game (the result text): "You won" / "You lost" / "Draw" `t-section` · "1-0 by
+    checkmate · 32 moves" `t-body` `--text-3` (by checkmate, stalemate, insufficient material,
+    repetition, the 50-move rule, on time, resignation, agreement) · "From your book: …" and "A
+    mistake like yours: …" `t-body` · "Saved in My Games › Others" `t-caption` `--text-3` ·
+    buttons 52 high: Review (black) · Share · Play again (`--fill`; black when nothing was saved)
+    · "PGN copied" under them, on a line that keeps its height so nothing jumps.
+- **Mirror › Analyse games** (owner, 2026-11-28, changed 2026-11-29, `src/ui/mirror/AnalyseGames.tsx`):
+  in the Mirror's grey box under Auto-adjust, after a `--hairline` rule.
+  · "Analyse games" `t-body` 600 · four buttons, 15 / 30 / 100 / 200 games, equal widths, 8 apart:
+    one row wider than 480, **two by two** on a phone (≤ 480), where "100 games" would wrap in one
+    row. Each is at least 52 high, `--surface` on the grey, `--r-pill`, with two lines only:
+    "15 games" `t-caption` 600 and the time "~3 min" `t-caption` `--text-3` (no step words, owner
+    2026-11-29). Screen readers hear "Analyse 15 games, ~3 min".
+  · The first size over what is left reads "12 left"; larger ones are disabled (dimmed by
+    `.pressable`). Nothing left: "Every game here is analysed." Phones and tablets: "Takes a while
+    on a phone. Keep it plugged in."
+  · The outcome line, `t-caption` `--text-2` under the buttons (`aria-live`): for the button
+    pointed at or focused (computers), else the first one enabled. "You'd have 15 analysed games:
+    roughly enough for it to learn how often you slip." Four steps (`TIER_MIN`): rough (under 10)
+    "a rough Mirror, it copies how players of your rating slip." · 10–29 "how often you slip" ·
+    30–99 "when you slip, opening, middlegame or endgame" · 100 and up "also … when your clock
+    runs low". No new step: "No new step at N analysed games, 100 gets you to the next step."; at
+    the top step "… it already learns all it can from your games." While a batch runs, its own
+    outcome, updated as games finish; when done, "You have N analysed games: …".
+  · Running: "12/30 · ~2 min left" (`role="status"`), or "Paused while you play" during a Mirror
+    game, with a Cancel button 32 high on `--surface` (a 44 target). Done: "30 games analysed · 2
+    couldn't be analysed"; cancelled after at least one game: "Stopped · N games analysed".
+    Phones and tablets keep the screen on during a batch (wake lock).
+  · Play stays the page's one black button.
+- **Mirror › import line** (owner, 2026-11-28, `src/ui/mirror/importLine.ts`): a `t-caption`
+  `--text-3` line under "Built from …" in the grey box.
+  · Usually "200 used (the newest) · older games not read · 9 variant games left out" (a small
+    account read in full: "12 used · every game read"); a month that could not be read adds "· 1
+    month couldn't be read, trying again next update" (Lichess: "Older games couldn't be read,
+    …").
+  · While updating, instead: "Reading Chess.com: Dec 2025 · 150 of 200 games" (Lichess: "Reading
+    Lichess · 0 of 200 games"), also under "Building your Mirror" when there are no games yet.
+  · Accounts imported before this line existed show it after their next update; months are never
+    all read just to count every game.
+- **Mirror › Auto-adjust (M6)** (owner, 2026-11-29, `src/ui/mirror/AutoAdjust.tsx`): in the grey
+  box under the facts and the import line, above Analyse games, after a `--hairline` rule.
+  · An "Auto-adjust" switch (`SwitchRow`, 48 high, its left edge on the box's text) · a status line
+    `t-body` `--text-2`, such as "Made a bit stronger after you won 8 of your last 10 Serious blitz
+    games." · a count `t-caption` `--text-3`: "4 of 10 Serious blitz games since then." / before
+    the first change "Serious blitz games tune your Mirror: 3 of 10 played." / off: "Auto-adjust is
+    off. …"
+  · "Reset adjustment" looks like Analyse games' Cancel (32 high, `--surface`, a 44 target) and
+    shows only while the Mirror is adjusted. The lines follow the time picked below (3+0 is blitz,
+    10+0 rapid). Not shown without an account (Level).
 
 ## Rules
 

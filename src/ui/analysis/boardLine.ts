@@ -53,7 +53,12 @@ export function boardReducer(board: Board, action: BoardAction): Board {
   if (board.ply >= MAX_PLIES) return board;
   const move = moveIn(fenAt(board), action.play, board.ply + 1);
   if (!move) return board;
-  return { ...board, moves: [...board.moves.slice(0, board.ply), move], ply: board.ply + 1, stepped: true };
+  return {
+    ...board,
+    moves: [...board.moves.slice(0, board.ply), move],
+    ply: board.ply + 1,
+    stepped: true,
+  };
 }
 
 /** The moves as they go in the address: "e2e4,e7e5". */
@@ -118,7 +123,8 @@ export function bookMoves(
   const found: Array<{ san: string; parts: number; length: number }> = [];
   for (const candidate of chess.moves({ verbose: true })) {
     const name = findOpening(book, [candidate.after])?.name;
-    if (name) found.push({ san: candidate.san, parts: name.split(/[:,]/).length, length: name.length });
+    if (name)
+      found.push({ san: candidate.san, parts: name.split(/[:,]/).length, length: name.length });
   }
   return found
     .sort((a, b) => {

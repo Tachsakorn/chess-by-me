@@ -38,6 +38,8 @@ import { tryText } from './tryPanel';
 import { useReviewActions, useReviewPosition } from './useReviewNavigation';
 import { useTryLine } from './useTryLine';
 import { useWide } from './useWide';
+import { useIsMirrorGame } from '@/ui/mirror/mirrorGames';
+import { useSharePgn } from '@/ui/mirror/useSharePgn';
 import styles from './ReviewScreen.module.css';
 
 type Loaded =
@@ -88,6 +90,9 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   const text = useMessages();
   const location = useLocation();
   const navigate = useNavigate();
+  // Share, for a Mirror game only (owner, 2026-11-27, answer 1a: top right, on every panel).
+  const mirror = useIsMirrorGame(game.id);
+  const sharing = useSharePgn();
   // The user's name in this game: the account of the site it came from (owner, 2026-11-15).
   const username = usernameFor(
     game,
@@ -203,8 +208,24 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
 
   const header = (
     <header className={styles.header}>
-      <BackButton />
-      <h1 className="t-nav-title">{text.review.title}</h1>
+      {/* Share sits by Back (Mirror games, 2026-11-27): on the right it pushed the title off
+          the middle of a phone, as the side columns must stay equal. */}
+      <span className={styles.headerStart}>
+        <BackButton />
+        {mirror && (
+          <button
+            type="button"
+            aria-label={text.mirror.shareLabel}
+            className={`${styles.shareButton} pressable`}
+            onClick={() => sharing.share(game.pgn)}
+          >
+            <Icon name="share" size={20} stroke={2.2} />
+          </button>
+        )}
+      </span>
+      <h1 className={`t-nav-title${sharing.note ? ` ${styles.titleAway}` : ''}`}>
+        {text.review.title}
+      </h1>
       {/* The depth of this analysis (1.2): once it is done, a tap offers to analyse again. */}
       {state.depth === undefined ? (
         <span />
@@ -222,6 +243,10 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           {text.review.depth.pill(state.depth)}
         </span>
       )}
+      {/* "PGN copied" after Share: in the title's place for a moment, so nothing is covered. */}
+      <p className={`${styles.shareNote} t-caption w-600`} role="status">
+        {sharing.note}
+      </p>
     </header>
   );
   const plan = again.plan;

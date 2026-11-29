@@ -5,7 +5,11 @@ import '@/styles/tokens.css';
 import '@/styles/base.css';
 import { App } from '@/ui/app/App';
 import { watchForNewVersion } from '@/ui/app/appUpdate';
+import { watchInputMode } from '@/ui/app/inputMode';
 import { listenForFirstTap } from '@/ui/sound/player';
+
+// Focus rings for the keyboard only, Safari included (owner, 2026-11-27).
+watchInputMode();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

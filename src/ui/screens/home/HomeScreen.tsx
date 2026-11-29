@@ -9,7 +9,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { SettingsButton } from '@/ui/components/SettingsButton';
 import { TabBar } from '@/ui/components/TabBar';
-import { useLanguage } from '@/ui/i18n/LanguageContext';
+import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   finalPosition,
   sideAccuracy,
@@ -26,7 +26,7 @@ import { loadCurrentAnalysis } from '@/ui/app/savedAnalysis';
 import styles from './HomeScreen.module.css';
 
 export function HomeScreen() {
-  const { messages: text, locale } = useLanguage();
+  const text = useMessages();
   const {
     accounts,
     games,
@@ -59,7 +59,7 @@ export function HomeScreen() {
   return (
     <Page mode="scrollWhenShort">
       <header className={styles.header}>
-        <p className="t-caption w-600 c-3">{formatToday(new Date(), locale)}</p>
+        <p className="t-caption w-600 c-3">{formatToday(new Date())}</p>
         <div className={styles.titleRow}>
           <h1 className="t-large-title">{text.home.title}</h1>
           <SettingsButton initial={avatarName || '?'} label={text.nav.account} />
@@ -143,6 +143,21 @@ export function HomeScreen() {
 
       {card && <ContinueSection card={card} />}
 
+      {/* Mirror mode (1.4): one grey row under Continue, so it does not compete with the black
+          card; Home may scroll a little on a 390x844 screen (owner, 2026-11-27). */}
+      <div className={styles.mirrorSection}>
+        <Link to="/mirror" className={`${styles.mirror} squircle pressable`}>
+          <span aria-hidden="true" className={styles.mirrorIcon}>
+            <Icon name="mirror" size={20} stroke={2} />
+          </span>
+          <span className={styles.mirrorText}>
+            <span className="t-row w-600">{text.mirror.entry}</span>
+            <span className="t-caption c-3">{text.mirror.entrySub}</span>
+          </span>
+          <Icon name="chevron" size={14} stroke={3} className={styles.mirrorChevron} />
+        </Link>
+      </div>
+
       {recent.length > 0 && (
         <section className={styles.section}>
           <div className={styles.recentHead}>
@@ -204,7 +219,7 @@ function RetryNow({ label }: { label: string }) {
 }
 
 function ContinueSection({ card }: { card: ContinueCard }) {
-  const text = useLanguage().messages;
+  const text = useMessages();
   const gameText = useGameText();
   const summary = useApp((state) => state.summaries[card.game.id]);
   const [analysis, setAnalysis] = useState<GameAnalysis | null>(null);

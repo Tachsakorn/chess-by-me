@@ -264,12 +264,57 @@ function headerValue(chunk: string, tag: string): string | null {
  * drop) may not even parse.
  */
 export function isUnsupportedPgn(text: string): boolean {
-  if (parsePgn(text).ok) return false;
-  return splitGames(text).some((chunk) => {
-    const variant = headerValue(chunk, 'Variant');
-    if (variant !== null && !/^standard$/i.test(variant.trim())) return true;
-    return headerValue(chunk, 'FEN') !== null || headerValue(chunk, 'SetUp') === '1';
-  });
+  // Read as far as the preview reads (S-02), so a large text never stalls the screen.
+  const preview = previewPgn(text);
+  if (preview.first || preview.tooLong) return false;
+  return splitGames(text)
+    .slice(0, PREVIEW_CHUNKS)
+    .some((chunk) => {
+      const variant = headerValue(chunk, 'Variant');
+      if (variant !== null && !/^standard$/i.test(variant.trim())) return true;
+      return headerValue(chunk, 'FEN') !== null || headerValue(chunk, 'SetUp') === '1';
+    });
+}
+
+/** Longer pasted or shared text is not read at all (security audit 2026-11-29, S-02). */
+export const MAX_PGN_CHARS = 5_000_000;
+/** The preview reads at most this many games: only the first opens, the rest are counted. */
+export const PREVIEW_GAMES = 20;
+/** ...and gives up after this many pieces of text, readable or not. */
+export const PREVIEW_CHUNKS = 200;
+
+export interface PgnPreview {
+  /** The first game that can be opened, or null. */
+  first: GameRecord | null;
+  /** How many games can be opened among those read (at most PREVIEW_GAMES). */
+  count: number;
+  /** True when the text goes on after the games read. */
+  more: boolean;
+  /** True when the text is longer than MAX_PGN_CHARS and was not read. */
+  tooLong: boolean;
+}
+
+/**
+ * What a pasted or shared text holds, read only as far as the screens need (security audit
+ * 2026-11-29, S-02): reading every game of a large database took about 1.2 ms a game on a PC, on
+ * every keystroke. Same rules as `parsePgn` for each game.
+ */
+export function previewPgn(text: string): PgnPreview {
+  if (text.length > MAX_PGN_CHARS) return { first: null, count: 0, more: false, tooLong: true };
+  const chunks = splitGames(text);
+  const last = Math.min(chunks.length, PREVIEW_CHUNKS);
+  let first: GameRecord | null = null;
+  let count = 0;
+  for (let i = 0; i < last; i++) {
+    const record = gameFromPgn(chunks[i]!);
+    if (!record) continue;
+    first ??= record;
+    count += 1;
+    if (count === PREVIEW_GAMES) {
+      return { first, count, more: i < chunks.length - 1, tooLong: false };
+    }
+  }
+  return { first, count, more: count > 0 && chunks.length > last, tooLong: false };
 }
 
 /**

@@ -75,6 +75,45 @@
   justify-self: start;
 }
 
+/* Top left: Back, then Share on a Mirror game (2026-11-27), as round and as large as Back. */
+.header {
+  position: relative;
+}
+.headerStart {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.shareButton {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* "PGN copied" takes the title's place for a moment (the title stays for screen readers). */
+.titleAway {
+  opacity: 0;
+}
+.shareNote {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pad-top-52) + 22px);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  white-space: nowrap;
+}
+.shareNote:not(:empty) {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--text-2);
+}
+
 /* The depth of the analysis, top right (1.2): a grey pill like the Summary chips' ground. */
 .depthPill {
   justify-self: end;

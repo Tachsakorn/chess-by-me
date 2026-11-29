@@ -616,7 +616,7 @@ describe('analyzeGame, coming back from the background', () => {
   });
 });
 
-// Speed round (owner, 2026-11-15, choice "ก"): every position is searched from a cleared engine,
+// Speed round (owner, 2026-11-15, choice A): every position is searched from a cleared engine,
 // so several engines give exactly what one engine gives.
 describe('analyzeGame with several engines', () => {
   const pool = (count: number) => {
@@ -844,9 +844,45 @@ describe('analyzeGame, engines that are slow, silent or asleep (1.1.1)', () => {
     expect(second.type).toBe('completed');
     // 85 positions to search: the 39 found before the failure are not searched again.
     expect(searched.length - before).toBe(85 - 39);
-    // Completed: the next run of the same game starts from nothing.
+    // Completed, then the same game again (perf round, 2026-11-28): nothing is searched again,
+    // and the analysis is the same.
     const third = await once();
     expect(third.type).toBe('completed');
-    expect(searched.length - before - (85 - 39)).toBe(85);
+    expect(searched.length - before).toBe(85 - 39);
+    if (second.type !== 'completed' || third.type !== 'completed') throw new Error('unreachable');
+    expect({ ...third.analysis, createdAt: '' }).toEqual({ ...second.analysis, createdAt: '' });
+  });
+
+  it('positions searched for one game are not searched again for another (perf round)', async () => {
+    const searched: Array<{ fen: string; depth: number }> = [];
+    const base = fakeEngine();
+    const analyzeGame = createAnalyzeGame({
+      createEngine: () =>
+        fakeEngine({
+          evaluate: (fen: string, depth: number, signal?: AbortSignal) => {
+            searched.push({ fen, depth });
+            return base.evaluate(fen, depth, signal);
+          },
+        }),
+      loadOpeningBook,
+      now: () => new Date('2026-11-13T12:00:00Z'),
+    });
+    const once = (record: GameRecord, depth: number) =>
+      new Promise<AnalysisEvent>((resolve) =>
+        analyzeGame(record, { ...options, depth }, (event) => {
+          if (event.type === 'completed' || event.type === 'failed') resolve(event);
+        }),
+      );
+    expect((await once(game, options.depth)).type).toBe('completed');
+    expect(searched).toHaveLength(85);
+    // The same first ten moves, then the game stops: another game through the same opening.
+    // Its positions keep their half-move clocks, so all of them were searched for the first game.
+    const opening = { ...game, id: 'other', moves: game.moves.slice(0, 20) };
+    expect((await once(opening, options.depth)).type).toBe('completed');
+    expect(searched).toHaveLength(85);
+    // Another depth is another search.
+    expect((await once(opening, options.depth + 2)).type).toBe('completed');
+    expect(searched).toHaveLength(85 + 21);
+    expect(searched.slice(85).every((s) => s.depth === options.depth + 2)).toBe(true);
   });
 });

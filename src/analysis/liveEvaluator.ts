@@ -8,7 +8,7 @@
  * review would give.
  *
  * A search stops at the depth in Settings or after the time per move, whichever comes first
- * (owner, 2026-11-26, choice "ก"). Showing another position stops the search under way. A
+ * (owner, 2026-11-26, choice A). Showing another position stops the search under way. A
  * finished result is remembered by FEN for as long as the evaluator lives; one stopped half way is
  * searched again from the start when the position is shown again. Nothing is saved on the device.
  */

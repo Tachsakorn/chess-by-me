@@ -1,7 +1,12 @@
 // Public surface of the analysis layer. The screens use `analyzeGame`; the
 // rest is exported for tests, fixtures and tools that bring their own engine.
 
-export { analyzeGame, createLiveBoardEvaluator, createTryEvaluator } from './browser';
+export {
+  analyzeGame,
+  createLiveBoardEvaluator,
+  createMirrorEngine,
+  createTryEvaluator,
+} from './browser';
 export { LIVE_LINES, type LiveEval, type LiveEvaluator } from './liveEvaluator';
 export {
   createPositionEvaluator,

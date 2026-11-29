@@ -1,0 +1,81 @@
+/* Mirror setup (1.4): the layout of Settings (header, grey groups), then the choices and a Play
+   button at the foot, as on Connect. */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: var(--pad-bottom-34);
+}
+
+.header {
+  padding: var(--pad-top-56) var(--gutter) 0;
+}
+
+.title {
+  margin-top: 8px;
+}
+
+.group {
+  padding: 20px var(--gutter) 0;
+}
+
+/* The grey box with the mirror's facts: a group's grey and radius, no rows. */
+.box {
+  margin: 20px var(--gutter) 0;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+
+.rough {
+  margin-top: 4px;
+}
+
+.facts {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.boxLine {
+  margin: 0 0 8px 16px;
+}
+
+.section {
+  padding: 24px var(--gutter) 0;
+}
+
+.label {
+  margin: 0 0 8px 16px;
+}
+
+.note {
+  margin: 8px 16px 0;
+}
+
+/* The real <select> lies over the whole row, invisible, so the system list opens (as in Settings). */
+.select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 32px;
+}
+
+.primary {
+  margin: 0 var(--gutter);
+  height: 52px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+}

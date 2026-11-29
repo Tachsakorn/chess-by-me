@@ -15,8 +15,9 @@ import type { GameRecord, ImportError, ImportResult, Termination } from '@/contr
 import { fetchChessComGame, gameIdOf, type ChessComKind } from './chesscomGame';
 import { failure, httpFailure, type Failed, type FetchOptions } from './errors';
 import { siteGetJson } from './http';
-import { gameFromPgn, parsePgn } from './pgn';
+import { gameFromPgn, previewPgn } from './pgn';
 import type { AccountSource } from './ratings';
+import { validUsername } from './username';
 
 export type GameLink =
   | { source: 'lichess'; id: string }
@@ -58,7 +59,9 @@ export function parseGameLink(text: string): GameLink | null {
   }
   if (host === 'chess.com') {
     const game = gameIdOf(url.pathname);
-    const username = url.searchParams.get('username')?.trim() || null;
+    // A name that is not a username is dropped (security audit 2026-11-29, S-05).
+    const named = url.searchParams.get('username')?.trim() ?? '';
+    const username = validUsername(named) ? named : null;
     if (game) return { source: 'chesscom', ...game, username };
   }
   return null;
@@ -170,8 +173,8 @@ export async function openPasted(text: string, options: FetchOptions = {}): Prom
       ? { kind: 'game', game }
       : { kind: 'failed', error: { code: 'invalid-pgn', detail: null } };
   }
-  const pgn = parsePgn(text);
-  const game = pgn.ok ? pgn.games[0] : undefined;
+  // Only the first game opens: read no further than it (security audit 2026-11-29, S-02).
+  const game = previewPgn(text).first;
   return game ? { kind: 'game', game } : { kind: 'not-a-game' };
 }
 

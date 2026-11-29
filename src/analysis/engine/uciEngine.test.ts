@@ -628,6 +628,78 @@ describe('UciEngine.evaluate, time limit and progress (analysis board)', () => {
     await search;
   });
 
+  it('adds a nodes limit, then movetime, then searchmoves last (mirror mode)', async () => {
+    const { transport, engine } = await startedEngine();
+    const search = engine.evaluate(START, 30, undefined, {
+      nodes: 100_000,
+      movetimeMs: 1200,
+      searchMoves: ['e2e4', 'd2d4', 'e7e8q'],
+    });
+    await tick();
+    expect(transport.sent).toEqual([
+      `position fen ${START}`,
+      'go depth 30 nodes 100000 movetime 1200 searchmoves e2e4 d2d4 e7e8q',
+    ]);
+    transport.emit('info depth 1 multipv 1 score cp 10 pv e2e4', 'bestmove e2e4');
+    await search;
+  });
+
+  it('rejects a nodes limit that is not a positive whole number', async () => {
+    const { engine } = await startedEngine();
+    await expect(engine.evaluate(START, 18, undefined, { nodes: 1.5 })).rejects.toThrow(RangeError);
+  });
+
+  it('rejects searchmoves that are not UCI moves, or none at all', async () => {
+    const { engine } = await startedEngine();
+    await expect(engine.evaluate(START, 18, undefined, { searchMoves: ['e4'] })).rejects.toThrow(
+      RangeError,
+    );
+    await expect(engine.evaluate(START, 18, undefined, { searchMoves: [] })).rejects.toThrow(
+      RangeError,
+    );
+  });
+
+  it('with `latest`, resolves the last exact line of every rank, whatever its depth', async () => {
+    const { transport, engine } = await startedEngine(3);
+    const search = engine.evaluate(START, 30, undefined, { nodes: 100_000, latest: true });
+    await tick();
+    // What Stockfish prints when a node limit stops it in the middle of depth 10: rank 1 of
+    // depth 10 as a bound (left out), ranks 2 and 3 at mixed depths.
+    transport.emit(
+      'info depth 9 multipv 1 score cp 12 pv e2e4 e7e5',
+      'info depth 9 multipv 2 score cp 5 pv d2d4',
+      'info depth 9 multipv 3 score cp -8 pv g1f3',
+      'info depth 10 multipv 1 score cp 7 upperbound pv e2e4 c7c5',
+      'info depth 10 multipv 2 score cp 9 pv d2d4 d7d5',
+      'info depth 9 multipv 3 score cp -8 pv g1f3',
+      'bestmove e2e4',
+    );
+    expect(await search).toEqual({
+      depth: 9,
+      lines: [
+        { rank: 1, score: { kind: 'cp', value: 12 }, pv: ['e2e4', 'e7e5'] },
+        { rank: 2, score: { kind: 'cp', value: 9 }, pv: ['d2d4', 'd7d5'] },
+        { rank: 3, score: { kind: 'cp', value: -8 }, pv: ['g1f3'] },
+      ],
+    });
+  });
+
+  it('without `latest`, keeps the deepest depth that has rank 1, as before', async () => {
+    const { transport, engine } = await startedEngine(2);
+    const search = engine.evaluate(START, 30, undefined, { nodes: 100_000 });
+    await tick();
+    transport.emit(
+      'info depth 9 multipv 1 score cp 12 pv e2e4',
+      'info depth 9 multipv 2 score cp 5 pv d2d4',
+      'info depth 10 multipv 1 score cp 15 pv e2e4',
+      'bestmove e2e4',
+    );
+    expect(await search).toEqual({
+      depth: 10,
+      lines: [{ rank: 1, score: { kind: 'cp', value: 15 }, pv: ['e2e4'] }],
+    });
+  });
+
   it('rejects a movetime that is not a positive whole number', async () => {
     const { engine } = await startedEngine();
     await expect(engine.evaluate(START, 18, undefined, { movetimeMs: 0 })).rejects.toThrow(

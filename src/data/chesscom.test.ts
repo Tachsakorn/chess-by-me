@@ -36,10 +36,11 @@ const standard = () =>
   stub({ [ARCHIVES_URL]: archivesText, [newest]: monthText, [second]: prevText });
 
 describe('fetchChessComGames', () => {
-  it('requests the archive list with a trimmed, lowercased, encoded name', async () => {
-    const s = stub({ 'https://api.chess.com/pub/player/a%20b/games/archives': 404 });
-    const r = await fetchChessComGames('  A B ', { fetch: s.fetch });
-    expect(s.calls).toEqual(['https://api.chess.com/pub/player/a%20b/games/archives']);
+  // A name with a space is not a username and sends nothing (S-05, username.requests.test.ts).
+  it('requests the archive list with a trimmed, lowercased name', async () => {
+    const s = stub({ 'https://api.chess.com/pub/player/a_b-c/games/archives': 404 });
+    const r = await fetchChessComGames('  A_b-C ', { fetch: s.fetch });
+    expect(s.calls).toEqual(['https://api.chess.com/pub/player/a_b-c/games/archives']);
     expect(r).toMatchObject({ ok: false, error: { code: 'user-not-found' } });
   });
 
@@ -230,25 +231,31 @@ describe('fetchChessComRecent', () => {
       seen.push(init?.cache);
       return new Response(routes[String(input)]!, { status: 200 });
     }) as typeof fetch;
-    await fetchChessComRecent('hikaru', { fetch: fetchStub, now: duringNewest });
+    await fetchChessComRecent('hikaru', { fetch: fetchStub, now: duringNewest, target: 12 });
     expect(seen).toEqual(['no-cache', 'no-cache', 'no-cache']);
   });
 
-  it('does not read a month already stored, nor any older one', async () => {
+  it('stops once the target is reached, before a stored month', async () => {
     const s = standard();
     const r = await fetchChessComRecent('hikaru', {
       fetch: s.fetch,
       done: [second],
       now: duringNewest,
+      target: 6,
     });
     expect(s.calls).toEqual([ARCHIVES_URL, newest]);
     expect(r.result.ok).toBe(true);
     if (r.result.ok) expect(r.result.games).toHaveLength(6);
   });
 
-  it('reads no month at all when the newest one is stored, and that is not a failure', async () => {
+  it('a full account whose newest month is stored reads no month, and that is not a failure', async () => {
     const s = standard();
-    const r = await fetchChessComRecent('hikaru', { fetch: s.fetch, done: [newest], now: later });
+    const r = await fetchChessComRecent('hikaru', {
+      fetch: s.fetch,
+      done: [newest],
+      now: later,
+      stored: 200,
+    });
     expect(s.calls).toEqual([ARCHIVES_URL]);
     expect(r.result).toEqual({ ok: true, games: [], skipped: 0 });
     expect(r.closed).toEqual([]);
@@ -258,15 +265,28 @@ describe('fetchChessComRecent', () => {
     const during = await fetchChessComRecent('hikaru', {
       fetch: standard().fetch,
       now: duringNewest,
+      target: 12,
     });
     expect(during.closed).toEqual([second]);
-    const after = await fetchChessComRecent('hikaru', { fetch: standard().fetch, now: later });
+    const after = await fetchChessComRecent('hikaru', {
+      fetch: standard().fetch,
+      now: later,
+      target: 12,
+    });
     expect(after.closed).toEqual([newest, second]);
   });
 
-  it('names no month when a request fails', async () => {
+  it('never names a month that failed; the newer month read is kept (import depth)', async () => {
     const s = stub({ [ARCHIVES_URL]: archivesText, [newest]: monthText, [second]: 500 });
-    const r = await fetchChessComRecent('hikaru', { fetch: s.fetch, now: later });
+    const r = await fetchChessComRecent('hikaru', { fetch: s.fetch, now: later, retryDelayMs: 0 });
+    expect(r.result.ok && r.result.games).toHaveLength(6);
+    expect(r.closed).toEqual([newest]);
+    expect(r.report.failedMonths).toEqual([second]);
+  });
+
+  it('names no month when nothing could be read', async () => {
+    const s = stub({ [ARCHIVES_URL]: archivesText, [newest]: 500 });
+    const r = await fetchChessComRecent('hikaru', { fetch: s.fetch, now: later, retryDelayMs: 0 });
     expect(r.result.ok).toBe(false);
     expect(r.closed).toEqual([]);
   });

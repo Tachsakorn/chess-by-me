@@ -137,3 +137,38 @@ describe('UciEngine with the real lite engine', { timeout: TIMEOUT_MS }, () => {
     expect(blackToMoveCompared).toBeGreaterThan(10);
   });
 });
+
+describe('UciEngine node-limited MultiPV 6 search (mirror mode)', { timeout: TIMEOUT_MS }, () => {
+  let engine: UciEngine;
+
+  beforeAll(async () => {
+    engine = new UciEngine(createNodeTransport('lite'));
+    await engine.start({ multiPv: 6 });
+  }, TIMEOUT_MS);
+
+  afterAll(() => {
+    engine?.close();
+  });
+
+  it('with `latest`, gets all six lines of a real game position, six different legal moves', async () => {
+    const game = JSON.parse(fixtureFile('game.json')) as GameRecord;
+    for (const ply of [12, 30, 50]) {
+      const fen = game.moves[ply]!.fenBefore;
+      const result = await engine.evaluate(fen, 64, undefined, { nodes: 100_000, latest: true });
+      expect(result.lines.map((line) => line.rank)).toEqual([1, 2, 3, 4, 5, 6]);
+      const firstMoves = result.lines.map((line) => line.pv[0]);
+      expect(new Set(firstMoves).size).toBe(6);
+      const legal = new Chess(fen).moves({ verbose: true }).map((m) => m.lan);
+      for (const move of firstMoves) expect(legal).toContain(move);
+    }
+  });
+
+  it('searches only the moves given in searchmoves', async () => {
+    const result = await engine.evaluate(START, 64, undefined, {
+      nodes: 20_000,
+      latest: true,
+      searchMoves: ['a2a3', 'h2h4'],
+    });
+    expect(result.lines.map((line) => line.pv[0]).sort()).toEqual(['a2a3', 'h2h4']);
+  });
+});

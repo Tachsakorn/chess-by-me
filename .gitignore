@@ -21,6 +21,10 @@ test-results/
 # summaries for the owner: written as HTML, sent as one PDF in chat, never committed (see CLAUDE.md)
 docs/reports/
 
+# handoff notes for the owner and the next session: sent as files, never committed (2026-11-29;
+# untracked, they also stopped scripts/export-public.mjs, which needs a clean working tree)
+.handoff/
+
 # editor / OS
 .DS_Store
 Thumbs.db

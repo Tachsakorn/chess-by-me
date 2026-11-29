@@ -17,6 +17,6 @@ export const LICENSES: { name: string; license: string }[] = [
   { name: 'WintrChess (move labels)', license: 'GPL-3.0' },
   { name: 'Lichess (accuracy method)', license: '' },
   { name: 'Lichess chess-openings', license: 'CC0-1.0' },
+  { name: 'Lichess–Chess.com rating conversion · Théophile Wallez', license: 'CC-BY-4.0' },
   { name: 'Inter · Rasmus Andersson', license: 'OFL-1.1' },
-  { name: 'Anuphan · Cadson Demak', license: 'OFL-1.1' },
 ];

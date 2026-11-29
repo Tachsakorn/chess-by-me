@@ -246,7 +246,10 @@ export function TryPanel({ shown, onRetry }: { shown: TryText; onRetry(): void }
 }
 
 /** The second line of the Move panel, in words. */
-export function secondLine(text: ReturnType<typeof useMessages>['review'], line: SecondLine): string {
+export function secondLine(
+  text: ReturnType<typeof useMessages>['review'],
+  line: SecondLine,
+): string {
   switch (line.kind) {
     case 'dropped':
       return text.winDropped(line.percent);

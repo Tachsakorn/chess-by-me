@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +11,10 @@ import { buildAnalysis } from './buildAnalysis';
 
 // The fixtures the screens are developed against must stay what the real code produces.
 const root = fileURLToPath(new URL('../../fixtures/', import.meta.url));
-const folders = readdirSync(root).filter((name) => statSync(root + name).isDirectory());
+// Analysed games only: a folder without game.json (mirror-m6: PGN only) is not one.
+const folders = readdirSync(root).filter(
+  (name) => statSync(root + name).isDirectory() && existsSync(`${root}${name}/game.json`),
+);
 const load = (folder: string) => ({
   game: JSON.parse(readFileSync(`${root}${folder}/game.json`, 'utf8')) as GameRecord,
   analysis: JSON.parse(readFileSync(`${root}${folder}/analysis.json`, 'utf8')) as GameAnalysis,

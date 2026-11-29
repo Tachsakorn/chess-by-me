@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -256,7 +256,10 @@ describe('validateGameAnalysis', () => {
 
 describe('fixtures', () => {
   const root = join(import.meta.dirname, '../../fixtures');
-  const folders = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  // Analysed games only: a folder without game.json (mirror-m6: PGN only) is not one.
+  const folders = readdirSync(root, { withFileTypes: true }).filter(
+    (entry) => entry.isDirectory() && existsSync(join(root, entry.name, 'game.json')),
+  );
 
   it('has at least one fixture', () => {
     expect(folders.length).toBeGreaterThan(0);

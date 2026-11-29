@@ -4,7 +4,13 @@ Chess by me reviews your chess games in the browser. Connect a Lichess or Chess.
 paste a PGN, and every move is analysed on your own device with Stockfish: move labels from
 Brilliant to Blunder, accuracy for both players, an estimated rating range, the evaluation graph
 and the opening. Nothing is sent to a server of ours; games are fetched from the public Lichess
-and Chess.com APIs and kept in the browser's storage. English and Thai.
+and Chess.com APIs and kept in the browser's storage. In English.
+
+**Mirror** (1.4) lets you play a bot that plays like you: it opens with the moves you play and
+slips where you tend to slip, learnt from your own analysed games. Analyse a batch of your games
+to make it closer to you; with Auto-adjust, Serious games against it make it a little stronger or
+weaker. Without an account you can play a level bot from 800 to 2700. Your Mirror is built and
+kept on your device like everything else, and its games are saved with your other games.
 
 Use it at **[chessby.me](https://chessby.me)**.
 
@@ -43,7 +49,7 @@ their licences in `docs/STACK.md`.
   Lichess code); see `docs/sources/accuracy-rating.md`.
 - **[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)** (CC0-1.0):
   opening names.
-- **Fonts**: Inter and Anuphan (both SIL Open Font License 1.1), through
+- **Font**: Inter (SIL Open Font License 1.1), through
   [Fontsource](https://fontsource.org).
 
 The full licence texts of everything the app ships are collected into `THIRD-PARTY-NOTICES.txt`

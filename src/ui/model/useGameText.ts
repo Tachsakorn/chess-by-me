@@ -1,10 +1,10 @@
 import type { GameRecord } from '@/contract';
-import { useLanguage } from '@/ui/i18n/LanguageContext';
+import { useMessages } from '@/ui/i18n/LanguageContext';
 import { formatShortDate, opponentOf, outcomeFor, timeClassOf } from './games';
 
-/** The words the lists use for a game, in the language in use. */
+/** The words the lists use for a game. */
 export function useGameText() {
-  const { messages: text, locale } = useLanguage();
+  const text = useMessages();
   return {
     /** "Win · Blitz"; either half alone when the other is unknown. */
     outcome(game: GameRecord, username: string | null): string {
@@ -21,7 +21,7 @@ export function useGameText() {
         : text.game.players(game.white.name, game.black.name);
     },
     date(game: GameRecord): string {
-      return formatShortDate(game.playedAt, locale);
+      return formatShortDate(game.playedAt);
     },
     ending(game: GameRecord): string {
       return text.game.ending(game.result, game.termination);

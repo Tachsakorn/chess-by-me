@@ -1,5 +1,4 @@
 import { APP_ANALYSIS_OPTIONS, ENGINE_VERSION } from '@/analysis';
-import { LOCALES, type Locale } from '@/i18n';
 import {
   DEFAULT_DEPTH,
   DEPTH_CHOICES,
@@ -18,8 +17,7 @@ import { lastAnalysisFailure } from '@/ui/app/analysisQueue';
 import { BackButton } from '@/ui/components/BackButton';
 import { Group, Row, SwitchRow } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
-import { useLanguage } from '@/ui/i18n/LanguageContext';
-import type { LanguageSetting } from '@/ui/i18n/language';
+import { useMessages } from '@/ui/i18n/LanguageContext';
 import { setSoundEnabled, soundEnabled } from '@/ui/sound/player';
 import styles from './SettingsScreen.module.css';
 
@@ -28,19 +26,15 @@ import styles from './SettingsScreen.module.css';
  *  there is a dark mode (BRIEF-UI 9, item 1); the Sound switch takes its place (owner,
  *  2026-11-16). */
 export function SettingsScreen() {
-  const { messages: text, locale, setting, setSetting } = useLanguage();
+  const text = useMessages();
   const accounts = useApp((s) => s.accounts);
   const [sound, setSound] = useState(soundEnabled);
   const [depth, setDepth] = useState(readDepth);
-  const languageNoteId = useId();
   const [homeScreen] = useState(() => offerHomeScreen(thisDevice()));
   const depthNoteId = useId();
   const t = text.settings;
   const depthName = (choice: DepthChoice) =>
     choice === DEFAULT_DEPTH ? t.depthDefault(choice) : String(choice);
-  const languageName = (code: Locale) => t.languageNames[code];
-  const languageValue =
-    setting === 'auto' ? t.languageAuto(languageName(locale)) : languageName(setting);
 
   const account = (site: 'lichess' | 'chesscom') => {
     const name = accounts?.[site] ?? null;
@@ -66,7 +60,6 @@ export function SettingsScreen() {
         {account('lichess')}
         {account('chesscom')}
       </Group>
-      {/* The language note belongs to the Language row alone, so it sits inside that row (1.2). */}
       <Group title={t.groups.general} className={styles.group}>
         <SwitchRow
           label={t.sound}
@@ -75,28 +68,6 @@ export function SettingsScreen() {
             setSoundEnabled(on);
             setSound(on);
           }}
-        />
-        <Row
-          label={t.language}
-          value={languageValue}
-          note={t.languageNote}
-          noteId={languageNoteId}
-          overlay={
-            <select
-              aria-label={t.language}
-              aria-describedby={languageNoteId}
-              className={styles.select}
-              value={setting}
-              onChange={(event) => setSetting(event.target.value as LanguageSetting)}
-            >
-              <option value="auto">{t.automatic}</option>
-              {LOCALES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
-          }
         />
       </Group>
       <Group title={t.groups.analysis} note={t.analysisNote} className={styles.group}>
@@ -135,9 +106,9 @@ export function SettingsScreen() {
         <Row label={t.version} value={__APP_VERSION__} />
         <Row
           label={t.contact}
-          // Built at the tap, so the language and the window size are the ones of that moment.
+          // Built at the tap, so the window size is the one of that moment.
           onClick={() => {
-            window.location.href = contactMailto(text, locale, {
+            window.location.href = contactMailto(text, {
               version: __APP_VERSION__,
               screen: { width: window.innerWidth, height: window.innerHeight },
               lastError: lastAnalysisFailure(),

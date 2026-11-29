@@ -1,0 +1,724 @@
+{
+  "generatedFrom": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst",
+  "generatedAt": "2026-11-27T15:38:31.638Z",
+  "compressedMegabytesRead": 131,
+  "gamesScanned": 403297,
+  "rejected": {
+    "bot": 11,
+    "short": 19,
+    "time-control": 3
+  },
+  "blunderThreshold": 15,
+  "bands": [
+    {
+      "from": 0,
+      "to": 1000,
+      "games": 296,
+      "sides": 501,
+      "moves": 15153,
+      "blunders": 1430,
+      "blunderLossQuantiles": [16.6, 20.4, 29.1, 42.4, 60.6, 88.3],
+      "phaseLossQuantiles": {
+        "opening": [16.2, 18.9, 24.9, 38, 47.2, 75.5],
+        "middlegame": [16.8, 21.1, 30.7, 45.1, 70.2, 90.8],
+        "endgame": [18.8, 20.4, 36.6, 44.6, 47.5, 84]
+      },
+      "meanLoss": 1.92,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 423,
+            "moves": 4628
+          },
+          "20to60": {
+            "blunders": 32,
+            "moves": 379
+          },
+          "under20": {
+            "blunders": 0,
+            "moves": 3
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 767,
+            "moves": 7347
+          },
+          "20to60": {
+            "blunders": 82,
+            "moves": 995
+          },
+          "under20": {
+            "blunders": 55,
+            "moves": 468
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 38,
+            "moves": 862
+          },
+          "20to60": {
+            "blunders": 18,
+            "moves": 233
+          },
+          "under20": {
+            "blunders": 15,
+            "moves": 238
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 1000,
+      "to": 1200,
+      "games": 327,
+      "sides": 501,
+      "moves": 14765,
+      "blunders": 1312,
+      "blunderLossQuantiles": [16.9, 19.8, 26.6, 38.7, 57.8, 91.4],
+      "phaseLossQuantiles": {
+        "opening": [16.4, 18.8, 24.6, 34.3, 45.8, 76.2],
+        "middlegame": [17, 20.3, 27.8, 40.7, 63.1, 92.5],
+        "endgame": [17.7, 23.1, 32.6, 38.7, 47.5, 85.5]
+      },
+      "meanLoss": 2,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 274,
+            "moves": 4183
+          },
+          "20to60": {
+            "blunders": 70,
+            "moves": 794
+          },
+          "under20": {
+            "blunders": 1,
+            "moves": 33
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 697,
+            "moves": 6441
+          },
+          "20to60": {
+            "blunders": 164,
+            "moves": 1439
+          },
+          "under20": {
+            "blunders": 59,
+            "moves": 753
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 34,
+            "moves": 803
+          },
+          "20to60": {
+            "blunders": 12,
+            "moves": 169
+          },
+          "under20": {
+            "blunders": 1,
+            "moves": 150
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 1200,
+      "to": 1400,
+      "games": 322,
+      "sides": 501,
+      "moves": 15669,
+      "blunders": 1383,
+      "blunderLossQuantiles": [16.6, 19.5, 26.6, 38.3, 51.9, 86.5],
+      "phaseLossQuantiles": {
+        "opening": [15.9, 17.6, 23.9, 32.1, 43.6, 63.2],
+        "middlegame": [16.9, 19.9, 27.4, 40.4, 56.7, 87.8],
+        "endgame": [19.6, 23.8, 31.4, 42.3, 47.4, 85.8]
+      },
+      "meanLoss": 1.92,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 275,
+            "moves": 4230
+          },
+          "20to60": {
+            "blunders": 46,
+            "moves": 730
+          },
+          "under20": {
+            "blunders": 3,
+            "moves": 50
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 769,
+            "moves": 6879
+          },
+          "20to60": {
+            "blunders": 164,
+            "moves": 1589
+          },
+          "under20": {
+            "blunders": 78,
+            "moves": 725
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 29,
+            "moves": 974
+          },
+          "20to60": {
+            "blunders": 11,
+            "moves": 242
+          },
+          "under20": {
+            "blunders": 8,
+            "moves": 250
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 1400,
+      "to": 1600,
+      "games": 302,
+      "sides": 500,
+      "moves": 15015,
+      "blunders": 1100,
+      "blunderLossQuantiles": [16.5, 19.2, 26.7, 40.1, 52.7, 90.9],
+      "phaseLossQuantiles": {
+        "opening": [16, 17.6, 23.4, 34.5, 43.2, 64.5],
+        "middlegame": [16.9, 19.5, 27.6, 40.9, 59.7, 91.2],
+        "endgame": [18.8, 22.3, 35.7, 45.3, 47.5, 91.6]
+      },
+      "meanLoss": 2,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 195,
+            "moves": 4347
+          },
+          "20to60": {
+            "blunders": 32,
+            "moves": 643
+          },
+          "under20": {
+            "blunders": 2,
+            "moves": 10
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 605,
+            "moves": 6644
+          },
+          "20to60": {
+            "blunders": 126,
+            "moves": 1332
+          },
+          "under20": {
+            "blunders": 62,
+            "moves": 471
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 42,
+            "moves": 729
+          },
+          "20to60": {
+            "blunders": 14,
+            "moves": 438
+          },
+          "under20": {
+            "blunders": 22,
+            "moves": 401
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 1600,
+      "to": 1800,
+      "games": 311,
+      "sides": 501,
+      "moves": 16212,
+      "blunders": 1249,
+      "blunderLossQuantiles": [16.4, 19, 26, 37, 47.5, 83.3],
+      "phaseLossQuantiles": {
+        "opening": [15.9, 17.8, 22.9, 31.4, 41.5, 63.3],
+        "middlegame": [16.5, 19.1, 26.2, 37.9, 50, 84.7],
+        "endgame": [18.3, 21.1, 30.6, 38, 47.5, 75.6]
+      },
+      "meanLoss": 2.02,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 151,
+            "moves": 4220
+          },
+          "20to60": {
+            "blunders": 40,
+            "moves": 781
+          },
+          "under20": {
+            "blunders": 1,
+            "moves": 9
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 697,
+            "moves": 7192
+          },
+          "20to60": {
+            "blunders": 213,
+            "moves": 1866
+          },
+          "under20": {
+            "blunders": 72,
+            "moves": 774
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 41,
+            "moves": 621
+          },
+          "20to60": {
+            "blunders": 9,
+            "moves": 366
+          },
+          "under20": {
+            "blunders": 25,
+            "moves": 383
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 1800,
+      "to": 2000,
+      "games": 325,
+      "sides": 500,
+      "moves": 16253,
+      "blunders": 1101,
+      "blunderLossQuantiles": [16.2, 18.5, 24.5, 35.1, 46.7, 83.4],
+      "phaseLossQuantiles": {
+        "opening": [15.6, 17.9, 22.1, 32.3, 41.9, 63.2],
+        "middlegame": [16.2, 18.5, 24.6, 35.6, 47.3, 83.3],
+        "endgame": [19.1, 21.2, 28, 36.1, 44.4, 82.8]
+      },
+      "meanLoss": 2.01,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 81,
+            "moves": 3814
+          },
+          "20to60": {
+            "blunders": 51,
+            "moves": 1110
+          },
+          "under20": {
+            "blunders": 5,
+            "moves": 76
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 563,
+            "moves": 6688
+          },
+          "20to60": {
+            "blunders": 254,
+            "moves": 2348
+          },
+          "under20": {
+            "blunders": 88,
+            "moves": 940
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 35,
+            "moves": 678
+          },
+          "20to60": {
+            "blunders": 13,
+            "moves": 232
+          },
+          "under20": {
+            "blunders": 11,
+            "moves": 367
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 2000,
+      "to": 2200,
+      "games": 339,
+      "sides": 500,
+      "moves": 17768,
+      "blunders": 1037,
+      "blunderLossQuantiles": [16.2, 18.7, 25.1, 34.9, 47.4, 83.8],
+      "phaseLossQuantiles": {
+        "opening": [15.6, 17.2, 19.7, 30, 36.1, 51.2],
+        "middlegame": [16.3, 19, 25.4, 35.7, 47.9, 84.5],
+        "endgame": [17.9, 22, 29.9, 36.1, 58.1, 80]
+      },
+      "meanLoss": 1.94,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 65,
+            "moves": 3909
+          },
+          "20to60": {
+            "blunders": 23,
+            "moves": 1043
+          },
+          "under20": {
+            "blunders": 4,
+            "moves": 48
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 537,
+            "moves": 7196
+          },
+          "20to60": {
+            "blunders": 234,
+            "moves": 2599
+          },
+          "under20": {
+            "blunders": 108,
+            "moves": 1110
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 15,
+            "moves": 717
+          },
+          "20to60": {
+            "blunders": 10,
+            "moves": 452
+          },
+          "under20": {
+            "blunders": 41,
+            "moves": 694
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 2200,
+      "to": 2400,
+      "games": 349,
+      "sides": 500,
+      "moves": 18279,
+      "blunders": 983,
+      "blunderLossQuantiles": [16.4, 18.8, 25, 35.5, 47.5, 85.4],
+      "phaseLossQuantiles": {
+        "opening": [16.2, 17.8, 21.8, 32.1, 39.2, 56.6],
+        "middlegame": [16.4, 18.8, 25, 35.8, 47.5, 84.9],
+        "endgame": [17.8, 22.4, 29, 36.3, 46.4, 89.5]
+      },
+      "meanLoss": 1.85,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 16,
+            "moves": 3290
+          },
+          "20to60": {
+            "blunders": 51,
+            "moves": 1679
+          },
+          "under20": {
+            "blunders": 0,
+            "moves": 31
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 357,
+            "moves": 5855
+          },
+          "20to60": {
+            "blunders": 340,
+            "moves": 3960
+          },
+          "under20": {
+            "blunders": 164,
+            "moves": 1599
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 10,
+            "moves": 373
+          },
+          "20to60": {
+            "blunders": 9,
+            "moves": 440
+          },
+          "under20": {
+            "blunders": 36,
+            "moves": 1052
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 2400,
+      "to": 2600,
+      "games": 355,
+      "sides": 500,
+      "moves": 19851,
+      "blunders": 1009,
+      "blunderLossQuantiles": [16.4, 18.6, 24.4, 35, 47.5, 87.2],
+      "phaseLossQuantiles": {
+        "opening": [16.1, 17, 22.2, 28.9, 45, 75.4],
+        "middlegame": [16.3, 18.7, 24, 34.6, 46.7, 86.9],
+        "endgame": [17.4, 21.4, 32.5, 40.4, 65.9, 91.3]
+      },
+      "meanLoss": 1.69,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 17,
+            "moves": 2929
+          },
+          "20to60": {
+            "blunders": 37,
+            "moves": 2052
+          },
+          "under20": {
+            "blunders": 2,
+            "moves": 19
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 295,
+            "moves": 5216
+          },
+          "20to60": {
+            "blunders": 377,
+            "moves": 4783
+          },
+          "under20": {
+            "blunders": 185,
+            "moves": 2274
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 7,
+            "moves": 376
+          },
+          "20to60": {
+            "blunders": 21,
+            "moves": 621
+          },
+          "under20": {
+            "blunders": 68,
+            "moves": 1581
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    },
+    {
+      "from": 2600,
+      "to": 4000,
+      "games": 350,
+      "sides": 500,
+      "moves": 20465,
+      "blunders": 938,
+      "blunderLossQuantiles": [16.7, 19.1, 25.4, 37.2, 47.5, 82.6],
+      "phaseLossQuantiles": {
+        "opening": [15.4, 16.9, 20.9, 28.6, 39.2, 72.2],
+        "middlegame": [16.6, 19, 24.8, 35.2, 47.5, 80.3],
+        "endgame": [17.9, 23.5, 34, 41.6, 47.5, 86.8]
+      },
+      "meanLoss": 1.62,
+      "cells": {
+        "opening": {
+          "over60": {
+            "blunders": 14,
+            "moves": 3210
+          },
+          "20to60": {
+            "blunders": 29,
+            "moves": 1750
+          },
+          "under20": {
+            "blunders": 1,
+            "moves": 40
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "middlegame": {
+          "over60": {
+            "blunders": 248,
+            "moves": 5475
+          },
+          "20to60": {
+            "blunders": 341,
+            "moves": 4768
+          },
+          "under20": {
+            "blunders": 179,
+            "moves": 2063
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        },
+        "endgame": {
+          "over60": {
+            "blunders": 9,
+            "moves": 322
+          },
+          "20to60": {
+            "blunders": 15,
+            "moves": 810
+          },
+          "under20": {
+            "blunders": 102,
+            "moves": 2027
+          },
+          "unknown": {
+            "blunders": 0,
+            "moves": 0
+          }
+        }
+      }
+    }
+  ]
+}

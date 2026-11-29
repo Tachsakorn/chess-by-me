@@ -55,3 +55,15 @@ test('others - a pasted PGN with two games says the first opens, and is found ag
   await row.click();
   await page.waitForURL((url) => decodeURIComponent(url.pathname).endsWith(opened));
 });
+
+// Security audit 2026-11-29, S-02: a long PGN is read only as far as the note needs.
+test('others - a pasted PGN with many games is counted up to 20', async ({ page }) => {
+  await seed(page, '/search');
+  await page.getByRole('button', { name: /Paste PGN/ }).click();
+  const sheet = page.getByRole('dialog');
+  const many = Array.from({ length: 25 }, () => pgn('lichess-HKl8S22m')).join('\n\n');
+  await sheet.getByRole('textbox').fill(many);
+  await expect(sheet.getByRole('status')).toHaveText(
+    'This PGN has 20+ games. The first one will open (ni5hu – raphapap).',
+  );
+});

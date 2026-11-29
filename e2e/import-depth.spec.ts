@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Import depth (docs/import-depth-plan.md): a Chess.com account with few games a month is read
+ * back month by month until 200, and Mirror setup shows the walk going on, then how many games
+ * are used. Chess.com is answered here, slowly, with a fixture game under made-up ids.
+ */
+// The account's own games: the fixture's players renamed, so Mirror learns from all of them.
+const pgn = (
+  JSON.parse(
+    readFileSync(new URL('../fixtures/lichess-HKl8S22m/game.json', import.meta.url), 'utf8'),
+  ).pgn as string
+)
+  .replace('[White "ni5hu"]', '[White "TestPlayer"]')
+  .replace('[Black "raphapap"]', '[Black "Other"]');
+const JSON_CORS = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+
+function monthUrl(back: number): string {
+  const now = new Date();
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+  return `https://api.chess.com/pub/player/testplayer/games/${d.getUTCFullYear()}/${month}`;
+}
+
+function monthGames(back: number, count: number, rules = 'chess') {
+  const now = new Date();
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1) / 1000;
+  return Array.from({ length: count }, (_, i) => ({
+    url: `https://www.chess.com/game/live/${rules}${back}${i}`,
+    uuid: `${String(back).padStart(8, '0')}-0000-4000-8000-${rules === 'chess' ? 0 : 1}${String(i).padStart(11, '0')}`,
+    end_time: start + (i + 1) * 3600,
+    rated: true,
+    rules,
+    time_class: 'blitz',
+    time_control: '180',
+    pgn,
+    white: { username: 'TestPlayer', rating: 1500, result: 'win' },
+    black: { username: 'Other', rating: 1500, result: 'resigned' },
+  }));
+}
+
+async function sparseChessCom(page: Page, asked: string[]): Promise<void> {
+  const months = [0, 1, 2, 3, 4, 5];
+  await page.route('https://api.chess.com/**', async (route) => {
+    const url = route.request().url();
+    const back = months.find((m) => url === monthUrl(m));
+    if (back !== undefined) {
+      asked.push(url);
+      await new Promise((resolve) => setTimeout(resolve, 1500)); // a slow phone connection
+      const games = [...monthGames(back, 40), ...(back === 0 ? monthGames(0, 2, 'oddschess') : [])];
+      return route
+        .fulfill({ status: 200, headers: JSON_CORS, body: JSON.stringify({ games }) })
+        .catch(() => {});
+    }
+    const body = url.endsWith('/games/archives')
+      ? { archives: months.map(monthUrl).reverse() }
+      : url.endsWith('/stats')
+        ? {}
+        : { username: 'TestPlayer', url: 'https://www.chess.com/member/TestPlayer' };
+    return route.fulfill({ status: 200, headers: JSON_CORS, body: JSON.stringify(body) });
+  });
+}
+
+test('import depth - a sparse Chess.com account is read back to 200 games, with progress', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const asked: string[] = [];
+  await sparseChessCom(page, asked);
+  await page.goto('/dev/seed/?none=1&go=%2Fsettings');
+  await page.waitForURL((url) => !url.pathname.startsWith('/dev/'));
+  await page.evaluate(async () => {
+    const MODULE = '/src/data/local.ts';
+    const { local } = (await import(MODULE)) as {
+      local: { setAccounts(accounts: unknown): Promise<void> };
+    };
+    await local.setAccounts({ lichess: null, chesscom: 'TestPlayer', primary: 'chesscom' });
+  });
+  await page.goto('/mirror');
+
+  // While the months are read: "Building your Mirror" and how far the walk has got.
+  await expect(page.getByRole('status').filter({ hasText: 'Building your Mirror' })).toBeVisible();
+  await expect(page.getByText(/^Reading Chess\.com: \w{3} \d{4} · 80 of 200 games$/)).toBeVisible({
+    timeout: 20_000,
+  });
+
+  // Done: five months read (40 a month), the sixth not, and the two variants left out.
+  await expect(page.getByText(/Built from 200 games · Updated today/)).toBeVisible({
+    timeout: 40_000,
+  });
+  await expect(
+    page.getByText('200 used (the newest) · older games not read · 2 variant games left out'),
+  ).toBeVisible();
+  expect(asked).toEqual([0, 1, 2, 3, 4].map(monthUrl));
+  for (const size of [15, 30, 100]) {
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^Analyse ${size} games`) }),
+    ).toBeEnabled();
+  }
+});

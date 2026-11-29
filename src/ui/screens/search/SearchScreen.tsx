@@ -227,11 +227,14 @@ export function SearchScreen() {
     { icon: 'pgn', title: text.search.pastePgn, sub: text.search.pastePgnSub },
     // The analysis board (owner, 2026-11-26).
     { icon: 'analysis', title: text.search.analysisBoard, sub: text.search.analysisBoardSub },
+    // Mirror mode (1.4): without an account it plays a level (owner, 2026-11-27).
+    { icon: 'mirror', title: text.mirror.entry, sub: text.mirror.entrySub },
   ];
   function act(icon: IconName) {
     if (icon === 'player') field.current?.focus();
     else if (icon === 'link') void pasteLink();
     else if (icon === 'analysis') void navigate('/analysis');
+    else if (icon === 'mirror') void navigate('/mirror');
     else setSheet(true);
   }
 

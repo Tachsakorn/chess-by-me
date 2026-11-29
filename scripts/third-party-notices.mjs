@@ -29,14 +29,18 @@ const CREDITS = `Credits that are not packages
   weights, harmonic mean) follows Lichess's published method,
   https://lichess.org/page/accuracy. Opening names: lichess-org/chess-openings (CC0-1.0),
   https://github.com/lichess-org/chess-openings.
+- Mirror's Chess.com to Lichess rating scale: Théophile Wallez, "What is a Lichess rating worth on
+  Chess.com? An empirical conversion" (v1.0.0, 2026), CC BY 4.0,
+  https://github.com/theophile-wallez/lichess-chesscom-ratings. Used read backward (Chess.com to
+  Lichess) and continued past the ends of the table; not endorsed by the author.
 - Chess pieces "cburnett" by Colin M.L. Burnett (GPL-2.0-or-later), as shipped by Chessground;
   also used for the app icon.
 - Stockfish by the Stockfish developers (see the AUTHORS list below), GPL-3.0; Stockfish.js
   (c) Chess.com, LLC, https://github.com/nmrugg/stockfish.js, version 17.1.0; NNUE network by
   Linmiao Xu. The source of the WebAssembly engine this app serves is at
   https://github.com/nmrugg/stockfish.js (tag v17.1.0) and https://github.com/official-stockfish/Stockfish.
-- Inter by Rasmus Andersson and the Inter Project Authors (OFL-1.1); Anuphan by Cadson Demak and
-  the Anuphan Project Authors (OFL-1.1). Served from this site, through Fontsource.
+- Inter by Rasmus Andersson and the Inter Project Authors (OFL-1.1). Served from this site,
+  through Fontsource.
 `;
 
 const LICENCE_FILES = /^(licen[cs]e|copying)(\.(md|txt))?$/i;

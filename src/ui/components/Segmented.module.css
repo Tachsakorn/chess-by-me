@@ -61,11 +61,6 @@
   transform: translateY(-50%);
 }
 
-/* Thai marks above and below the line need 2px more than the 18px line; the box stays the same. */
-:lang(th) .segment {
-  line-height: 20px;
-}
-
 .segment:active {
   opacity: var(--pressed-opacity);
 }

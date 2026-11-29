@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { RouterProvider } from 'react-router';
-import { LanguageProvider } from '@/ui/i18n/LanguageContext';
 import { useApp } from './appStore';
 import { createAppRouter } from './routes';
 import { SaveFailedNote, StorageScreen, UpdateNote } from './StorageScreen';
@@ -19,10 +18,10 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
   return (
-    <LanguageProvider>
+    <>
       {unavailable ? <StorageScreen /> : <RouterProvider router={router} />}
       <SaveFailedNote />
       <UpdateNote />
-    </LanguageProvider>
+    </>
   );
 }

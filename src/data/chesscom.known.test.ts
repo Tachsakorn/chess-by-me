@@ -38,7 +38,7 @@ describe('fetchChessComRecent with the games already stored (B5-01)', () => {
     const r = await fetchChessComRecent('hikaru', {
       fetch: fetchStub,
       known: new Set(ids.slice(1)),
-      minGames: 1,
+      target: ids.length,
     });
     expect(parse.calls).toBe(1);
     expect(r.result.ok && r.result.games.map((g) => g.id)).toEqual([ids[0]]);
@@ -49,7 +49,7 @@ describe('fetchChessComRecent with the games already stored (B5-01)', () => {
     const r = await fetchChessComRecent('hikaru', {
       fetch: fetchStub,
       known: new Set(ids),
-      minGames: 1,
+      target: ids.length,
     });
     expect(parse.calls).toBe(0);
     expect(r.result).toEqual({ ok: true, games: [], skipped: 0 });
@@ -81,15 +81,27 @@ describe('fetchChessComRecent catching up (Fable review 1.1 B5-03)', () => {
 
   it('reads back to the month of the last visit, even past a month of 50+ games', async () => {
     const s = site([30, 30, 30, 60]);
-    const r = await fetchChessComRecent('x', { fetch: s.fetch, known: new Set(['chesscom:m1-0']) });
+    const r = await fetchChessComRecent('x', {
+      fetch: s.fetch,
+      known: new Set(['chesscom:m1-0']),
+      target: 100,
+    });
     expect(s.calls.slice(1)).toEqual([months[3], months[2], months[1]]);
     expect(r.result.ok && r.result.games.length).toBe(60 + 30 + 29);
     // About 120 games read: seconds when the whole suite runs at once.
   }, 30_000);
 
-  it('a new account reads as before: the newest month, the one before only if few games', async () => {
+  it('goes on past the last visit while the account holds fewer than the target (import depth)', async () => {
     const s = site([30, 30, 30, 60]);
-    await fetchChessComRecent('x', { fetch: s.fetch });
-    expect(s.calls.slice(1)).toEqual([months[3]]);
-  });
+    const r = await fetchChessComRecent('x', { fetch: s.fetch, known: new Set(['chesscom:m1-0']) });
+    expect(s.calls.slice(1)).toEqual([months[3], months[2], months[1], months[0]]);
+    expect(r.result.ok && r.result.games.length).toBe(60 + 30 + 29 + 30);
+    expect(r.report.olderNotRead).toBe(false);
+  }, 30_000);
+
+  it('a new account reads back until the target, not two months (import depth)', async () => {
+    const s = site([30, 30, 30, 60]);
+    await fetchChessComRecent('x', { fetch: s.fetch, target: 100 });
+    expect(s.calls.slice(1)).toEqual([months[3], months[2], months[1]]);
+  }, 30_000);
 });

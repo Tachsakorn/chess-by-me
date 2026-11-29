@@ -17,11 +17,6 @@
   gap: 3px;
 }
 
-/* Thai vowels above and tone marks need a little more room than the 13px line. */
-:lang(th) .tab span {
-  line-height: 15px;
-}
-
 @media (hover: hover) {
   .tab:hover {
     color: var(--text);

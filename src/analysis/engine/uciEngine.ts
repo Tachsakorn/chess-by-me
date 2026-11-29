@@ -21,6 +21,38 @@ export interface SearchOptions {
   movetimeMs?: number;
   /** Called with the result so far each time a depth is complete, before the final result. */
   onProgress?(soFar: RawEval): void;
+  /** Also stop after this many positions searched (`nodes <n>`, mirror mode 2026-11-27). */
+  nodes?: number;
+  /** Search only these moves, in UCI (`searchmoves ...`, always last on the go command). */
+  searchMoves?: readonly string[];
+  /**
+   * Resolve the last exact line reported for every rank instead of the deepest complete depth.
+   * A search stopped by `nodes` or `movetimeMs` in the middle of a depth prints its final lines at
+   * mixed depths (rank 1 of the new depth often only as a bound): the deepest-depth rule would
+   * then keep rank 1 alone. The result's depth is the shallowest depth among the lines.
+   */
+  latest?: boolean;
+}
+
+const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+
+/** The `go` command for one search: depth, then the limits, `searchmoves` last. */
+function goCommand(depth: number, options: SearchOptions): string {
+  const parts = [`go depth ${depth}`];
+  if (options.nodes !== undefined) parts.push(`nodes ${options.nodes}`);
+  if (options.movetimeMs !== undefined) parts.push(`movetime ${options.movetimeMs}`);
+  if (options.searchMoves !== undefined) parts.push(`searchmoves ${options.searchMoves.join(' ')}`);
+  return parts.join(' ');
+}
+
+/** The last exact line of every rank (see `SearchOptions.latest`); null without rank 1. */
+function latestLines(latest: Map<number, { depth: number; score: UciScore; pv: string[] }>) {
+  if (!latest.has(1)) return null;
+  const lines = [...latest.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([rank, report]) => ({ rank, score: report.score, pv: report.pv }));
+  const depth = Math.min(...[...latest.values()].map((report) => report.depth));
+  return { depth, lines } satisfies RawEval;
 }
 
 const DEFAULT_START_TIMEOUT_MS = 30_000;
@@ -180,6 +212,15 @@ export class UciEngine {
     if (options.movetimeMs !== undefined && !isPositiveInteger(options.movetimeMs)) {
       return Promise.reject(new RangeError(`movetimeMs must be a positive whole number`));
     }
+    if (options.nodes !== undefined && !isPositiveInteger(options.nodes)) {
+      return Promise.reject(new RangeError(`nodes must be a positive whole number`));
+    }
+    if (
+      options.searchMoves !== undefined &&
+      (options.searchMoves.length === 0 || !options.searchMoves.every((m) => UCI_MOVE.test(m)))
+    ) {
+      return Promise.reject(new RangeError(`searchMoves must be one or more UCI moves`));
+    }
     return this.enqueue(() => this.search(fen, depth, signal, options));
   }
 
@@ -271,6 +312,7 @@ export class UciEngine {
 
     return new Promise<RawEval>((resolve, reject) => {
       const reports = new Map<number, Map<number, { score: UciScore; pv: string[] }>>();
+      const latest = new Map<number, { depth: number; score: UciScore; pv: string[] }>();
       // The deepest depth reported so far: once a deeper one starts, it is complete.
       let reached = 0;
       let stopping = false;
@@ -297,6 +339,7 @@ export class UciEngine {
               reports.set(info.depth, ranks);
             }
             ranks.set(info.multiPv, { score: info.score, pv: info.pv });
+            latest.set(info.multiPv, { depth: info.depth, score: info.score, pv: info.pv });
             return;
           }
           if (line !== 'bestmove' && !line.startsWith('bestmove ')) return;
@@ -307,7 +350,7 @@ export class UciEngine {
             reject(new EngineError('cancelled'));
             return;
           }
-          const result = deepest(reports);
+          const result = options.latest ? latestLines(latest) : deepest(reports);
           if (result) resolve(result);
           else {
             reject(
@@ -326,11 +369,7 @@ export class UciEngine {
       };
       signal?.addEventListener('abort', onAbort, { once: true });
       this.transport.send(`position fen ${fen}`);
-      this.transport.send(
-        options.movetimeMs === undefined
-          ? `go depth ${depth}`
-          : `go depth ${depth} movetime ${options.movetimeMs}`,
-      );
+      this.transport.send(goCommand(depth, options));
     });
   }
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mirror bench (dev)</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 20px;
+      }
+      button {
+        font: 600 18px system-ui;
+        padding: 12px 24px;
+        border-radius: 24px;
+        border: 0;
+        background: #1d1d1f;
+        color: #fff;
+      }
+      pre {
+        white-space: pre-wrap;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mirror bench</h1>
+    <p>Keep the screen on and the phone charging. Takes about a minute on a fast phone.</p>
+    <button id="run">Measure</button>
+    <button id="copy" hidden>Copy results</button>
+    <pre id="out"></pre>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -49,19 +49,15 @@ async function everyMove(page: Page) {
   return { missing, cut };
 }
 
-for (const [width, height, lang] of [
-  [393, 659, 'en'],
-  [393, 659, 'th'],
-  [430, 739, 'en'],
-  [375, 667, 'th'],
-  [390, 844, 'en'],
+for (const [width, height] of [
+  [393, 659],
+  [430, 739],
+  [375, 667],
+  [390, 844],
 ] as const) {
-  test(`panel figures - ${width}x${height} ${lang}: on every move, nothing cut`, async ({
-    page,
-  }) => {
+  test(`panel figures - ${width}x${height}: on every move, nothing cut`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await seed(page, '/settings', 'LAGvRNey', 0);
-    await page.evaluate((l) => localStorage.setItem('cbm.lang', l), lang);
     await page.goto(REVIEW);
     await page.locator('#review-panel').waitFor();
     const board = await page.locator('cg-board').first().boundingBox();

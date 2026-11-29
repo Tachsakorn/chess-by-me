@@ -162,3 +162,14 @@ requests.
   code: a failure of the engine process is `engine-load-failed` before the handshake finishes and
   `engine-crashed` after.
 - Only the lite build was run. The full build is covered by the file-name test only.
+
+## Node limit, searchmoves and the last line of each rank (mirror mode, 2026-11-27)
+
+- `go ... nodes <n>` and `go ... searchmoves <move1> ... <movei>` are both in the UCI specification
+  (Stefan Meyer-Kahlen, April 2006, section "go"). `searchmoves` takes every token after it, so the
+  app always sends it last.
+- Measured with the bundled lite build (`scripts` run in Node, 20 positions of LAGvRNey, MultiPV 6,
+  100k nodes): when the node limit stops a search in the middle of a depth, Stockfish prints its
+  final lines at mixed depths, rank 1 of the new depth often only as an `upperbound`/`lowerbound`
+  (15 of 20 positions). `SearchOptions.latest` therefore resolves the last exact line of each rank
+  instead of the deepest depth that has rank 1. The default rule is unchanged.

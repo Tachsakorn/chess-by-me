@@ -2,9 +2,10 @@ import type { ImportGames } from '@/contract';
 import { fetchChessComGames } from './chesscom';
 import { failure } from './errors';
 import { fetchLichessGames } from './lichess';
-import { isUnsupportedPgn, parsePgn } from './pgn';
+import { isUnsupportedPgn, parsePgn, previewPgn, type PgnPreview } from './pgn';
 
-export { isUnsupportedPgn, parsePgn, fetchLichessGames, fetchChessComGames };
+export { isUnsupportedPgn, parsePgn, previewPgn, fetchLichessGames, fetchChessComGames };
+export type { PgnPreview };
 
 export interface ImportDeps {
   fetch?: typeof fetch;

@@ -34,3 +34,17 @@ for (const [width, height] of SIZES) {
     expect(lowest).toBeLessThanOrEqual(barTop);
   });
 }
+
+// Connect opened from Settings (owner's iPhone screenshot, 2026-11-27): the back button sits above
+// the board picture, not on it.
+test('layout - Connect from Settings: the back button does not cover the board', async ({
+  page,
+}) => {
+  await seed(page, '/settings');
+  await page.getByRole('link', { name: /Lichess/ }).click();
+  await page.getByRole('heading', { name: 'Connect your chess account' }).waitFor();
+  const back = await page.getByRole('button', { name: 'Back' }).boundingBox();
+  const board = await page.locator('main > svg').first().boundingBox();
+  if (!back || !board) throw new Error('not laid out');
+  expect(board.y).toBeGreaterThanOrEqual(back.y + back.height + 8);
+});

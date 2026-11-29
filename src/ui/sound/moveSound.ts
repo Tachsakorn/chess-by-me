@@ -16,7 +16,7 @@ import type { SoundKind } from './synth';
  * The sound of one move. Promotion, mate and the end of the game share the end sound (owner);
  * then check, then capture; everything else, castling included, is a move.
  */
-export function moveSoundKind(move: GameMove, endsGame: boolean): SoundKind {
+export function moveSoundKind(move: Pick<GameMove, 'uci' | 'san'>, endsGame: boolean): SoundKind {
   if (endsGame || move.uci.length === 5 || move.san.includes('#')) return 'end';
   if (move.san.includes('+')) return 'check';
   if (move.san.includes('x')) return 'capture';

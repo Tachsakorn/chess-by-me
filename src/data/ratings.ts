@@ -10,6 +10,7 @@
  */
 import { failure, httpFailure, type Failed, type FetchOptions } from './errors';
 import { siteGetJson } from './http';
+import { validUsername } from './username';
 
 export type AccountSource = 'lichess' | 'chesscom';
 export const RATED_CLASSES = ['bullet', 'blitz', 'rapid'] as const;
@@ -93,6 +94,8 @@ export async function fetchRatings(
   username: string,
   options: FetchOptions = {},
 ): Promise<RatingsResult> {
+  // Security audit 2026-11-29, S-05: nothing but a username goes into the address.
+  if (!validUsername(username)) return failure('user-not-found', 'not a username');
   if (source === 'lichess') {
     const res = await getJson<LichessUser>(urlFor(source, username, 'user'), options);
     return res.ok ? { ok: true, ratings: lichessRatings(res.body) } : res;
@@ -110,6 +113,7 @@ export async function checkAccount(
   if (username.trim() === '') {
     return failure('user-not-found', 'empty username');
   }
+  if (!validUsername(username)) return failure('user-not-found', 'not a username');
   const res = await getJson<LichessUser & ChessComPlayer>(
     urlFor(source, username, 'user'),
     options,

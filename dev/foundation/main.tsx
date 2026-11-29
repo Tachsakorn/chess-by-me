@@ -7,12 +7,11 @@
  * The positions below are the drawings' own example positions, used here only to compare
  * pictures. They are not game data and never reach the app.
  *
- * Query: ?part=tabs|segmented|boards|back  &tab=<0-3>  &lang=en|th
+ * Query: ?part=tabs|segmented|boards|back  &tab=<0-3>
  */
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { Locale } from '@/i18n';
 import '@/styles/fonts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
@@ -20,12 +19,11 @@ import { MiniBoard } from '@/ui/board/MiniBoard';
 import { BackButton } from '@/ui/components/BackButton';
 import { Segmented } from '@/ui/components/Segmented';
 import { TabBar } from '@/ui/components/TabBar';
-import { LanguageProvider, useMessages } from '@/ui/i18n/LanguageContext';
+import { useMessages } from '@/ui/i18n/LanguageContext';
 import dev from './dev.module.css';
 
 const params = new URLSearchParams(location.search);
 const part = params.get('part') ?? 'tabs';
-const lang = (params.get('lang') ?? 'en') as Locale;
 const tabPaths = ['/', '/games', '/courses', '/search'];
 const path = tabPaths[Number(params.get('tab') ?? 0)] ?? '/';
 
@@ -130,8 +128,6 @@ const router = createMemoryRouter([{ path: '*', element: <Part /> }], { initialE
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LanguageProvider fixed={lang}>
-      <RouterProvider router={router} />
-    </LanguageProvider>
+    <RouterProvider router={router} />
   </StrictMode>,
 );

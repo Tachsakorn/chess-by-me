@@ -73,8 +73,9 @@ describe('the moves in the address', () => {
     expect(movesFromParam('e2e4,zz,e7e5').map((m) => m.san)).toEqual(['e4']);
     expect(movesFromParam(null)).toEqual([]);
     expect(movesFromParam('')).toEqual([]);
-    const knights = Array.from({ length: MAX_PLIES + 40 }, (_, i) =>
-      ['g1f3', 'g8f6', 'f3g1', 'f6g8'][i % 4],
+    const knights = Array.from(
+      { length: MAX_PLIES + 40 },
+      (_, i) => ['g1f3', 'g8f6', 'f3g1', 'f6g8'][i % 4],
     ).join(',');
     expect(movesFromParam(knights)).toHaveLength(MAX_PLIES);
   });

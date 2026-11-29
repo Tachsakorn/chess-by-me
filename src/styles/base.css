@@ -63,6 +63,11 @@ button {
 :focus:not(:focus-visible) {
   outline: none;
 }
+/* After a tap or a click, no ring on a button a sheet focused by itself: Safari draws one there
+   (src/ui/app/inputMode.ts). Any key brings the rings back. */
+[data-input='pointer'] button:focus-visible {
+  outline: none;
+}
 
 /* Something that can be pressed: dims at once under a finger and comes back in 150ms. */
 .pressable {
@@ -186,17 +191,6 @@ button {
 }
 .c-3 {
   color: var(--text-3);
-}
-
-/* Thai squeezed together is hard to read: no negative tracking in Thai. */
-:lang(th) .t-large-title,
-:lang(th) .t-course-hero,
-:lang(th) .t-course-title,
-:lang(th) .t-section,
-:lang(th) .t-stat,
-:lang(th) .t-move-title,
-:lang(th) .t-headline {
-  letter-spacing: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

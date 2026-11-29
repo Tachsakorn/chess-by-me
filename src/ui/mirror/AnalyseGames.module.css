@@ -1,0 +1,80 @@
+/* Analyse games in the Mirror's grey box (2026-11-28): white pills on the box's grey, as a chip
+   on a group, two lines each; the progress line with Cancel. Tokens only (DESIGN.md). A disabled
+   button is dimmed by `.pressable` like every other (a WCAG exception, as Continue). */
+.analyse {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Four sizes in one row where they fit; two by two on a phone, where "100 games" would wrap. */
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .buttons {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.batch {
+  min-width: 0;
+  white-space: nowrap;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.time {
+  color: var(--text-3);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tap);
+}
+
+.cancel {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  /* the 32px button keeps a 44px target */
+  position: relative;
+}
+.cancel::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+@media (hover: hover) {
+  .batch:hover:not(:disabled),
+  .cancel:hover {
+    background: var(--eval-fill);
+  }
+}
+
+/* What the Mirror would be after the batch (owner, 2026-11-28): a line under the row for the
+   pointed or focused button, the running batch, or the finished one. The pills hold only the
+   count and the time (owner, 2026-11-29). */
+.outcome {
+  margin: 0;
+}

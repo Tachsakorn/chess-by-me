@@ -13,7 +13,7 @@ import type { AnalyzeGame, EngineVariant } from '@/contract';
 import { createAnalyzeGame } from './analyzeGame';
 import { loadOpeningBook } from './classify';
 import { createWorkerTransport, engineScriptUrl, UciEngine } from './engine';
-import { engineCount } from './engineCount';
+import { deviceEngineCount } from './engineCount';
 import { createPositionEvaluator, type PositionEvaluator } from './positionEvaluator';
 import { createLiveEvaluator, type LiveEvaluator } from './liveEvaluator';
 import { APP_ANALYSIS_OPTIONS } from './settings';
@@ -147,15 +147,28 @@ export function createLiveBoardEvaluator(
 }
 
 export const analyzeGame: AnalyzeGame = createAnalyzeGame({
-  // Chromium reports deviceMemory (GB, rounded down); other browsers leave it out.
-  engines: engineCount(
-    typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency,
-    typeof navigator === 'undefined'
-      ? undefined
-      : (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
-  ),
+  engines: deviceEngineCount(),
   prepareEngine,
   createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
   loadOpeningBook,
   onResume,
 });
+
+/**
+ * The Mirror bot's engine (1.4): the lite engine of the app, MultiPV 6 and Hash 16 MB as measured
+ * in docs/BENCHMARKS.md run 8, started and ready. The play screen closes it when it is left.
+ */
+export async function createMirrorEngine(
+  multiPv: number,
+  progress: Progress = () => {},
+): Promise<UciEngine> {
+  await prepareEngine('lite', progress);
+  const engine = new UciEngine(createWorkerTransport(scripts.lite));
+  try {
+    await engine.start({ multiPv, hashMb: 16 });
+  } catch (error) {
+    engine.close();
+    throw error;
+  }
+  return engine;
+}

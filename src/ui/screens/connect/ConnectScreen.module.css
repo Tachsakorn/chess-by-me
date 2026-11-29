@@ -11,6 +11,12 @@
   flex-direction: column;
 }
 
+/* From Settings the back button sits above the board picture, 12px clear of it (owner's iPhone
+   screenshot, 2026-11-27); the first screen, without it, is as drawn. */
+.withBack {
+  padding-top: calc(var(--pad-top-56) + 44px + 12px);
+}
+
 .back {
   position: absolute;
   top: var(--pad-top-56);

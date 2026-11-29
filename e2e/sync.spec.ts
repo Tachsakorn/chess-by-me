@@ -157,8 +157,11 @@ test('sync - coming back to the app updates the games, at most every 5 minutes',
   await page.clock.install();
   const seen: string[] = [];
   await lichessWithNewGames(page, 0, seen);
+  // An update is one request for the games since the last visit; an account under 200 games
+  // also asks once for older ones (import depth), which is not another update.
+  const updates = () => seen.filter((search) => !search.includes('until=')).length;
   await seed(page, '/games');
-  await expect.poll(() => seen.length).toBe(1);
+  await expect.poll(updates).toBe(1);
   const comeBack = () =>
     page.evaluate(() => {
       for (const state of ['hidden', 'visible']) {
@@ -170,11 +173,13 @@ test('sync - coming back to the app updates the games, at most every 5 minutes',
   await page.clock.fastForward('01:00');
   await comeBack();
   await page.waitForTimeout(1000);
-  expect(seen).toHaveLength(1);
+  expect(updates()).toBe(1);
   // Back after five more minutes: the games are updated.
   await page.clock.fastForward('05:00');
   await comeBack();
-  await expect.poll(() => seen.length).toBe(2);
+  await expect.poll(updates).toBe(2);
+  // The first back-fill found nothing older, so the second update does not ask again.
+  expect(seen).toHaveLength(3);
 });
 
 test('sync - "Try again in a moment" is a button that asks the site again', async ({ page }) => {

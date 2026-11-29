@@ -19,6 +19,10 @@ export const ICON = {
   close: 'M6 6l12 12M18 6L6 18',
   /** A board with an arrow on it: the way into the analysis board from Search. */
   analysis: 'M4 4h16v16H4zM8 16l8-8M11 8h5v5',
+  /** A tray with an arrow up out of it: Share (2026-11-27). */
+  share: 'M12 3v12M8 7l4-4 4 4M6 11H5v9h14v-9h-1',
+  /** A circle split down the middle, one half hatched: the way into Mirror (1.4). */
+  mirror: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 4v16M12 8h3.5M12 12h4M12 16h3.5',
 } as const;
 
 export type IconName = keyof typeof ICON;

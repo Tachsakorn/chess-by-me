@@ -9,5 +9,9 @@ import type { AnalysisOptions } from '@/contract';
 export const APP_ANALYSIS_OPTIONS: AnalysisOptions = Object.freeze({
   engine: 'lite',
   depth: 18,
+  // Must stay false (security audit 2026-11-29, S-04, settings.test.ts): cloud eval sends every
+  // position to Lichess, including pasted and Mirror games that exist only on the device, which
+  // breaks the promise that games stay in the browser. Only the owner may change this, together
+  // with the Privacy page.
   useCloudEval: false,
 });

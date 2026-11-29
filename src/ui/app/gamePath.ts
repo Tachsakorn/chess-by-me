@@ -1,4 +1,5 @@
 import type { GameLink } from '@/data/lookup';
+import { validUsername } from '@/data/username';
 
 /**
  * The app's own short game addresses (1.2): chessby.me/lichess/<id>, chessby.me/chesscom/<id>
@@ -19,8 +20,9 @@ export function linkFromPath(pathname: string, search = ''): GameLink | null {
     if (parts.length > 3 || (kind !== 'live' && kind !== 'daily') || !id || !/^\d+$/.test(id)) {
       return null;
     }
-    const username = new URLSearchParams(search).get('username')?.trim() || null;
-    return { source: 'chesscom', id, kind, username };
+    // A name that is not a username is dropped (security audit 2026-11-29, S-05).
+    const named = new URLSearchParams(search).get('username')?.trim() ?? '';
+    return { source: 'chesscom', id, kind, username: validUsername(named) ? named : null };
   }
   return null;
 }

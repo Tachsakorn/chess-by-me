@@ -8,8 +8,14 @@
  */
 import { create } from 'zustand';
 import type { GameRecord } from '@/contract';
-import { fetchLichessGames } from '@/data';
 import { fetchChessComRecent } from '@/data/chesscom';
+import {
+  mergeChessCom,
+  mergeLichess,
+  type ImportProgress,
+  type ImportSummary,
+} from '@/data/importSummary';
+import { fetchLichessAccount } from '@/data/lichess';
 import {
   local,
   onWriteFailure,
@@ -49,6 +55,10 @@ interface AppState {
   failed: AccountSource[];
   /** Of those, the ones that asked the app to slow down (HTTP 429): "try again in a moment". */
   busy: AccountSource[];
+  /** How each account's games were imported (import depth): Mirror setup's "N used" line. */
+  imports: Partial<Record<AccountSource, ImportSummary>>;
+  /** How far the update running now has got, per site; empty when none runs. */
+  importProgress: Partial<Record<AccountSource, ImportProgress>>;
   /**
    * Device storage (Fable review A6-01): `unavailable` when the browser refuses it altogether
    * (the app shows a screen that says so), `saveFailed` after a write failed (a full device).
@@ -173,6 +183,8 @@ export const useApp = create<AppState>()((set, get) => {
     refresh: 'idle',
     failed: [],
     busy: [],
+    imports: {},
+    importProgress: {},
     storage: 'ok',
 
     dismissSaveFailed() {
@@ -184,20 +196,21 @@ export const useApp = create<AppState>()((set, get) => {
       try {
         const accounts = await local.getAccounts();
         const list = connectedAccounts(accounts);
-        const [games, otherGames, summaries, progress, ratings] = await Promise.all([
+        const [games, otherGames, summaries, progress, ratings, imports] = await Promise.all([
           gamesOf(list),
           local.listOtherGames(),
           local.listSummaries(),
           local.getProgress(),
           Promise.all(list.map((a) => local.getRatings(ownerKey(a.source, a.username)))),
+          Promise.all(list.map((a) => local.getImportSummary(ownerKey(a.source, a.username)))),
         ]);
-        saved = { accounts, list, games, otherGames, summaries, progress, ratings };
+        saved = { accounts, list, games, otherGames, summaries, progress, ratings, imports };
       } catch {
         // The browser does not let the app open its storage: say so instead of a blank page.
         set({ loaded: true, storage: 'unavailable' });
         return;
       }
-      const { accounts, list, games, otherGames, summaries, progress, ratings } = saved;
+      const { accounts, list, games, otherGames, summaries, progress, ratings, imports } = saved;
       set({
         storage: 'ok',
         loaded: true,
@@ -213,6 +226,12 @@ export const useApp = create<AppState>()((set, get) => {
           }),
         ),
         ratingsSite: pickRatingsSite(list),
+        imports: Object.fromEntries(
+          list.flatMap((a, i) => {
+            const saved = imports[i];
+            return saved ? [[a.source, saved]] : [];
+          }),
+        ),
       });
       // Dates saved before 1.1.1 that are not real dates are stored as none (B4-04); the lists
       // already read them as none, so nothing waits for this.
@@ -237,22 +256,51 @@ export const useApp = create<AppState>()((set, get) => {
       await Promise.all(
         list.map(async ({ source, username }) => {
           const owner = ownerKey(source, username);
-          // Lichess sends only the games since the newest one kept (Fable review A4-01).
-          const newest = source === 'lichess' ? (await local.listGames(owner))[0] : undefined;
-          const since = newest?.playedAt ? Date.parse(newest.playedAt) : undefined;
-          // Chess.com has no "since": the months already stored are skipped instead, and in the
-          // month read again, the games already stored (Fable review 1.1 B5-01).
-          const done = source === 'chesscom' ? await local.getChessComMonths(owner) : [];
-          const known =
-            source === 'chesscom' ? new Set(await local.knownGameIds(owner)) : undefined;
+          // The games stored that count towards the 200, by trim's rule: the walk goes back
+          // until these plus the new ones reach it (docs/import-depth-plan.md).
+          const kept = await local.keptCount(owner, queuedGames());
+          const known = new Set(await local.knownGameIds(owner));
+          const showProgress = (progress: ImportProgress) => {
+            if (current()) set({ importProgress: { ...get().importProgress, [source]: progress } });
+          };
+          showProgress({ month: null, games: kept, target: KEEP_PER_ACCOUNT });
+          const fetchGames = async () => {
+            if (source === 'lichess') {
+              // Since the newest game kept (Fable review A4-01), every game since the last visit
+              // (B5-03), then older ones before the oldest kept while under 200.
+              const mine = await local.listGames(owner);
+              const time = (game: GameRecord | undefined) =>
+                game?.playedAt ? Date.parse(game.playedAt) : undefined;
+              const since = time(mine[0]);
+              const oldest = time(mine.findLast((game) => game.playedAt !== null));
+              const before = await local.getImportSummary(owner);
+              // Once a back-fill found nothing older, asking again at every update is a request
+              // for nothing: games already played do not appear later.
+              const allRead = before?.olderNotRead === false;
+              const got = await fetchLichessAccount(username, {
+                ...(since !== undefined ? { since } : {}),
+                ...(oldest !== undefined && !allRead ? { oldest } : {}),
+                stored: kept,
+                known,
+              });
+              const merged = mergeLichess(before, got.report);
+              const summary = allRead ? { ...merged, olderNotRead: false } : merged;
+              return { result: got.result, closed: [] as string[], summary };
+            }
+            // Chess.com has no "since": the months already stored are skipped instead, and in the
+            // month read again, the games already stored (Fable review 1.1 B5-01).
+            const done = await local.getChessComMonths(owner);
+            const got = await fetchChessComRecent(username, {
+              done,
+              known,
+              stored: kept,
+              onProgress: (p) => showProgress({ ...p }),
+            });
+            const summary = mergeChessCom(await local.getImportSummary(owner), got.report);
+            return { result: got.result, closed: got.closed, summary };
+          };
           const [games, ratingsResult] = await Promise.all([
-            source === 'lichess'
-              ? // Every game since the last visit, not only the newest 50 (B5-03).
-                fetchLichessGames(
-                  username,
-                  since !== undefined ? { since, catchUp: KEEP_PER_ACCOUNT } : {},
-                ).then((result) => ({ result, closed: [] as string[] }))
-              : fetchChessComRecent(username, { done, ...(known ? { known } : {}) }),
+            fetchGames(),
             fetchRatings(source, username),
           ]);
           const gamesResult = games.result;
@@ -265,6 +313,9 @@ export const useApp = create<AppState>()((set, get) => {
               stored = true;
             }
             await local.addChessComMonths(owner, games.closed);
+            await local.setImportSummary(owner, games.summary);
+            if (!current()) return;
+            set({ imports: { ...get().imports, [source]: games.summary } });
           } else if (gamesResult.error.code !== 'no-games') {
             ok = false;
             if (gamesResult.error.code === 'rate-limited') busy.push(source);
@@ -301,6 +352,7 @@ export const useApp = create<AppState>()((set, get) => {
           : {}),
         failed,
         busy,
+        importProgress: {},
         refresh: failed.length > 0 ? 'failed' : 'done',
       });
     },
@@ -312,7 +364,7 @@ export const useApp = create<AppState>()((set, get) => {
 
     stopUpdates() {
       generation += 1;
-      set({ refresh: 'idle' });
+      set({ refresh: 'idle', importProgress: {} });
     },
 
     async setAccounts(accounts) {
@@ -321,7 +373,7 @@ export const useApp = create<AppState>()((set, get) => {
       // Ask the browser to keep the data instead of clearing it when space runs low or the site
       // is not visited for a while (Safari: 7 days). Fable review A6-02.
       if (accounts) void navigator.storage?.persist?.().catch(() => false);
-      set({ games: [], ratings: {}, failed: [], busy: [], refresh: 'idle' });
+      set({ games: [], ratings: {}, failed: [], busy: [], imports: {}, refresh: 'idle' });
       await get().load();
     },
 

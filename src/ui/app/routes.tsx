@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { GamesScreen } from '@/ui/screens/games/GamesScreen';
 import { HomeScreen } from '@/ui/screens/home/HomeScreen';
 import { AnalysisScreen } from '@/ui/analysis/AnalysisScreen';
+import { MirrorPlayScreen } from '@/ui/mirror/MirrorPlayScreen';
+import { MirrorSetupScreen } from '@/ui/mirror/MirrorSetupScreen';
 import { ReviewScreen } from '@/ui/review/ReviewScreen';
 import { ConnectScreen } from '@/ui/screens/connect/ConnectScreen';
 import { CoursesScreen } from '@/ui/screens/courses/CoursesScreen';
@@ -33,6 +35,9 @@ const screens: RouteObject[] = [
   { path: '/review/:gameId', element: <ReviewScreen /> },
   // The analysis board (owner, 2026-11-26): its moves in the address, ?moves=e2e4,e7e5.
   { path: '/analysis', element: <AnalysisScreen /> },
+  // Mirror mode (1.4): open without an account too, where the bot plays a level.
+  { path: '/mirror', element: <MirrorSetupScreen /> },
+  { path: '/mirror/play', element: <MirrorPlayScreen /> },
   { path: '/courses', element: <CoursesScreen /> },
   { path: '/search', element: <SearchScreen /> },
   { path: '/settings', element: <SettingsScreen /> },

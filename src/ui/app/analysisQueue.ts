@@ -23,7 +23,9 @@ import {
   initialAnalysisState,
   type AnalysisState,
 } from '@/ui/review/analysisState';
+import { deviceEngineCount } from '@/analysis/engineCount';
 import { analysisOptions } from './analysisDepth';
+import { recordRate } from './analysisRate';
 import { useApp } from './appStore';
 import { checkAfterLoadFailure, setBusy } from './appUpdate';
 import { setQueuedGames } from './queuedGames';
@@ -53,6 +55,16 @@ interface QueueState {
    * answer already on its way (Fable review 1.1 B4-01: Disconnect, Clear saved data).
    */
   stopAll(): void;
+  /**
+   * Takes these games out of the line, and stops the running game if it is one of them (Cancel
+   * of Analyse games on the Mirror page, 2026-11-28). Other games are not touched.
+   */
+  dropMany(ids: readonly string[]): void;
+  /** True while a Mirror game uses the engine: nothing is analysed (1.4). */
+  held: boolean;
+  /** Stops the running game, which goes back first in line, and starts nothing until `release`. */
+  hold(): void;
+  release(): void;
 }
 
 /** Why a run failed: an engine error of the contract, or `save-failed` when it could not be kept. */
@@ -79,6 +91,7 @@ let token: object | null = null;
 
 export const useAnalysisQueue = create<QueueState>()((set, get) => {
   function start() {
+    if (get().held) return;
     const [id, ...rest] = get().waiting;
     const game = id ? games.get(id) : undefined;
     if (!id || !game) {
@@ -96,7 +109,9 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     token = mine;
     // The depth picked in Settings is read here, as each game starts: a game already running
     // keeps the depth it started with (owner, 1.1 round 1).
-    handle = analyzeGame(game, analysisOptions(), (event) => {
+    const options = analysisOptions();
+    const startedAt = Date.now();
+    handle = analyzeGame(game, options, (event) => {
       if (token !== mine) return;
       const state = get().live[id];
       if (state) set({ live: { ...get().live, [id]: analysisReducer(state, event) } });
@@ -108,6 +123,13 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
       } else if (event.type === 'completed') {
         handle = null;
         token = null;
+        // How fast this device analyses, for the estimates of Analyse games on the Mirror page.
+        void recordRate(
+          deviceEngineCount(),
+          options.depth,
+          Date.now() - startedAt,
+          event.analysis.positions.length,
+        );
         void local
           .putAnalysis(event.analysis, game)
           .then(() =>
@@ -179,6 +201,25 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     failed: [],
     errors: {},
     live: {},
+    held: false,
+    hold() {
+      const { running, waiting } = get();
+      const stopped = handle;
+      handle = null;
+      token = null;
+      stopped?.cancel();
+      set({
+        held: true,
+        running: null,
+        percent: 0,
+        download: null,
+        waiting: running ? [running, ...waiting.filter((id) => id !== running)] : waiting,
+      });
+    },
+    release() {
+      set({ held: false });
+      if (!get().running && get().waiting.length > 0) start();
+    },
     stopAll() {
       const stopped = handle;
       handle = null;
@@ -195,6 +236,27 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
         errors: {},
         live: {},
       });
+    },
+    dropMany(ids) {
+      const drop = new Set(ids);
+      for (const id of drop) {
+        games.delete(id);
+        asked.delete(id);
+      }
+      const { running, waiting } = get();
+      set({ waiting: waiting.filter((id) => !drop.has(id)) });
+      if (running === null || !drop.has(running)) return;
+      const stopped = handle;
+      handle = null;
+      token = null;
+      stopped?.cancel();
+      set({
+        running: null,
+        percent: 0,
+        download: null,
+        live: Object.fromEntries(Object.entries(get().live).filter(([key]) => key !== running)),
+      });
+      start();
     },
     enqueue(game, options = {}) {
       const { running, waiting, failed } = get();

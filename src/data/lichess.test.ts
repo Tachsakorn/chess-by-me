@@ -23,12 +23,13 @@ function stub(response: () => Response | Promise<Response>) {
 const ok = (body: string) => () => new Response(body, { status: 200 });
 
 describe('fetchLichessGames', () => {
-  it('requests the export URL with the NDJSON accept header, trimming and encoding the name', async () => {
+  // A name with a space is not a username and sends nothing (S-05, username.requests.test.ts).
+  it('requests the export URL with the NDJSON accept header, trimming the name', async () => {
     const s = stub(ok(ndjson));
-    await fetchLichessGames(' Eric Rosen ', { fetch: s.fetch });
+    await fetchLichessGames(' Eric_Rosen ', { fetch: s.fetch });
     expect(s.calls).toHaveLength(1);
     expect(s.calls[0]!.url).toBe(
-      'https://lichess.org/api/games/user/Eric%20Rosen?max=50&pgnInJson=true&clocks=true&opening=true',
+      'https://lichess.org/api/games/user/Eric_Rosen?max=50&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&pgnInJson=true&clocks=true&opening=true',
     );
     const headers = new Headers(s.calls[0]!.init?.headers);
     expect(headers.get('accept')).toBe('application/x-ndjson');
@@ -156,7 +157,7 @@ describe('fetchLichessGames', () => {
     const s = stub(ok(ndjson));
     await fetchLichessGames('EricRosen', { fetch: s.fetch, since: 1763200000123.7 });
     expect(s.calls[0]!.url).toBe(
-      'https://lichess.org/api/games/user/EricRosen?max=50&since=1763200000123&pgnInJson=true&clocks=true&opening=true',
+      'https://lichess.org/api/games/user/EricRosen?max=50&since=1763200000123&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&pgnInJson=true&clocks=true&opening=true',
     );
   });
 
@@ -167,7 +168,8 @@ describe('fetchLichessGames', () => {
 });
 
 // Fable review 1.1 B5-03: more games since the last visit than one page holds.
-describe('fetchLichessGames with catchUp', () => {
+// Every page reads up to 50 real games move by move, so these take seconds: room for a busy machine.
+describe('fetchLichessGames with catchUp', { timeout: 15_000 }, () => {
   const template = JSON.parse(lines[0]!) as Record<string, unknown>;
   /** A Lichess holding `count` games an hour apart from `first`, honouring since/until/max. */
   function site(count: number, first: number) {

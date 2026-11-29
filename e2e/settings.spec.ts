@@ -1,23 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-/** The Settings screen (1.2). */
+/** The Settings screen. The app is English only (owner, 2026-11-27). */
 
-test('settings - the language note sits in the Language row and describes its picker', async ({
+test('settings - no Language row, and a Thai choice saved by an older version is ignored', async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/settings');
-  const picker = page.getByRole('combobox', { name: 'Language' });
-  await expect(picker).toHaveAccessibleDescription('Automatic follows your device language.');
+  await page.evaluate(() => localStorage.setItem('cbm.lang', 'th'));
+  await page.reload();
 
-  // Inside the row: the note's box lies within the row that holds the picker, under its label.
-  const note = page.getByText('Automatic follows your device language.');
-  const row = picker.locator('..');
-  const [noteBox, rowBox, labelBox] = await Promise.all([
-    note.boundingBox(),
-    row.boundingBox(),
-    row.getByText('Language', { exact: true }).boundingBox(),
-  ]);
-  if (!noteBox || !rowBox || !labelBox) throw new Error('not laid out');
-  expect(noteBox.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height - 1);
-  expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height + 1);
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveCount(0);
+  await expect(page.getByText('Language', { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
+  expect(errors).toEqual([]);
 });

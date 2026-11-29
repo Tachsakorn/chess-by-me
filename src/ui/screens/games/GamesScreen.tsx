@@ -9,7 +9,7 @@ import { paletteFor } from '@/ui/board/board';
 import { Page } from '@/ui/components/Page';
 import { Segmented } from '@/ui/components/Segmented';
 import { TabBar } from '@/ui/components/TabBar';
-import { useLanguage } from '@/ui/i18n/LanguageContext';
+import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   finalPosition,
   sideAccuracy,
@@ -27,7 +27,7 @@ type Filter = 'all' | 'analyzed' | 'notYet' | 'others';
 const PAGE = 20;
 
 export function GamesScreen() {
-  const { messages: text, locale } = useLanguage();
+  const text = useMessages();
   const { loaded, accounts, games, otherGames, summaries, refresh, failed, busy, refreshFromSite } =
     useApp();
   // Every site that failed asked the app to wait: say "try again in a moment" (HTTP 429).
@@ -176,7 +176,7 @@ export function GamesScreen() {
                   ? text.games.thisWeek
                   : group.key.kind === 'lastWeek'
                     ? text.games.lastWeek
-                    : formatMonth(group.key.date, locale)}
+                    : formatMonth(group.key.date)}
               </h2>
               {group.games.map((game) => (
                 <GameRow
@@ -213,7 +213,7 @@ export function GameRow({
    */
   other?: boolean;
 }) {
-  const text = useLanguage().messages;
+  const text = useMessages();
   const gameText = useGameText();
   const summary = useApp((state) => state.summaries[game.id]);
   const running = useAnalysisQueue((state) => state.running === game.id);

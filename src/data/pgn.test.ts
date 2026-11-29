@@ -3,7 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '@/contract';
 import { stableId } from './hash';
-import { gameFromPgn, isUnsupportedPgn, parsePgn } from './pgn';
+import {
+  gameFromPgn,
+  isUnsupportedPgn,
+  MAX_PGN_CHARS,
+  parsePgn,
+  PREVIEW_GAMES,
+  PREVIEW_CHUNKS,
+  previewPgn,
+} from './pgn';
 
 const fixtureDir = (name: string) =>
   fileURLToPath(new URL(`../../fixtures/lichess-LAGvRNey/${name}`, import.meta.url));
@@ -394,5 +402,76 @@ describe('annotated PGN is read (Fable review 1.1 B5-02)', () => {
 
   it('text that is not a game is still refused', () => {
     expect(gameFromPgn(`${head()}1. e4 { a } { b } Qxz9 *`)).toBeNull();
+  });
+});
+
+// Security audit 2026-11-29, S-02: the paste sheet read every game of the text on every keystroke
+// (20,000 games: 34 s on a PC). The preview reads only what the sheet shows.
+describe('previewPgn', () => {
+  const ok = (white: string) => game({ White: white, Black: 'b', Result: '*' }, '1. e4 e5 *');
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ok(`w${i}`)).join('\n');
+
+  it('gives the first game and how many there are, when there are few', () => {
+    const preview = previewPgn(many(3));
+    expect(preview.first?.white.name).toBe('w0');
+    expect(preview.count).toBe(3);
+    expect(preview.more).toBe(false);
+  });
+
+  it('counts the same games as parsePgn, skipping what cannot be opened', () => {
+    const text = [game({ Variant: 'Chess960', Result: '*' }, '1. e4 e5 *'), ok('x'), ok('y')].join(
+      '\n',
+    );
+    const preview = previewPgn(text);
+    expect(preview.first?.white.name).toBe('x');
+    expect(preview.count).toBe(2);
+    const all = parsePgn(text);
+    expect(all.ok && all.games.length).toBe(2);
+  });
+
+  it(`stops after ${PREVIEW_GAMES} games and says there are more`, () => {
+    const preview = previewPgn(many(PREVIEW_GAMES + 5));
+    expect(preview.count).toBe(PREVIEW_GAMES);
+    expect(preview.more).toBe(true);
+    expect(previewPgn(many(PREVIEW_GAMES)).more).toBe(false);
+  });
+
+  it(`gives up after ${PREVIEW_CHUNKS} pieces that cannot be opened`, () => {
+    const junk = Array.from({ length: PREVIEW_CHUNKS }, () =>
+      game({ Result: '*' }, '1. e4 e4 *'),
+    ).join('\n');
+    const preview = previewPgn(`${junk}\n${ok('late')}`);
+    expect(preview.first).toBeNull();
+    expect(preview.count).toBe(0);
+  });
+
+  it('is empty for empty text and for text that is not a game', () => {
+    expect(previewPgn('')).toEqual({ first: null, count: 0, more: false, tooLong: false });
+    expect(previewPgn('not a pgn').first).toBeNull();
+  });
+
+  it(`reads nothing from text longer than ${MAX_PGN_CHARS} characters`, () => {
+    const preview = previewPgn(ok('a') + ' '.repeat(MAX_PGN_CHARS));
+    expect(preview).toEqual({ first: null, count: 0, more: false, tooLong: true });
+  });
+
+  it('stays quick on a large database of games', () => {
+    const text = many(20_000);
+    expect(text.length).toBeLessThan(MAX_PGN_CHARS);
+    const start = performance.now();
+    const preview = previewPgn(text);
+    expect(performance.now() - start).toBeLessThan(1500);
+    expect(preview.count).toBe(PREVIEW_GAMES);
+  });
+
+  it('keeps isUnsupportedPgn quick and right on a large text', () => {
+    const variants = Array.from({ length: 20_000 }, () =>
+      game({ Variant: 'Chess960', Result: '*' }, '1. e4 e5 *'),
+    ).join('\n');
+    const start = performance.now();
+    expect(isUnsupportedPgn(variants)).toBe(true);
+    // A game after the first PREVIEW_CHUNKS pieces is not looked for: the sheet would not open it.
+    expect(isUnsupportedPgn(`${variants}\n${ok('a')}`)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(1500);
   });
 });

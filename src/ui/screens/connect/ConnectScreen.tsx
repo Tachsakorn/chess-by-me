@@ -116,7 +116,7 @@ export function ConnectScreen() {
   if (deleteFailed) return <ErrorScreen />;
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page}${fromSettings ? ` ${styles.withBack}` : ''}`}>
       {fromSettings ? (
         <div className={styles.back}>
           <BackButton />

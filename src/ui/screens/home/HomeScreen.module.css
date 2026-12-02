@@ -1,22 +1,46 @@
+/* v6: the wordmark 23/800 and the gear, a 60px row (the safe area above it). */
 .header {
-  padding: var(--pad-top-56) var(--gutter) 0;
-}
-
-.titleRow {
-  margin-top: 2px;
-  height: 44px;
+  padding: var(--safe-top) calc(var(--gutter) - 10px) 0 var(--gutter);
+  height: calc(var(--safe-top) + 60px);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+.wordmark {
+  font-size: 23px;
+  line-height: 28px;
+  font-weight: 800;
+}
+.dot {
+  color: var(--accent);
+}
+.gear {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (hover: hover) {
+  .gear:hover {
+    background: var(--hover-fill);
+  }
+}
 
+/* the uppercase labels over the ratings and Recent games: 16 above, 8 under */
+.overline {
+  padding: 16px var(--gutter) 8px;
+}
+
+/* v6: three equal ledge cards, 10 apart */
 .ratings {
-  margin: 16px var(--gutter) 0;
-  padding: 14px 0;
-  border-radius: var(--r-card);
-  background: var(--fill);
+  margin: 0 var(--gutter);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 /* Both sites connected: a tap anywhere on the bar, or on the line under it, shows the other
@@ -45,62 +69,80 @@
 }
 
 .rating {
-  padding: 0 16px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.rating + .rating {
-  border-left: var(--hairline);
+/* the time class and the change under the figure: 12/700 */
+.small {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
 }
 
 .up {
-  color: var(--q-great);
+  color: var(--positive);
 }
 .down {
-  color: var(--q-blunder);
+  color: var(--negative);
 }
 
 .accountLine {
   margin: 8px var(--gutter) 0;
 }
 
-.section {
-  padding: var(--section-gap) var(--gutter) 0;
+/* v6: Continue review, a ledge card: 76px board, text, progress bar, chevron */
+.continueSection {
+  padding: 14px var(--gutter) 0;
 }
-
-.sectionTitle {
-  margin-bottom: var(--title-gap);
-}
-
 .hero {
   display: flex;
   gap: 14px;
   align-items: center;
-  padding: 16px;
-  border-radius: var(--r-box);
-  background: var(--dark-card);
-  color: var(--on-primary);
-  box-shadow: var(--shadow-hero);
+  padding: 14px;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .hero:hover {
+    background: var(--hover-surface);
+  }
+}
+.hero:active {
+  opacity: var(--pressed-opacity);
 }
 
 .heroBoard {
-  width: 120px;
-  height: 120px;
+  width: 76px;
+  height: 76px;
   flex: none;
   border-radius: var(--r-board);
 }
 
 .heroText {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+}
+.heroChevron {
+  flex: none;
+  color: var(--accent-deep);
 }
 
-.heroDim {
-  color: var(--dark-card-text-2);
+.progress {
+  display: block;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--back-bg);
+  overflow: hidden;
+}
+.progressDone {
+  display: block;
+  height: 100%;
+  background: var(--accent);
 }
 
 .ellipsis {
@@ -110,91 +152,141 @@
 }
 
 .recentHead {
-  margin-bottom: var(--title-gap);
-  height: 28px;
+  padding: 16px var(--gutter) 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+/* "See all": the accent, 14, not uppercase */
+.seeAll {
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--accent-deep);
+}
+@media (hover: hover) {
+  .seeAll:hover {
+    color: var(--accent-deep);
+  }
+}
+
+/* v6: one ledge card, rows split by a 1.5 hairline (12 either side) */
+.recent {
+  margin: 0 var(--gutter);
+  padding: 2px 14px;
+  list-style: none;
+}
+.recent li + li {
+  border-top: var(--hairline-thick);
+}
+.recentRow {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-
-@media (hover: hover) {
-  .recentHead a:hover {
-    color: var(--text-2);
-  }
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  padding: 12px 0;
+  color: var(--text);
 }
-
-.tile {
+.recentText {
+  flex: 1;
   min-width: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
+}
+.recentTitle {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.second {
+  display: flex;
+  min-width: 0;
+}
+.sep {
+  flex: none;
+  padding: 0 0.3em;
+}
+.date {
+  flex: none;
+}
+.rowChevron {
+  flex: none;
 }
 
-/*
- * The second row of Recent Games (owner, 2026-11-15: iPad portrait looked empty below one row).
- * Shown only from 1056px of height: one more row of the widest tiles (content 560px) takes
- * 223px, and the screen must still fit with room above the tab bar (measured: 820x1180 has 364px
- * free under the first row, 768x1024 only 208px). Every phone and iPad landscape keeps one row.
- */
-.secondRow {
-  display: none;
-}
-
-@media (min-height: 1056px) {
-  .secondRow {
-    display: block;
-  }
-}
-
-.tileBoard {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: var(--r-board);
-  box-shadow: var(--shadow-cover);
-}
-
-.tileTitle {
-  margin-top: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Mirror mode (1.4): a single row in a grey group under Continue, like Search's rows. */
+/* Mirror mode (1.4), v6: a ledge card. Left, the one blue decorative block of the screen (84,
+   radius 24) with two white knights facing each other; right, the title 21/800 and the line under
+   it; below, the blue button (the card is the link, the button its look). */
 .mirrorSection {
-  padding: 16px var(--gutter) 0;
+  padding: 4px var(--gutter) 0;
 }
 .mirror {
-  min-height: 64px;
-  padding: 10px 16px;
-  border-radius: var(--r-card);
-  background: var(--fill);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  color: var(--text);
+}
+.mirrorTop {
   display: flex;
   align-items: center;
   gap: 14px;
-  color: var(--text);
 }
-.mirrorIcon {
-  width: 36px;
-  height: 36px;
+.knights {
+  width: 84px;
+  height: 84px;
   flex: none;
-  border-radius: var(--r-icon);
-  background: var(--surface);
+  border-radius: 24px;
+  background: var(--mirror-tile);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+/* The knight's outline as a mask, filled with one colour (as drawn, 2026-12-01). */
+.knight,
+.knightBack {
+  width: 46px;
+  height: 46px;
+  -webkit-mask: var(--knight) center / contain no-repeat;
+  mask: var(--knight) center / contain no-repeat;
+}
+.knight {
+  background: var(--mirror-knight-r);
+}
+.knightBack {
+  margin-right: -10px;
+  background: var(--mirror-knight-l);
+  transform: scaleX(-1);
 }
 .mirrorText {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
-.mirrorChevron {
-  flex: none;
-  color: var(--chevron);
+.mirrorSub {
+  font-size: 14px;
+  line-height: 20px;
+}
+.mirrorButton {
+  width: 100%;
+}
+/* what the Mirror knows, under the button (13, centred, 12 above it as drawn) */
+.mirrorLine {
+  margin-top: -2px;
+  text-align: center;
+}
+.mirror:active .mirrorButton {
+  transform: translateY(var(--press-sink));
+  border-bottom-width: var(--ledge-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror:active .mirrorButton {
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .mirror:hover .mirrorButton {
+    background: var(--primary-pressed);
+  }
 }

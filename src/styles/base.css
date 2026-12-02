@@ -1,6 +1,9 @@
 /*
- * Page-wide rules and the type scale (BRIEF-UI section 3). A component takes its text size from
- * one of the .t-* classes below rather than writing a size of its own.
+ * Page-wide rules and the type scale (UI v6, owner 2026-11-30: Nunito Sans 400 body, 600 secondary
+ * labels, 700 buttons, names, tabs and uppercase labels, 800 titles, the move label and big
+ * figures; no letter-spacing but the uppercase labels'; body line-height 1.45; digits one width
+ * everywhere). A component takes its text size from one of the .t-* classes below rather than
+ * writing a size of its own.
  */
 *,
 *::before,
@@ -11,6 +14,9 @@
 html {
   /* The same width whether a screen scrolls or not, so switching tabs never shifts the page. */
   scrollbar-gutter: stable;
+  /* U8: a control reached with Tab is scrolled clear of the floating menu, not left under it
+     (WCAG 2.4.11). */
+  scroll-padding-bottom: var(--float-clearance);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -18,11 +24,15 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  /* v5: the pale blue page behind white lists, sheets and the floating capsules */
+  background: var(--ground);
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
-  line-height: 20px;
+  line-height: 22px;
+  font-weight: 400;
+  /* ratings, clocks, evals, accuracy and move numbers line up (Nunito Sans: already one width) */
+  font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -32,6 +42,15 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+/* v6: headings and bold text 700 (the browser's bold). */
+h1,
+h2,
+h3,
+b,
+strong {
+  font-weight: 700;
 }
 
 a {
@@ -104,75 +123,99 @@ button {
 }
 
 /* ---- type scale ----------------------------------------------------------------------------- */
+/* screen title (hub header, Settings), v6 28/800 */
 .t-large-title {
-  font-size: 34px;
-  line-height: 40px;
+  font-size: 28px;
+  line-height: 34px;
   font-weight: 800;
-  letter-spacing: -0.025em;
 }
 .t-course-hero {
   font-size: 52px;
   line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 600;
 }
 .t-course-title {
   font-size: 36px;
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-weight: 600;
 }
+/* page and section title */
 .t-section {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
-  letter-spacing: -0.015em;
 }
+/* accuracy, ratings and other figures (v6 800) */
 .t-stat {
-  font-size: 24px;
-  line-height: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.t-move-title {
   font-size: 24px;
   line-height: 30px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+}
+/* the move label ("20. Re1"), v6 27/800 */
+.t-move-title {
+  font-size: 27px;
+  line-height: 32px;
+  font-weight: 800;
+}
+/* the title of a featured card (Play your Mirror), v6 21/800 */
+.t-card-title {
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 800;
 }
 .t-headline {
   font-size: 17px;
   line-height: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 800;
 }
+/* the title of a board screen's header ("Game Review"), v6 18/800 */
 .t-nav-title {
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 600;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
 }
 .t-body-lg {
   font-size: 17px;
-  line-height: 23px;
+  line-height: 24px;
   font-weight: 400;
 }
 .t-row {
-  font-size: 16px;
-  line-height: 21px;
+  font-size: 15px;
+  line-height: 22px;
 }
 .t-body {
   font-size: 15px;
+  line-height: 22px;
+}
+/* segmented controls and chips (v5) */
+.t-label {
+  font-size: 14px;
   line-height: 20px;
 }
+/* text tabs (v6): 15, 700, the chosen one 800 */
+.t-tabs {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+/* secondary text */
 .t-caption {
   font-size: 13px;
   line-height: 18px;
 }
+/* uppercase section label (v6 700, +0.06em) */
+.t-overline {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* the label of a tab bar item (v6 700) */
 .t-tab {
   font-size: 11px;
   line-height: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .w-400 {
   font-weight: 400;
@@ -186,6 +229,9 @@ button {
 .w-700 {
   font-weight: 700;
 }
+.w-800 {
+  font-weight: 800;
+}
 .c-2 {
   color: var(--text-2);
 }
@@ -193,7 +239,146 @@ button {
   color: var(--text-3);
 }
 
+/* ---- v6 shared pieces (owner, 2026-11-30) ------------------------------------------------ */
+/* A card: a thing to press or one piece of content (Home's cards, Board's rows, a Settings group, a
+   rating, the search field). Not the review sheet, the player strips or the graph.
+   Flat (owner, 2026-12-01): one 1.5px --ledge edge all round, no thick bottom, no shadow. The card
+   keeps the outer size and inner space it had with the 4px bottom edge, so no screen moves: the
+   border stays 1.5 / 4 wide but clear (the card's fill shows through it), and the visible edge is
+   an outline drawn on its outer 1.5px, which follows the radius. The class keeps its old name so
+   no screen changes. Shared by .capsule (FloatingBar), the review quality card and the Mirror
+   banner. */
+.ledge-card {
+  background: var(--bg);
+  border: var(--card-border-clear);
+  border-bottom-width: var(--ledge-width);
+  outline: var(--card-edge);
+  outline-offset: calc(-1 * var(--border-width));
+  border-radius: var(--r-ledge);
+}
+/* A card that takes focus (a link or a button) shows the focus ring in place of its edge, and its
+   edge again when the ring is off (a tap, a click). */
+.ledge-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.ledge-card:focus:not(:focus-visible),
+[data-input='pointer'] button.ledge-card:focus-visible {
+  outline: var(--card-edge);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+/* Buttons. Primary: blue, one per screen, a deep blue ledge; pressed it sinks 2px onto a 2px
+   ledge. Secondary: white, the --border-strong outline, its ledge 4. Tertiary: accent text. */
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px;
+  text-align: center;
+  touch-action: manipulation;
+}
+.btn-primary {
+  height: var(--button-height);
+  border-radius: var(--r-button);
+  background: var(--primary);
+  border-bottom: var(--ledge-width) solid var(--accent-ledge);
+  color: var(--on-primary);
+  /* 19/800 (owner, 2026-12-01): large bold text, so white on the green (3.23:1) passes AA */
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.btn-secondary {
+  height: var(--button-height-2);
+  border-radius: var(--r-button);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border-strong);
+  border-bottom-width: var(--ledge-width);
+  color: var(--accent-deep);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.btn-tertiary {
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+/* Pressed: a ledge button sinks onto a thinner ledge instead of dimming. Only on a box of fixed
+   height (its size stays, so nothing around it moves). */
+.btn-primary:active:not(:disabled):not([aria-disabled='true']),
+.btn-secondary:active:not(:disabled):not([aria-disabled='true']),
+.ledge-press:active:not(:disabled):not([aria-disabled='true']) {
+  transform: translateY(var(--press-sink));
+  border-bottom-width: var(--ledge-pressed);
+}
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'],
+.btn-secondary:disabled,
+.btn-secondary[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-pressed);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--hover-fill);
+  }
+}
+
+/* Book's book and Brilliant's sparkle: drawn for the whole badge circle (BoardBadge.tsx). */
+.badge-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* What a phone shows between the header and the board (board.css --above-board): one height on
+   the review, the analysis board and Mirror play, its content at the foot, by the board. */
+.above-board {
+  flex: none;
+  height: var(--above-board);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+/* An icon in a rounded square (v6, Board 46 and Settings 36): the icon 55% of it, accent. */
+.icon-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--chip-bg);
+  /* the deep green: the accent is 2.79:1 on the chip (Walnut + Forest, 2026-12-01) */
+  color: var(--accent-deep);
+}
+.icon-chip-lg {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-chip-lg);
+}
+.icon-chip-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-chip);
+}
+.icon-chip-amber {
+  background: var(--chip-amber-bg);
+  color: var(--chip-amber);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .btn-primary:active,
+  .btn-secondary:active,
+  .ledge-press:active {
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {

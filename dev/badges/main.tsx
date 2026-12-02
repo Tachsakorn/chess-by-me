@@ -66,7 +66,7 @@ function Sample({ sample }: { sample: Sample }) {
         fen={fen}
         lastMove={lastMove}
         orientation={sample.bottom ?? 'white'}
-        palette="blue"
+        palette="wood"
         label={sample.id}
         // Every press mounts a new badge, as a new move does.
         ply={1 + plays}

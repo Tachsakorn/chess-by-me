@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
+  afterTopMove,
   compareWithGameMove,
   createTryEvaluator,
   loadOpeningBook,
@@ -119,10 +120,19 @@ export function useTryLine(
   const moves = line?.moves;
 
   useEffect(() => {
+    const known = state.positions.filter((position) => position !== undefined);
+    // The engine's top move from a game position (Best, or the reader playing it): its position is
+    // known from the game analysis's own line, so it is never searched (2026-12-01).
+    const first = moves?.[0];
+    const from = first ? state.positions[first.ply - 1] : undefined;
+    const top =
+      first && from && from.lines[0]?.uci[0] === first.uci
+        ? afterTopMove(from, first.fenAfter, first.ply)
+        : null;
     const ask = () =>
       store.want(
         (moves ?? []).map((move) => move.fenAfter),
-        state.positions.filter((position) => position !== undefined),
+        top ? [...known, top] : known,
         state.depth,
       );
     ask();

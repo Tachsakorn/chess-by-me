@@ -18,16 +18,16 @@
   top: calc(var(--pad-top-76) - 52px);
 }
 
+/* v6: a ledge field, 52 high, radius 14, the magnifier in accent */
 .field {
   flex: none;
   margin: 16px var(--gutter) 0;
-  height: 44px;
-  border-radius: var(--r-board);
-  background: var(--fill);
+  height: 52px;
+  border-radius: var(--r-button);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: 10px;
+  padding: 0 14px;
 }
 .field:focus-within {
   outline: var(--focus-ring);
@@ -36,7 +36,7 @@
 
 .fieldIcon {
   flex: none;
-  color: var(--text-3);
+  color: var(--accent-deep);
 }
 
 .input {
@@ -62,85 +62,28 @@
   min-height: 0;
   overflow-y: auto;
   padding-bottom: var(--float-clearance);
-}
-
-.start {
-  padding: var(--section-gap-lg) var(--gutter) 0;
-}
-
-.sectionTitle {
-  margin-bottom: var(--title-gap);
-}
-
-.publicNote {
-  margin-top: 8px;
-}
-
-.action {
-  width: 100%;
-  min-height: 64px;
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-  color: var(--text);
-}
-.action + .action {
-  border-top: var(--hairline);
-}
-.action:focus-visible {
-  outline-offset: -4px;
-  border-radius: var(--r-board);
-}
-@media (hover: hover) {
-  .action:hover {
-    background: var(--hover-fill);
-  }
-}
-
-.actionIcon {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: var(--r-icon);
-  background: var(--surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.actionText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  scroll-padding-bottom: var(--float-clearance);
 }
 
 .chevron {
   flex: none;
-  color: var(--chevron);
+  color: var(--text-2);
 }
 
 .message {
   padding: 28px var(--gutter) 0;
 }
 
-/* A Chess.com link without a known player (1.2): the question, a name field, one button. */
+/* A Chess.com link without a known player (1.2): the question, a name field, one button, in
+   the Review card under its button. */
 .nameForm {
-  padding: 28px var(--gutter) 0;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: var(--title-gap);
-}
-.nameField {
-  margin: 0;
+  gap: 10px;
 }
 .findButton {
-  height: var(--tap);
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
+  width: 100%;
 }
 
 .results {
@@ -167,65 +110,155 @@
 }
 
 .title {
-  font-weight: 800;
+  font-weight: 600;
 }
 
-/* ---- the Paste PGN sheet ---- */
-.sheet {
-  margin: auto auto 0;
-  width: 100%;
-  max-width: var(--content-max);
-  max-height: none;
-  border: 0;
-  padding: 0;
-  border-radius: var(--r-box) var(--r-box) 0 0;
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: var(--shadow-hero);
-}
-.sheet::backdrop {
-  background: transparent;
-}
-.sheet[open] {
-  animation: rise var(--sheet-slide);
-}
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
+/* ---- Board (Walnut + Forest, 2026-12-01, drawing 8C) ---- */
+.board {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px var(--gutter) var(--float-clearance);
+  scroll-padding-bottom: var(--float-clearance);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sheetBody {
-  padding: 20px var(--gutter) var(--pad-bottom-34);
+/* Review any game: title 22/800, a line, the field, the primary button */
+.reviewCard {
+  flex: none;
+  padding: 16px;
+}
+.reviewForm {
   display: flex;
   flex-direction: column;
 }
-
-.pgn {
-  margin-top: var(--title-gap);
-  height: 200px;
-  resize: none;
-  border: 0;
-  border-radius: var(--r-board);
-  background: var(--fill);
-  padding: 12px 16px;
-  font-family: var(--font);
+.cardTitle {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
 }
-
+.cardSub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.pasteField {
+  margin-top: 14px;
+  height: 52px;
+  border-radius: var(--r-button);
+  background: var(--ground);
+  border: var(--hairline-thick);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+.nameForm .pasteField {
+  margin-top: 0;
+}
+.pasteField:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+/* One line high; a pasted PGN keeps its line breaks (a text input would join its moves). */
+.paste {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  outline: none;
+}
+.paste::placeholder {
+  color: var(--text-3);
+}
 .error {
   margin-top: 6px;
   color: var(--q-blunder);
 }
-
-/* A PGN with several games: only the first opens (Fable review A6-06). */
 .note {
   margin-top: 6px;
 }
+.reviewButton {
+  margin-top: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
 
-.primary {
-  margin-top: 16px;
-  height: 52px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
+/* Analysis board and Find a player: a ledge card row, the picture or chip, two lines, a chevron */
+.rowCard {
+  flex: none;
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .rowCard:hover {
+    background: var(--hover-surface);
+  }
+}
+/* A picture of the start, sized by its card: not the board of --board-size. */
+.thumb {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-icon);
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rowTitle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.findCard .rowTitle {
+  font-size: 16px;
+  line-height: 22px;
+}
+.rowSub {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Recently reviewed: Home's recent card, under its own title. Its head brings the gutter. */
+.recent {
+  flex: none;
+  margin: -4px calc(-1 * var(--gutter)) 0;
+}
+
+/* A short phone (375x667): everything on one screen, the board picture smaller and the games
+   last reviewed left out (the Games tab has them). */
+@media (max-height: 759.98px) {
+  .board {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .thumb {
+    width: 64px;
+    height: 64px;
+  }
+  .recent {
+    display: none;
+  }
 }

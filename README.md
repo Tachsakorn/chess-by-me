@@ -49,8 +49,8 @@ their licences in `docs/STACK.md`.
   Lichess code); see `docs/sources/accuracy-rating.md`.
 - **[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)** (CC0-1.0):
   opening names.
-- **Font**: Inter (SIL Open Font License 1.1), through
-  [Fontsource](https://fontsource.org).
+- **Font**: Nunito Sans (SIL Open Font License 1.1), through
+  [Fontsource](https://fontsource.org), bundled with the app.
 
 The full licence texts of everything the app ships are collected into `THIRD-PARTY-NOTICES.txt`
 at build time (`scripts/third-party-notices.mjs`) and linked from the app's licences page.

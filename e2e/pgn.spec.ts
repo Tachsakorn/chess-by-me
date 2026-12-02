@@ -9,8 +9,7 @@ test('pgn - a variant is "not supported yet", unreadable text "couldn\'t be read
   page,
 }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   const field = sheet.getByRole('textbox');
   const alert = sheet.getByRole('alert');
 
@@ -34,8 +33,7 @@ test('pgn - a variant is "not supported yet", unreadable text "couldn\'t be read
 test('pgn - an annotated PGN (several comments after a move) opens', async ({ page }) => {
   // The form of Lichess's annotated export (1.1.1, Fable review 1.1 B5-02).
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet
     .getByRole('textbox')
     .fill(

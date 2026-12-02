@@ -59,7 +59,9 @@ export function soundFor(
   repeat: boolean,
 ): SoundKind | null {
   if (repeat || samePlace(before, after)) return null;
-  const forward = action === 'next' || (typeof action === 'object' && 'play' in action);
+  const forward =
+    action === 'next' ||
+    (typeof action === 'object' && ('play' in action || 'best' in action));
   if (!forward && action !== 'previous') return null;
   if (!forward) {
     // One step back: the move taken back.

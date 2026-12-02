@@ -10,12 +10,19 @@
 .frame {
   width: 100%;
   height: 100%;
-  border-radius: var(--r-board);
+  /* The review sets its own: flush with the evaluation bar, no shadow (UI v5). */
+  border-radius: var(--board-radius, var(--r-board));
   overflow: hidden;
-  box-shadow: var(--shadow-cover);
+  box-shadow: var(--board-shadow, var(--shadow-cover));
   isolation: isolate;
 }
 
+.wrap[data-palette='wood'] {
+  --sq-l: var(--board-wood-l);
+  --sq-d: var(--board-wood-d);
+  --board-hl-l: var(--board-wood-hl-l);
+  --board-hl-d: var(--board-wood-hl-d);
+}
 .wrap[data-palette='blue'] {
   --sq-l: var(--board-blue-l);
   --sq-d: var(--board-blue-d);
@@ -86,7 +93,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font: 600 2.7cqw / 1 var(--font-inter);
+  font: 600 2.7cqw / 1 var(--font-num);
   letter-spacing: 0;
 }
 
@@ -141,7 +148,8 @@
   background: var(--tone);
   box-shadow: var(--shadow-badge);
   color: var(--tone-mark, var(--badge-mark));
-  font: 800 calc(var(--d) * 0.61) / 1 var(--font-inter);
+  /* 800 (owner, 2026-12-01): the written marks as thick as on 1.4.1 */
+  font: 800 calc(var(--d) * 0.61) / 1 var(--font-num);
   letter-spacing: 0;
   white-space: nowrap;
 }
@@ -158,14 +166,15 @@
 .tone-excellent {
   --tone: var(--q-excellent);
 }
-/* Good: a green tick on a pale ground. */
 .tone-good {
+  /* a green tick on its pale ground, as on main */
   --tone: var(--q-good-bg);
   --tone-mark: var(--q-good);
 }
 .tone-book {
   --tone: var(--q-book);
 }
+/* A white glyph on every colour, as on main (owner, 2026-11-30). */
 .tone-inaccuracy {
   --tone: var(--q-inaccuracy);
 }
@@ -217,12 +226,12 @@
   border-radius: 50%;
   background: var(--q-brilliant);
   color: var(--badge-mark);
-  font: 800 calc(var(--h) * 0.37) / 1 var(--font-inter);
+  font: 800 calc(var(--h) * 0.37) / 1 var(--font-num);
 }
 
 .calloutName {
   color: var(--q-brilliant);
-  font: 800 calc(var(--h) * 0.5) / 1 var(--font-inter); /* 13px */
+  font: 600 calc(var(--h) * 0.5) / 1 var(--font-num); /* 13px */
   letter-spacing: 0;
 }
 

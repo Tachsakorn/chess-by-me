@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import type { GameAnalysis } from '@/contract';
+import type { GameAnalysis, GameRecord } from '@/contract';
 import { RATED_CLASSES } from '@/data/ratings';
-import { primaryAccount, useApp } from '@/ui/app/appStore';
+import { useApp } from '@/ui/app/appStore';
 import { MiniBoard } from '@/ui/board/MiniBoard';
-import { paletteFor } from '@/ui/board/board';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
+import { PIECE_IMAGES } from '@/ui/board/pieces';
 import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
-import { SettingsButton } from '@/ui/components/SettingsButton';
 import { TabBar } from '@/ui/components/TabBar';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   finalPosition,
   sideAccuracy,
-  formatToday,
+  formatShortDate,
   moveLabel,
+  outcomeFor,
   pickContinue,
   positionAt,
   type ContinueCard,
@@ -23,6 +24,10 @@ import { useGameText } from '@/ui/model/useGameText';
 import { connectedAccounts, usernameFor } from '@/ui/model/accounts';
 import { reviewPath } from '@/ui/app/paths';
 import { loadCurrentAnalysis } from '@/ui/app/savedAnalysis';
+import { mirrorHomeLine } from '@/ui/mirror/homeLine';
+import { useMirrorHomeFacts } from '@/ui/mirror/useMirrorHomeLine';
+import { openingOf } from '@/ui/model/opening';
+import { ResultChip } from '@/ui/components/ResultChip';
 import styles from './HomeScreen.module.css';
 
 export function HomeScreen() {
@@ -39,7 +44,6 @@ export function HomeScreen() {
     busy,
   } = useApp();
   const list = connectedAccounts(accounts);
-  const avatarName = primaryAccount(accounts)?.username ?? '';
   // Whose ratings are shown; with both sites connected a tap switches (owner, 2026-11-15).
   const site = ratingsSite ?? list[0]?.source ?? 'lichess';
   const username = accounts?.[site] ?? '';
@@ -52,26 +56,64 @@ export function HomeScreen() {
       ? text.home.updateFailed
       : text.home.updates;
   const card = pickContinue(games, new Set(Object.keys(summaries)), progress);
-  // Two rows when the screen is tall enough (iPad portrait), one row otherwise: the CSS decides.
-  const recent = games.slice(0, 6);
-  const gameText = useGameText();
+  const recent = games.slice(0, 3);
+  const mirrorFacts = useMirrorHomeFacts();
 
   return (
     <Page mode="scrollWhenShort">
+      {/* v6: the wordmark (its dot in the accent) and the way to Settings, no date, no avatar. */}
       <header className={styles.header}>
-        <p className="t-caption w-600 c-3">{formatToday(new Date())}</p>
-        <div className={styles.titleRow}>
-          <h1 className="t-large-title">{text.home.title}</h1>
-          <SettingsButton initial={avatarName || '?'} label={text.nav.account} />
-        </div>
+        <h1 className={styles.wordmark}>
+          {text.home.wordmark.name}
+          <span className={styles.dot}>{text.home.wordmark.dot}</span>
+          {text.home.wordmark.end}
+        </h1>
+        <Link to="/settings" aria-label={text.nav.settings} className={`${styles.gear} pressable`}>
+          <Icon name="settings" size={24} stroke={2.2} />
+        </Link>
       </header>
+
+      {/* Mirror mode (1.4), v6: a ledge card with the block of two knights facing each other (the
+          app's own cburnett knight; Walnut + Forest, 2026-12-01: an espresso tile, the left knight
+          caramel, its mirror image cream) and the screen's one primary button. The whole card is the link; the line under the button is what is stored. */}
+      <div className={styles.mirrorSection}>
+        <Link to="/mirror" className={`${styles.mirror} ledge-card`}>
+          <span className={styles.mirrorTop}>
+            <span
+              aria-hidden="true"
+              className={styles.knights}
+              style={{ '--knight': `url("${PIECE_IMAGES.wN}")` } as CSSProperties}
+            >
+              <span className={styles.knightBack} />
+              <span className={styles.knight} />
+            </span>
+            <span className={styles.mirrorText}>
+              <span className="t-card-title">{text.mirror.entry}</span>
+              <span className={`${styles.mirrorSub} c-3`}>{text.mirror.entrySub}</span>
+            </span>
+          </span>
+          <span className={`${styles.mirrorButton} btn-primary`}>
+            <Icon name="play" size={22} stroke={2.4} />
+            {text.home.playMirror}
+          </span>
+          {mirrorFacts && (
+            <span className={`${styles.mirrorLine} t-caption c-3 tabular`}>
+              {mirrorHomeLine(text.home.mirrorLine, mirrorFacts)}
+            </span>
+          )}
+        </Link>
+      </div>
+
+      {card && <ContinueSection card={card} />}
+
+      <h2 className={`${styles.overline} t-overline c-3`}>{text.home.ratings}</h2>
 
       {/* Both sites connected: the bar and the line under it switch the site; the bar dims
           while either is pressed (owner, 2026-11-15). */}
       <div className={other ? styles.ratingsBlock : undefined}>
         <section
           aria-label={text.home.ratingsLabel(site)}
-          className={`${styles.ratings} ${other ? styles.switchable : ''} squircle`}
+          className={`${styles.ratings} ${other ? styles.switchable : ''}`}
         >
           {RATED_CLASSES.map((speed) => {
             const entry = shownRatings?.[speed];
@@ -79,10 +121,10 @@ export function HomeScreen() {
             const tone =
               change == null || change === 0 ? 'c-3' : change > 0 ? styles.up : styles.down;
             return (
-              <div key={speed} className={styles.rating}>
-                <p className="t-caption w-600 c-3">{text.timeClass[speed]}</p>
+              <div key={speed} className={`${styles.rating} ledge-card`}>
+                <p className={`${styles.small} c-3`}>{text.timeClass[speed]}</p>
                 <p className="t-stat">{entry?.rating ?? text.game.noValue}</p>
-                <p className={`t-caption w-600 tabular ${tone}`}>
+                <p className={`${styles.small} tabular ${tone}`}>
                   {change == null || change === 0 ? (
                     text.game.noValue
                   ) : (
@@ -141,62 +183,77 @@ export function HomeScreen() {
         )}
       </div>
 
-      {card && <ContinueSection card={card} />}
-
-      {/* Mirror mode (1.4): one grey row under Continue, so it does not compete with the black
-          card; Home may scroll a little on a 390x844 screen (owner, 2026-11-27). */}
-      <div className={styles.mirrorSection}>
-        <Link to="/mirror" className={`${styles.mirror} squircle pressable`}>
-          <span aria-hidden="true" className={styles.mirrorIcon}>
-            <Icon name="mirror" size={20} stroke={2} />
-          </span>
-          <span className={styles.mirrorText}>
-            <span className="t-row w-600">{text.mirror.entry}</span>
-            <span className="t-caption c-3">{text.mirror.entrySub}</span>
-          </span>
-          <Icon name="chevron" size={14} stroke={3} className={styles.mirrorChevron} />
-        </Link>
-      </div>
-
-      {recent.length > 0 && (
-        <section className={styles.section}>
-          <div className={styles.recentHead}>
-            <h2 className="t-section">
-              <Link to="/games" className="tap-area">
-                {text.home.recentGames}
-              </Link>
-            </h2>
-            <Icon name="chevron" size={16} stroke={3} className="c-3" />
-          </div>
-          <div className={styles.tiles}>
-            {recent.map((game, index) => {
-              const { fen, lastMove } = finalPosition(game);
-              return (
-                <Link
-                  key={game.id}
-                  to={reviewPath(game.id)}
-                  className={`${styles.tile} ${index >= 3 ? styles.secondRow : ''} pressable`}
-                >
-                  <MiniBoard
-                    fen={fen}
-                    lastMove={lastMove}
-                    palette={paletteFor(game.id)}
-                    className={styles.tileBoard}
-                  />
-                  <p className={`${styles.tileTitle} t-body w-600`}>
-                    {gameText.outcome(game, usernameFor(game, accounts))}
-                  </p>
-                  <p className={`${styles.ellipsis} t-caption c-3`}>
-                    {gameText.opponent(game, usernameFor(game, accounts))}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {recent.length > 0 && <RecentGames games={recent} />}
       <TabBar />
     </Page>
+  );
+}
+
+/**
+ * Recent games (v6): one ledge card of rows split by a 1.5 line, each a W/L/D chip in the result's
+ * colours, the players 15/700, the opening the site named and the date, and a chevron. Board's
+ * "Recently reviewed" is the same card with its own title and no "See all" (2026-12-01).
+ */
+export function RecentGames({
+  games,
+  title,
+  seeAll = true,
+}: {
+  games: readonly GameRecord[];
+  title?: string;
+  seeAll?: boolean;
+}) {
+  const text = useMessages();
+  const accounts = useApp((s) => s.accounts);
+  return (
+    <section>
+      <div className={styles.recentHead}>
+        <h2 className="t-overline c-3">{title ?? text.home.recentGames}</h2>
+        {seeAll && (
+          <Link
+            to="/games"
+            aria-label={text.home.seeAllLabel}
+            className={`${styles.seeAll} tap-area`}
+          >
+            {text.home.seeAll}
+          </Link>
+        )}
+      </div>
+      <ul className={`${styles.recent} ledge-card`}>
+        {games.map((game) => {
+          const username = usernameFor(game, accounts);
+          const found = username ? outcomeFor(game, username) : null;
+          const opening = openingOf(game.pgn);
+          const date = formatShortDate(game.playedAt) || null;
+          return (
+            <li key={game.id}>
+              <Link to={reviewPath(game.id)} className={`${styles.recentRow} pressable`}>
+                <ResultChip outcome={found} />
+                <span className={styles.recentText}>
+                  <span className={`${styles.ellipsis} ${styles.recentTitle}`}>
+                    {text.game.players(game.white.name, game.black.name)}
+                  </span>
+                  {/* A long opening name is cut, never the date after it. */}
+                  {(opening || date) && (
+                    <span className={`${styles.second} t-caption c-3`}>
+                      {opening && <span className={styles.ellipsis}>{opening}</span>}
+                      {opening && date && <span className={styles.sep}>·</span>}
+                      {date && <span className={styles.date}>{date}</span>}
+                    </span>
+                  )}
+                </span>
+                <Icon
+                  name="chevron"
+                  size={18}
+                  stroke={2.2}
+                  className={`${styles.rowChevron} c-3`}
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -247,35 +304,52 @@ function ContinueSection({ card }: { card: ContinueCard }) {
         ? text.home.latestReview
         : text.home.notAnalyzed;
 
+  const total = game.moves.length;
+  // v6: a ledge card, a 76px board, the overline, the players 17/800, what happened, and how far
+  // through the game the user is (a paused game only).
   return (
-    <section className={styles.section}>
-      <h2 className={`${styles.sectionTitle} t-section`}>{text.home.continue}</h2>
+    <section className={styles.continueSection}>
+      <h2 className="visually-hidden">{text.home.continue}</h2>
       <Link
         to={reviewPath(game.id)}
         state={card.kind === 'latest' ? { ply: 0 } : undefined}
-        className={`${styles.hero} squircle pressable`}
+        className={`${styles.hero} ledge-card`}
       >
         <MiniBoard
           fen={position.fen}
           lastMove={position.lastMove}
-          palette={paletteFor(game.id)}
+          palette={DEFAULT_PALETTE}
           className={styles.heroBoard}
         />
         <div className={styles.heroText}>
-          <p className={`${styles.heroDim} t-caption`}>{first}</p>
+          <p className="t-overline c-3">{text.home.continueReview}</p>
           <p className={`${styles.ellipsis} t-headline`}>
             {text.game.players(game.white.name, game.black.name)}
           </p>
-          <p className={`${styles.heroDim} t-body`}>{gameText.ending(game)}</p>
-          {summary && card.kind !== 'notAnalyzed' && (
-            <p className={`${styles.heroDim} t-body tabular`}>
-              {text.game.accuracyPair(
-                sideAccuracy(summary.white, game, 'white', text.game.noValue),
-                sideAccuracy(summary.black, game, 'black', text.game.noValue),
-              )}
-            </p>
+          <p className={`${styles.ellipsis} t-caption c-3`}>{first}</p>
+          {/* The accuracy once analysed, how the game ended before that (one line, v6). */}
+          <p className={`${styles.ellipsis} t-caption c-3 tabular`}>
+            {summary && card.kind !== 'notAnalyzed'
+              ? text.game.accuracyPair(
+                  sideAccuracy(summary.white, game, 'white', text.game.noValue),
+                  sideAccuracy(summary.black, game, 'black', text.game.noValue),
+                )
+              : gameText.ending(game)}
+          </p>
+          {card.kind === 'paused' && total > 0 && (
+            <span
+              role="img"
+              aria-label={text.home.progress(card.ply, total)}
+              className={styles.progress}
+            >
+              <span
+                className={styles.progressDone}
+                style={{ width: `${Math.round((card.ply / total) * 100)}%` }}
+              />
+            </span>
           )}
         </div>
+        <Icon name="chevron" size={22} stroke={2.6} className={styles.heroChevron} />
       </Link>
     </section>
   );

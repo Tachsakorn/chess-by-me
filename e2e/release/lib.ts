@@ -70,9 +70,19 @@ export async function controlled(page: Page): Promise<void> {
 /** Pastes `pgn` through Search and waits for the analysis to end; returns how it ended. */
 export async function analyse(page: Page, base: string, pgn: string): Promise<'done' | 'failed'> {
   await page.goto(`${base}/search`);
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  await page.getByRole('dialog').getByRole('textbox').fill(pgn);
-  await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click();
+  // Board's one field for a link or a PGN (Walnut + Forest, 2026-12-01); an older build (the
+  // update test's v1.1.0) has the Paste PGN sheet instead.
+  const form = page.getByRole('form', { name: 'Review any game' });
+  const sheet = page.getByRole('button', { name: /Paste PGN/ });
+  await expect(form.or(sheet).first()).toBeVisible();
+  if (await form.count()) {
+    await form.getByRole('textbox', { name: 'Game link or PGN' }).fill(pgn);
+    await form.getByRole('button', { name: 'Review game' }).click();
+  } else {
+    await sheet.click();
+    await page.getByRole('dialog').getByRole('textbox').fill(pgn);
+    await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click();
+  }
   await page.waitForURL(/\/review\//);
   return waitAnalysis(page);
 }

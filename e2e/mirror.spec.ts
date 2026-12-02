@@ -30,6 +30,13 @@ async function tap(page: Page, from: string, to: string): Promise<void> {
 const clipboardText = async (page: Page) =>
   (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
 
+/** U5: the times are in a sheet opened from the Time control row; a tap picks one and closes it. */
+async function pickTime(page: Page, time: string): Promise<void> {
+  await page.getByRole('button', { name: /^Time control/ }).click();
+  await page.getByRole('radio', { name: new RegExp(`^${time.replace('+', '\\+')} `) }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 const moves = (page: Page) => page.getByRole('list', { name: 'Moves' }).getByRole('listitem');
 
 test('mirror - without an account: Search, a level, a game with a take-back and a resignation', async ({
@@ -38,19 +45,22 @@ test('mirror - without an account: Search, a level, a game with a take-back and 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/search');
-  await page.getByRole('button', { name: /Play your Mirror/ }).click();
+  // Since Walnut + Forest (2026-12-01) Board has no Mirror row: the tab bar's Mirror.
+  await page.getByRole('link', { name: 'Mirror', exact: true }).click();
   await expect(page).toHaveURL(/\/mirror$/);
   await expect(page.getByRole('heading', { name: 'Mirror' })).toBeVisible();
   // No mirror without an account: a level instead, with the reason under it.
   await expect(page.getByRole('combobox', { name: 'Level' })).toHaveValue('1500');
   await expect(page.getByText('Connect an account in Settings')).toBeVisible();
-  await expect(page.getByRole('radio', { name: '5+0' })).toBeChecked();
+  await expect(page.getByRole('button', { name: /^Time control/ })).toContainText('5+0 Blitz');
 
   await page.getByRole('radio', { name: 'White' }).click();
-  await page.getByRole('radio', { name: '10+0' }).click();
+  await pickTime(page, '10+0');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page).toHaveURL(/\/mirror\/play$/);
-  await expect(page.getByRole('heading', { name: 'Rapid 10+0 · Practice' })).toBeVisible();
+  // A phone (Walnut + Forest, 2026-12-01): "Mirror", the time control and the mode in a chip.
+  await expect(page.getByRole('heading', { name: 'Mirror' })).toBeVisible();
+  await expect(page.getByText('10+0 · Practice', { exact: true })).toBeVisible();
   await expect(page.getByText('Level 1500')).toBeVisible();
   await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: REPLY });
 
@@ -282,7 +292,7 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
   await expect(progress).toHaveText(/^0\/2 · ~\d+ min left$/);
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
   // Play stays usable meanwhile.
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Play Mirror', exact: true })).toBeEnabled();
   await expect(progress).toHaveText(/^1\/2 · ~\d+ min left$/, { timeout: 90_000 });
 
   await expect(page.getByText('2 games analysed')).toBeVisible({ timeout: 90_000 });
@@ -396,10 +406,10 @@ test('mirror - M6: a block of 10 Serious games moves the step, kept through a re
   ]);
 
   await page.getByRole('radio', { name: 'White' }).click();
-  await page.getByRole('radio', { name: '3+0' }).click();
+  await pickTime(page, '3+0');
   await page.getByRole('radio', { name: 'Serious' }).click();
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Blitz 3+0 · Serious' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play Mirror', exact: true }).click();
+  await expect(page.getByText('3+0 · Serious', { exact: true })).toBeVisible();
   await playAndResign(page);
 
   await expect
@@ -432,18 +442,18 @@ test('mirror - M6: a block of 10 Serious games moves the step, kept through a re
   });
 
   // The box says it in plain words for the time picked, with Reset and the switch.
-  await page.getByRole('radio', { name: '3+0' }).click();
+  await pickTime(page, '3+0');
   const box = page.getByRole('status').filter({ hasText: /Serious blitz/ });
   await expect(box).toContainText(
     'Made a bit stronger after you won 9 of your last 10 Serious blitz games.',
   );
   await expect(box).toContainText('1 of 10 Serious blitz games since then.');
-  await page.getByRole('radio', { name: '10+0' }).click();
+  await pickTime(page, '10+0');
   await expect(
     // Its own count: the seeded rapid games, none of the blitz ones.
     page.getByText('Serious rapid games tune your Mirror: 10 of 10 played.'),
   ).toBeVisible();
-  await page.getByRole('radio', { name: '3+0' }).click();
+  await pickTime(page, '3+0');
 
   // At phone width nothing in the box runs off the screen.
   await page.setViewportSize({ width: 390, height: 844 });

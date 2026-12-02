@@ -1,0 +1,83 @@
+/* The foot of the review on a phone (Walnut + Forest, 2026-12-01): three 64px actions (icon over
+   a 12/700 word) and the green Next, 56 high, 20/800 (large text: white on the accent is 3.23:1). */
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--gutter) var(--float-bottom);
+}
+
+.action {
+  flex: none;
+  width: 64px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: var(--r-control);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.action:disabled {
+  opacity: var(--disabled-opacity);
+}
+/* Show while the best move is drawn: the green tint, the deep green word. */
+.on {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+@media (hover: hover) {
+  .action:hover:not(:disabled):not(.on) {
+    background: var(--hover-fill);
+  }
+}
+
+.icon {
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+/* Best: the Best badge (star) as on the board, 26px. */
+.star {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--q-best);
+  color: var(--badge-mark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.starIcon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.next {
+  flex: 1;
+  min-width: 0;
+  max-width: 150px;
+  margin-left: auto;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* A short phone: a little less round the bar, so the board keeps its size. */
+@media (max-height: 759.98px) {
+  .bar {
+    padding-top: 4px;
+  }
+  .action {
+    height: 52px;
+  }
+  .next {
+    height: 52px;
+  }
+}

@@ -1,30 +1,27 @@
-/* Mirror setup (1.4): the layout of Settings (header, grey groups), then the choices and a Play
-   button at the foot, as on Connect. */
+/* Mirror setup (1.4; U5 in the v6 style): a hub screen (title as on My Games, the menu at the
+   foot), the status card, the Game and Mirror groups as ledge cards, and Play Mirror kept in view
+   above the menu. */
 .page {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding-bottom: var(--pad-bottom-34);
+  /* the Play bar below holds the room for the menu itself */
+  padding-bottom: 0;
 }
 
 .header {
-  padding: var(--pad-top-56) var(--gutter) 0;
+  /* U4: a hub title where My Games has it */
+  padding: var(--pad-top-76) var(--gutter) 0;
 }
 
-.title {
-  margin-top: 8px;
-}
-
-.group {
-  padding: 20px var(--gutter) 0;
-}
-
-/* The grey box with the mirror's facts: a group's grey and radius, no rows. */
-.box {
+/* ---- the status card (U5, as drawn): one ledge card ---- */
+.card {
   margin: 20px var(--gutter) 0;
-  padding: 14px 16px;
-  border-radius: var(--r-card);
-  background: var(--fill);
+  padding: 16px;
+}
+
+.failed {
+  margin: 20px var(--gutter) 0;
 }
 
 .rough {
@@ -40,20 +37,40 @@
   gap: 2px;
 }
 
-.boxLine {
-  margin: 0 0 8px 16px;
+/* Four steps, the profile's tiers; the numbers where each step starts. */
+.steps {
+  margin-top: 14px;
+}
+.bar,
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.bar span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ledge);
+}
+.bar span[data-on] {
+  background: var(--accent);
+}
+.ticks {
+  margin-top: 4px;
 }
 
-.section {
+.built {
+  margin-top: 12px;
+}
+
+/* ---- the Game and Mirror groups ---- */
+.group {
   padding: 24px var(--gutter) 0;
 }
 
-.label {
-  margin: 0 0 8px 16px;
-}
-
-.note {
-  margin: 8px 16px 0;
+/* Auto-adjust and Analyse games inside the Mirror card: their own blocks, hairline between. */
+.mirror {
+  padding: 4px 0 16px;
 }
 
 /* The real <select> lies over the whole row, invisible, so the system list opens (as in Settings). */
@@ -69,13 +86,19 @@
 
 .spacer {
   flex: 1;
-  min-height: 32px;
+  min-height: 24px;
+}
+
+/* Play Mirror stays in view right above the menu while the page scrolls under it (as drawn), on
+   the page's own ground so nothing shows through. */
+.playBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 12px var(--gutter) calc(var(--float-clearance) + 4px);
+  background: var(--ground);
 }
 
 .primary {
-  margin: 0 var(--gutter);
-  height: 52px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
+  width: 100%;
 }

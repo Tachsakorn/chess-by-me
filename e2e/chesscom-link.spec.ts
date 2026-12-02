@@ -32,6 +32,13 @@ async function chessCom(page: Page) {
   return asked;
 }
 
+/** A link typed into Board's one field, then Review game (Walnut + Forest, 2026-12-01). */
+async function review(page: Page, value: string) {
+  const form = page.getByRole('form', { name: 'Review any game' });
+  await form.getByRole('textbox', { name: 'Game link or PGN' }).fill(value);
+  await form.getByRole('button', { name: 'Review game' }).click();
+}
+
 /** No account on the device (first launch), then the Search screen. */
 async function search(page: Page) {
   await page.goto('/dev/seed/?none=1&go=%2Fsearch');
@@ -43,7 +50,7 @@ test('chesscom link - without a known player, asks for a name, then opens the ga
 }) => {
   const asked = await chessCom(page);
   await search(page);
-  await page.getByRole('searchbox').fill(LINK);
+  await review(page, LINK);
   await expect(page.getByText('Type the username of either player.')).toBeVisible();
   expect(asked).toEqual([]); // nothing asked before a name is known
 
@@ -59,7 +66,7 @@ test('chesscom link - without a known player, asks for a name, then opens the ga
 test('chesscom link - the player named in a shared link is used at once', async ({ page }) => {
   await chessCom(page);
   await search(page);
-  await page.getByRole('searchbox').fill(`${LINK}?username=hikaru`);
+  await review(page, `${LINK}?username=hikaru`);
   await page.waitForURL(/\/review\/chesscom%3A/);
 });
 
@@ -68,13 +75,13 @@ test('chesscom link - an unknown player, and a game not in the player’s months
 }) => {
   await chessCom(page);
   await search(page);
-  await page.getByRole('searchbox').fill(LINK);
+  await review(page, LINK);
   await page.getByRole('textbox', { name: 'Chess.com username' }).fill('nobody');
   await page.getByRole('button', { name: 'Find game' }).click();
   await expect(page.getByText('No Chess.com player named “nobody”.')).toBeVisible();
 
   // Newer than every game of hikaru's newest month: not in the archives.
-  await page.getByRole('searchbox').fill('https://www.chess.com/game/live/999999999999');
+  await review(page, 'https://www.chess.com/game/live/999999999999');
   await expect(page.getByText('Type the username of either player.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Chess.com username' }).fill('hikaru');
   await page.getByRole('button', { name: 'Find game' }).click();

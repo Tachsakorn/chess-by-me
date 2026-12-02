@@ -23,8 +23,7 @@ async function analyse(page: Page, pgn: string): Promise<string[]> {
       if (text && seen.at(-1) !== text) seen.push(text);
     }).observe(document.body, { subtree: true, childList: true, characterData: true });
   });
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill(pgn);
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);

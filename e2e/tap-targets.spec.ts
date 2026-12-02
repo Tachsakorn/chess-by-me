@@ -23,15 +23,16 @@ function hitHeight(control: Locator): Promise<number> {
   });
 }
 
-test('tap targets - Recent Games, a My Games row and the Summary chips are 44px high', async ({
+test('tap targets - See all (Recent games), a My Games row and the Summary chips are 44px high', async ({
   page,
 }) => {
   await seed(page, '/');
-  const recent = page.getByRole('link', { name: 'Recent Games' });
+  const recent = page.getByRole('link', { name: 'See all games' });
   expect(await hitHeight(recent)).toBeGreaterThanOrEqual(44);
 
   await page.goto('/games');
-  const row = page.getByRole('link', { name: /Loss · Rapid/ });
+  // U6: the row's link reads the result first, then the players (EricRosen – ni5hu, Rapid).
+  const row = page.getByRole('link', { name: /^Loss, EricRosen – ni5hu/ });
   expect(await hitHeight(row)).toBeGreaterThanOrEqual(44);
 
   await seed(page, '/review/lichess%3ALAGvRNey');

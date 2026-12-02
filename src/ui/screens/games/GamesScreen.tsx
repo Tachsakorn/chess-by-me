@@ -1,35 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Color, GameRecord } from '@/contract';
+import type { Color, GameRecord, TimeClass } from '@/contract';
 import { useAnalysisQueue } from '@/ui/app/analysisQueue';
 import { primaryAccount, useApp } from '@/ui/app/appStore';
 import { reviewPath } from '@/ui/app/paths';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 import { MiniBoard } from '@/ui/board/MiniBoard';
-import { paletteFor } from '@/ui/board/board';
+import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
-import { Segmented } from '@/ui/components/Segmented';
 import { TabBar } from '@/ui/components/TabBar';
+import { Tabs } from '@/ui/components/Tabs';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
-  finalPosition,
-  sideAccuracy,
   formatMonth,
   groupByTime,
+  outcomeFor,
+  sideAccuracy,
   timeClassOf,
   userSide,
 } from '@/ui/model/games';
+import { openingOf } from '@/ui/model/opening';
 import { useGameText } from '@/ui/model/useGameText';
 import { connectedAccounts, usernameFor } from '@/ui/model/accounts';
 import styles from './GamesScreen.module.css';
 
-/** `others`: games opened from Search, a game link or pasted PGN (Fable review A6-06, owner 2026-11-15). */
-type Filter = 'all' | 'analyzed' | 'notYet' | 'others';
+/**
+ * `others`: games opened from Search, a game link or pasted PGN (Fable review A6-06, owner
+ * 2026-11-15). Walnut + Forest (owner, 2026-12-01): the time classes of the drawing, and Others.
+ */
+type Filter = 'all' | 'blitz' | 'rapid' | 'bullet' | 'others';
+const SPEEDS: readonly Extract<Filter, TimeClass>[] = ['blitz', 'rapid', 'bullet'];
 const PAGE = 20;
+/** The summary card counts the user's newest games, as many as this. */
+const LAST = 20;
+
+/** Won, drawn and lost among the user's newest games, from the games already on the device. */
+function lastResults(
+  games: readonly GameRecord[],
+  nameFor: (game: GameRecord) => string | null,
+): { win: number; draw: number; loss: number } {
+  const counts = { win: 0, draw: 0, loss: 0 };
+  for (const game of games.slice(0, LAST)) {
+    const name = nameFor(game);
+    const outcome = name ? outcomeFor(game, name) : null;
+    if (outcome) counts[outcome]++;
+  }
+  return counts;
+}
 
 export function GamesScreen() {
   const text = useMessages();
-  const { loaded, accounts, games, otherGames, summaries, refresh, failed, busy, refreshFromSite } =
-    useApp();
+  const { loaded, accounts, games, otherGames, refresh, failed, busy, refreshFromSite } = useApp();
   // Every site that failed asked the app to wait: say "try again in a moment" (HTTP 429).
   const onlyBusy = failed.length > 0 && failed.every((site) => busy.includes(site));
   const account = primaryAccount(accounts);
@@ -52,9 +73,11 @@ export function GamesScreen() {
   const others = filter === 'others';
   const filtered = others
     ? otherGames
-    : games.filter((game) =>
-        filter === 'all' ? true : game.id in summaries === (filter === 'analyzed'),
-      );
+    : filter === 'all'
+      ? games
+      : games.filter((game) => timeClassOf(game) === filter);
+  const results = lastResults(games, (game) => usernameFor(game, accounts));
+  const counted = results.win + results.draw + results.loss;
   const visible = filtered.slice(0, shown);
   const groups = groupByTime(visible, new Date());
   // Other games are on the device only: nothing to wait for once storage is read.
@@ -115,18 +138,43 @@ export function GamesScreen() {
           )}
         </p>
       </header>
+      {/* Last 20 games (Walnut + Forest, 2026-12-01): won, drawn and lost among the user's newest
+          games on the device; not there without them. */}
+      {!noAccount && !firstLoad && counted > 0 && (
+        <section aria-labelledby="last-games" className={`${styles.summary} ledge-card`}>
+          <div className={styles.summaryHead}>
+            <h2 id="last-games" className={styles.summaryTitle}>
+              {text.games.lastGames(Math.min(games.length, LAST))}
+            </h2>
+            {!both && username && <span className="t-caption w-600 c-3">{username}</span>}
+          </div>
+          <div aria-hidden="true" className={styles.summaryBar}>
+            {results.win > 0 && <span className={styles.barWin} style={{ flex: results.win }} />}
+            {results.draw > 0 && <span className={styles.barDraw} style={{ flex: results.draw }} />}
+            {results.loss > 0 && <span className={styles.barLoss} style={{ flex: results.loss }} />}
+          </div>
+          <p className={`${styles.summaryCounts} tabular`}>
+            <span className={styles.countWin}>{text.games.won(results.win)}</span>
+            <span className="c-3">{text.games.drawn(results.draw)}</span>
+            <span className={styles.countLoss}>{text.games.lost(results.loss)}</span>
+          </p>
+        </section>
+      )}
+      {/* Pills (as drawn): All, the three time classes, and Others (owner, 2026-12-01). */}
       {!noAccount && (
-        <Segmented
-          size="large"
-          kind="tabs"
+        <Tabs
+          variant="pills"
           label={text.games.filterLabel}
           value={filter}
           onChange={choose}
           className={styles.filter}
           options={[
             { value: 'all', label: text.games.filter.all, controls: 'games-list' },
-            { value: 'analyzed', label: text.games.filter.analyzed, controls: 'games-list' },
-            { value: 'notYet', label: text.games.filter.notYet, controls: 'games-list' },
+            ...SPEEDS.map((speed) => ({
+              value: speed,
+              label: text.timeClass[speed],
+              controls: 'games-list',
+            })),
             { value: 'others', label: text.games.filter.others, controls: 'games-list' },
           ]}
         />
@@ -147,12 +195,12 @@ export function GamesScreen() {
             </div>
           ) : (
             <section>
-              <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
-                {text.games.recentlyOpened}
-              </h2>
-              {visible.map((game) => (
-                <GameRow key={game.id} game={game} username={null} other />
-              ))}
+              <h2 className={`${styles.groupTitle} t-overline c-3`}>{text.games.recentlyOpened}</h2>
+              <GameCard>
+                {visible.map((game) => (
+                  <GameRow key={game.id} game={game} username={null} other />
+                ))}
+              </GameCard>
             </section>
           )
         ) : filtered.length === 0 ? (
@@ -171,21 +219,23 @@ export function GamesScreen() {
         ) : (
           groups.map((group, index) => (
             <section key={group.id} className={index > 0 ? styles.laterGroup : undefined}>
-              <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
+              <h2 className={`${styles.groupTitle} t-overline c-3`}>
                 {group.key.kind === 'thisWeek'
                   ? text.games.thisWeek
                   : group.key.kind === 'lastWeek'
                     ? text.games.lastWeek
                     : formatMonth(group.key.date)}
               </h2>
-              {group.games.map((game) => (
-                <GameRow
-                  key={game.id}
-                  game={game}
-                  username={usernameFor(game, accounts)}
-                  showSite={both}
-                />
-              ))}
+              <GameCard>
+                {group.games.map((game) => (
+                  <GameRow
+                    key={game.id}
+                    game={game}
+                    username={usernameFor(game, accounts)}
+                    showSite={both}
+                  />
+                ))}
+              </GameCard>
             </section>
           ))
         )}
@@ -196,7 +246,17 @@ export function GamesScreen() {
   );
 }
 
-/** One game: its last position, how it went, and its accuracy or the way to analyse it. */
+/** The games of a group, one ledge card each, 10 apart (Walnut + Forest, 2026-12-01). */
+export function GameCard({ children }: { children: ReactNode }) {
+  return <div className={styles.cards}>{children}</div>;
+}
+
+/**
+ * One game (Walnut + Forest, 2026-12-01, drawing FINAL 2): a ledge card with the final position
+ * (the result from the user's side at its corner), the players, the opening the site named, a
+ * time-class chip and, once reviewed, the accuracy chip; a chevron, or Analyze while there is no
+ * review yet.
+ */
 export function GameRow({
   game,
   username,
@@ -205,11 +265,11 @@ export function GameRow({
 }: {
   game: GameRecord;
   username: string | null;
-  /** Name the game's site after the title, in small grey letters (both sites connected). */
+  /** Name the game's site after the players, in small grey letters (both sites connected). */
   showSite?: boolean;
   /**
-   * A game of other players (My Games › Others): the players as the title, where it came from in
-   * the line below, and both accuracies, since neither side is the user.
+   * A game of other players (My Games › Others): the neutral chip, where it came from in the line
+   * below, and both accuracies, since neither side is the user.
    */
   other?: boolean;
 }) {
@@ -220,58 +280,98 @@ export function GameRow({
   const waiting = useAnalysisQueue((state) => state.waiting.includes(game.id));
   const percent = useAnalysisQueue((state) => (state.running === game.id ? state.percent : 0));
   const enqueue = useAnalysisQueue((state) => state.enqueue);
-  const { fen, lastMove } = finalPosition(game);
   const side = username ? userSide(game, username) : null;
+  const outcome = username ? outcomeFor(game, username) : null;
   const shown = (value: number, of: Color) => sideAccuracy(value, game, of, text.game.noValue);
   const href = reviewPath(game.id);
   const timeClass = timeClassOf(game);
-  const title = other
-    ? text.game.players(game.white.name, game.black.name)
-    : gameText.outcome(game, username);
-  const meta = other
-    ? text.games.otherMeta(
-        timeClass ? text.timeClass[timeClass] : null,
-        text.games.from[game.source],
-        gameText.date(game),
-      )
-    : text.games.meta(gameText.opponent(game, username), gameText.date(game));
+  const players = text.game.players(game.white.name, game.black.name);
+  const date = gameText.date(game);
   const site =
     showSite && (game.source === 'lichess' || game.source === 'chesscom') ? game.source : null;
+  // The line under the players. Only the opening's name is cut ("…"), never the time class or
+  // the date; an other game says where it came from instead of the opening.
+  // The line under the players: the opening and the date; an other game says where it came from.
+  const parts: { text: string; cut: boolean }[] = (
+    other
+      ? [
+          { text: text.games.from[game.source], cut: false },
+          { text: date, cut: false },
+        ]
+      : [
+          { text: openingOf(game.pgn) ?? '', cut: true },
+          { text: date, cut: false },
+        ]
+  ).filter((part) => part.text !== '');
+  const last = game.moves.at(-1);
+  const final = last?.fenAfter ?? game.initialFen;
+  const accuracy = summary
+    ? other
+      ? text.games.accuracyBoth(shown(summary.white, 'white'), shown(summary.black, 'black'))
+      : text.games.accuracyChip(
+          side === 'black' ? shown(summary.black, 'black') : shown(summary.white, 'white'),
+        )
+    : null;
 
   return (
-    <div className={styles.row}>
-      <Link to={href} aria-hidden="true" tabIndex={-1} className={`${styles.thumb} pressable`}>
-        <MiniBoard
-          fen={fen}
-          lastMove={lastMove}
-          palette={paletteFor(game.id)}
-          className={styles.thumbBoard}
-        />
-      </Link>
-      <Link to={href} className={`${styles.rowText} pressable`}>
-        <p className={`${styles.titleLine} t-row w-600`}>
-          <span className={styles.ellipsis}>{title}</span>
-          {site && <span className={`${styles.site} t-caption c-3`}>{text.sites[site]}</span>}
-        </p>
-        <p className={`${styles.ellipsis} t-caption c-3`}>{meta}</p>
+    <div className={`${styles.row} ledge-card`}>
+      <Link to={href} className={`${styles.rowLink} pressable`}>
+        <span className={styles.thumbWrap}>
+          <MiniBoard
+            fen={final}
+            lastMove={last?.uci ?? null}
+            palette={DEFAULT_PALETTE}
+            orientation={side ?? 'white'}
+            className={styles.thumb}
+          />
+          <span aria-hidden="true" className={`${styles.corner} ${styles[outcome ?? 'none']}`}>
+            {outcome ? text.game.outcomeLetter[outcome] : text.game.noValue}
+          </span>
+        </span>
+        <span className={styles.rowText}>
+          {outcome && <span className="visually-hidden">{text.game.outcome[outcome]}, </span>}
+          <span className={styles.titleLine}>
+            <span className={`${styles.ellipsis} ${styles.players}`}>{players}</span>
+            {site && <span className={`${styles.site} t-caption c-3`}>{text.sites[site]}</span>}
+          </span>
+          {parts.length > 0 && (
+            <span className={`${styles.second} t-caption c-3`}>
+              {parts.map((part, i) => (
+                <Fragment key={i}>
+                  {i > 0 && <span className={styles.sep}>·</span>}
+                  <span className={part.cut ? styles.ellipsis : styles.keep}>{part.text}</span>
+                </Fragment>
+              ))}
+            </span>
+          )}
+          {(timeClass || accuracy) && (
+            <span className={styles.chips}>
+              {timeClass && (
+                <span className={`${styles.chip} ${styles.speedChip}`}>
+                  {text.timeClass[timeClass]}
+                </span>
+              )}
+              {accuracy && (
+                <span className={`${styles.chip} ${styles.accuracyChip} tabular`}>{accuracy}</span>
+              )}
+            </span>
+          )}
+        </span>
       </Link>
       {summary ? (
-        <div className={styles.accuracy}>
-          <p className="t-headline tabular">
-            {other
-              ? `${shown(summary.white, 'white')} · ${shown(summary.black, 'black')}`
-              : side === 'black'
-                ? shown(summary.black, 'black')
-                : shown(summary.white, 'white')}
-          </p>
-          <p className="t-caption c-3">{other ? text.games.whiteBlack : text.games.accuracy}</p>
-        </div>
+        <Icon name="chevron" size={18} stroke={2.2} className={`${styles.chevron} c-3`} />
       ) : (
         <button
           type="button"
-          className={`${styles.analyze} t-body w-600 tabular pressable`}
+          className={`${styles.analyze} t-label w-700 tabular pressable`}
           disabled={running || waiting}
-          aria-label={running || waiting ? undefined : text.games.analyzeGame(other ? title : meta)}
+          aria-label={
+            running || waiting
+              ? undefined
+              : text.games.analyzeGame(
+                  other ? players : text.games.meta(gameText.opponent(game, username), date),
+                )
+          }
           onClick={() => enqueue(game)}
         >
           {running || waiting ? text.games.analyzing(percent) : text.games.analyze}
@@ -283,10 +383,10 @@ export function GameRow({
 
 function Skeleton() {
   return (
-    <div aria-hidden="true">
+    <div aria-hidden="true" className={styles.cards}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className={styles.row}>
-          <span className={styles.skelBoard} />
+        <div key={i} className={`${styles.row} ledge-card`}>
+          <span className={styles.skelThumb} />
           <span className={styles.skelText}>
             <span className={styles.skelLine} />
             <span className={`${styles.skelLine} ${styles.skelShort}`} />

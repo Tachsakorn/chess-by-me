@@ -13,8 +13,10 @@ import { BackButton } from '@/ui/components/BackButton';
 import { ConfirmSheet } from '@/ui/components/ConfirmSheet';
 import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
-import { Segmented } from '@/ui/components/Segmented';
+import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
+import { Tabs } from '@/ui/components/Tabs';
 import { useMessages } from '@/ui/i18n/LanguageContext';
+import { material } from '@/ui/board/material';
 import { boardSide, moveLabel } from '@/ui/model/games';
 import { initialAnalysisState, stateFromAnalysis, type AnalysisState } from './analysisState';
 import { reanalysis, type Reanalysis } from './depthChoice';
@@ -23,15 +25,11 @@ import { clockAt, formatClock } from './model';
 import { keyMoments } from './panel';
 import { PlayerRow } from './PlayerRow';
 import { EvalBar } from './EvalBar';
+import { EvalLine } from './EvalLine';
+import { MoveStrip } from './MoveStrip';
+import { ReviewBar } from './ReviewBar';
 import { ReviewBoard } from './ReviewBoard';
-import {
-  AllMovesPanel,
-  MovePanel,
-  MoveTable,
-  SummaryPanel,
-  TryPanel,
-  tryWords,
-} from './ReviewPanels';
+import { MovePanel, MoveTable, SummaryPanel, TryPanel, tryWords } from './ReviewPanels';
 import { Stepper } from './Stepper';
 import { boardPosition } from './tryLine';
 import { tryText } from './tryPanel';
@@ -41,6 +39,7 @@ import { useWide } from './useWide';
 import { useIsMirrorGame } from '@/ui/mirror/mirrorGames';
 import { useSharePgn } from '@/ui/mirror/useSharePgn';
 import styles from './ReviewScreen.module.css';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 
 type Loaded =
   | { id: string; game: GameRecord | null; saved: AnalysisState | null; failed?: false }
@@ -151,12 +150,18 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   const lineEval = tried.evals[lineIndex];
   const lineReview = tried.reviews[lineIndex] ?? null;
   const replyUci = lineEval?.lines[0]?.uci[0];
+  const [help, setHelp] = useState(false);
   const go = useReviewActions(
     game,
     nav,
     dispatch,
     lineMove && replyUci ? { uci: replyUci, on: lineMove.fenAfter } : null,
+    () => setHelp(true),
   );
+  const helpSheet = <ShortcutsHelp open={help} onClose={() => setHelp(false)} />;
+  // Show (a phone, 2026-12-01): the engine's best move for the position on the board, drawn as an
+  // arrow until Show is tapped again; Best plays it on the board as a move of one's own.
+  const [showing, setShowing] = useState(false);
   const lineText = line
     ? tryText({
         game,
@@ -172,6 +177,17 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   const bottom = nav.flipped ? (userBottom === 'white' ? 'black' : 'white') : userBottom;
   const top = bottom === 'white' ? 'black' : 'white';
   const { fen, lastMove, turn } = boardPosition(game, { ...nav, line });
+  const shownPosition = lineMove ? lineEval : state.positions[nav.ply];
+  const bestUci = shownPosition?.lines[0]?.uci[0];
+  const arrows = !wide && showing && bestUci ? [{ uci: bestUci, kind: 'hint' as const }] : [];
+  // Best (2026-12-01, the chess.com reference): the engine's best move where the game move on the
+  // board was played, from the analysis of the position before it. Not at the start, not in a
+  // line, and not when the game move was that move already.
+  const gameBest =
+    !line && nav.ply > 0 ? state.positions[nav.ply - 1]?.lines[0]?.uci[0] : undefined;
+  const canBest = analysed && gameBest !== undefined && gameBest !== game.moves[nav.ply - 1]?.uci;
+  const inBest = line?.best === true;
+  const taken = material(fen);
   const clock = (side: 'white' | 'black') => {
     const seconds = clockAt(game, side, nav.ply);
     return seconds === null ? null : formatClock(seconds);
@@ -191,10 +207,11 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
         ? text.review.boardAfterCategory(shownMove, category)
         : text.review.boardAfter(shownMove);
   const checking = lineText?.kind === 'checking';
-  // What a screen reader is told when the line's move is checked and when its result is in.
+  // What a screen reader is told: the move on the board after every step (U8), and, in a line
+  // of the user's own, when its move is checked and when its result is in.
   const lineWords = lineText ? tryWords(text, lineText) : null;
   const spoken = !lineText
-    ? ''
+    ? boardLabel
     : lineText.kind === 'failed'
       ? text.review.stopped
       : [
@@ -216,7 +233,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           <button
             type="button"
             aria-label={text.mirror.shareLabel}
-            className={`${styles.shareButton} pressable`}
+            className={`${styles.shareButton} tap-area pressable`}
             onClick={() => sharing.share(game.pgn)}
           >
             <Icon name="share" size={20} stroke={2.2} />
@@ -233,13 +250,13 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
         <button
           type="button"
           aria-label={text.review.depth.pillButton(state.depth)}
-          className={`${styles.depthPill} t-caption w-600 tabular pressable tap-area`}
+          className={`${styles.depthPill} t-caption w-700 tabular pressable tap-area`}
           onClick={() => setAgain({ open: true, plan: reanalysis(state.depth!, readDepth()) })}
         >
           {text.review.depth.pill(state.depth)}
         </button>
       ) : (
-        <span className={`${styles.depthPill} t-caption w-600 tabular`}>
+        <span className={`${styles.depthPill} t-caption w-700 tabular`}>
           {text.review.depth.pill(state.depth)}
         </span>
       )}
@@ -284,125 +301,139 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       }}
     />
   );
+  const board = (
+    <ReviewBoard
+      fen={fen}
+      lastMove={lastMove}
+      orientation={bottom}
+      // The wood board (Walnut + Forest, 2026-12-01); only the small boards take the game's
+      // colours (owner, 2026-11-15).
+      palette={DEFAULT_PALETTE}
+      label={boardLabel}
+      ply={lineMove ? lineMove.ply : nav.ply}
+      category={category}
+      stepped={nav.stepped ?? false}
+      // The side to move can try a move, once the game is analysed.
+      movable={analysed ? turn : null}
+      onMove={(uci, on) => go({ play: uci, on })}
+      checking={checking}
+      arrows={arrows}
+    />
+  );
+  const topRow = (
+    <PlayerRow side={top} player={game[top]} clock={clock(top)} material={taken[top]} />
+  );
+  const bottomRow = (
+    <PlayerRow side={bottom} player={game[bottom]} clock={clock(bottom)} material={taken[bottom]} />
+  );
   const boardBlock = (
     <>
-      <PlayerRow side={top} player={game[top]} clock={clock(top)} />
+      {topRow}
       <div className={styles.boardRow}>
-        <EvalBar position={lineMove ? lineEval : state.positions[nav.ply]} bottom={bottom} />
-        <ReviewBoard
-          fen={fen}
-          lastMove={lastMove}
-          orientation={bottom}
-          // Always blue on the review screen; only the small boards take the game's colours
-          // (owner, 2026-11-15).
-          palette="blue"
-          label={boardLabel}
-          ply={lineMove ? lineMove.ply : nav.ply}
-          category={category}
-          stepped={nav.stepped ?? false}
-          // The side to move can try a move, once the game is analysed.
-          movable={analysed ? turn : null}
-          onMove={(uci, on) => go({ play: uci, on })}
-          checking={checking}
-        />
+        <EvalBar position={shownPosition} bottom={bottom} />
+        {board}
       </div>
-      <PlayerRow side={bottom} player={game[bottom]} clock={clock(bottom)} />
+      {bottomRow}
     </>
   );
   // iPad in landscape shows the move table all the time, so its tabs are Move and Summary only.
   const shown: Panel = wide && panel === 'moves' ? 'move' : panel;
-  const details = (
-    <>
-      <EvalGraph
-        positions={state.positions}
-        lastPly={lastPly}
-        ply={nav.ply}
-        moments={moments}
-        onGoTo={(ply) => go({ goTo: ply })}
-        faded={line !== null}
-      />
-      {line ? (
-        <div className={styles.tryBar}>
-          <span className={`${styles.tryTitle} t-caption w-600 c-2`}>
-            {text.review.tryLine.title(line.moves[0]!.moveNumber)}
-          </span>
-          <button
-            type="button"
-            className={`${styles.tryBack} t-caption w-600 pressable`}
-            onClick={() => go('exit')}
-          >
-            <Icon name="back" size={13} stroke={2.6} />
-            {text.review.tryLine.back}
-          </button>
-        </div>
-      ) : (
-        <Segmented
-          size="small"
-          kind="tabs"
-          label={text.review.tabsLabel}
-          value={shown}
-          onChange={setPanel}
-          className={styles.tabs}
-          options={[
-            { value: 'move', label: text.review.tabs.move, controls: 'review-panel' },
-            { value: 'summary', label: text.review.tabs.summary, controls: 'review-panel' },
-            ...(wide
-              ? []
-              : [
-                  {
-                    value: 'moves' as const,
-                    label: text.review.tabs.moves,
-                    controls: 'review-panel',
-                  },
-                ]),
-          ]}
+  const tabsOrLine = line ? (
+    <div className={styles.tryBar}>
+      <span className={`${styles.tryTitle} t-caption w-600 c-2`}>
+        {text.review.tryLine.title(line.moves[0]!.moveNumber)}
+      </span>
+      <button
+        type="button"
+        className={`${styles.tryBack} t-caption w-600 pressable`}
+        onClick={() => go('exit')}
+      >
+        <Icon name="back" size={13} stroke={2.6} />
+        {text.review.tryLine.back}
+      </button>
+    </div>
+  ) : (
+    <Tabs
+      label={text.review.tabsLabel}
+      value={shown}
+      onChange={setPanel}
+      options={[
+        { value: 'move', label: text.review.tabs.move, controls: 'review-panel' },
+        { value: 'summary', label: text.review.tabs.summary, controls: 'review-panel' },
+        ...(wide
+          ? []
+          : [
+              {
+                value: 'moves' as const,
+                label: text.review.tabs.moves,
+                controls: 'review-panel',
+              },
+            ]),
+      ]}
+    />
+  );
+  const panelBody = (
+    <section
+      id="review-panel"
+      role={line ? 'group' : 'tabpanel'}
+      aria-label={line ? text.review.tryLine.title(line.moves[0]!.moveNumber) : undefined}
+      data-tab={line ? 'try' : shown}
+      className={styles.panel}
+    >
+      {/* Always here, so that what it comes to say is read out (owner, 2026-11-16; U8: each step). */}
+      <p className="visually-hidden" aria-live="polite" data-try-result="">
+        {spoken}
+      </p>
+      {lineText && <TryPanel shown={lineText} onRetry={tried.retry} card={!wide} />}
+      {!lineText && shown === 'move' && (
+        <MovePanel
+          card={!wide}
+          game={game}
+          state={state}
+          ply={nav.ply}
+          percent={running ? percent : 0}
+          download={download}
+          stopped={failed}
+          failure={failure}
+          onRetry={() => enqueue(game, { first: true })}
         />
       )}
-      <section
-        id="review-panel"
-        role={line ? 'group' : 'tabpanel'}
-        aria-label={line ? text.review.tryLine.title(line.moves[0]!.moveNumber) : undefined}
-        data-tab={line ? 'try' : shown}
-        className={`${styles.panel} squircle`}
-      >
-        {/* Always here, so that what it comes to say is read out (owner, 2026-11-16). */}
-        <p className="visually-hidden" aria-live="polite" data-try-result="">
-          {spoken}
-        </p>
-        {lineText && <TryPanel shown={lineText} onRetry={tried.retry} />}
-        {!lineText && shown === 'move' && (
-          <MovePanel
-            game={game}
-            state={state}
-            ply={nav.ply}
-            percent={running ? percent : 0}
-            download={download}
-            stopped={failed}
-            failure={failure}
-            onRetry={() => enqueue(game, { first: true })}
-          />
-        )}
-        {!lineText && shown === 'summary' && (
-          <SummaryPanel
-            game={game}
-            state={state}
-            moments={moments}
-            onPick={(ply) => {
-              go({ goTo: ply });
-              setPanel('move');
-            }}
-          />
-        )}
-        {!lineText && shown === 'moves' && (
-          <AllMovesPanel
-            game={game}
-            state={state}
-            ply={nav.ply}
-            onGoTo={(ply) => go({ goTo: ply })}
-          />
-        )}
-      </section>
-    </>
+      {!lineText && shown === 'summary' && (
+        <SummaryPanel
+          game={game}
+          state={state}
+          moments={moments}
+          onPick={(ply) => {
+            go({ goTo: ply });
+            setPanel('move');
+          }}
+          graph={
+            <EvalGraph
+              positions={state.positions}
+              lastPly={lastPly}
+              ply={nav.ply}
+              moments={moments}
+              onGoTo={(ply) => go({ goTo: ply })}
+            />
+          }
+        />
+      )}
+      {!lineText && shown === 'moves' && (
+        <MoveTable
+          compact
+          game={game}
+          state={state}
+          ply={nav.ply}
+          onGoTo={(ply) => go({ goTo: ply })}
+        />
+      )}
+    </section>
+  );
+  const details = (
+    <div className={styles.sheet}>
+      {tabsOrLine}
+      {panelBody}
+    </div>
   );
   const stepper = (
     <Stepper
@@ -447,18 +478,74 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           />
           {stepper}
         </div>
+        {helpSheet}
       </Page>
     );
   }
+  // A phone or an upright iPad (Walnut + Forest, 2026-12-01, drawing FINAL 3): the tabs under the
+  // header, the evaluation across the board, the quality card and the move strip under it, and
+  // Show / Best / Flip / Next at the foot. Summary and All Moves take the card's place.
+  const moveTab = shown === 'move' || line !== null;
   return (
-    <Page mode="fixed" className={styles.screen}>
+    <Page mode="fixed" className={`${styles.screen} ${styles.phone}`}>
       {header}
       {sheet}
-      <div className={styles.column}>
-        {boardBlock}
-        {details}
+      {helpSheet}
+      <div className="above-board">
+        <div className={styles.phoneTabs}>{tabsOrLine}</div>
+        <div className={`${styles.column} ${styles.boardTop}`}>
+          <EvalLine position={shownPosition} />
+          {topRow}
+        </div>
       </div>
-      {stepper}
+      <div className={styles.column}>
+        {board}
+        {bottomRow}
+      </div>
+      <div className={styles.phonePanel} data-tab={line ? 'try' : shown}>
+        <div
+          className={styles.qualityCard}
+          data-card={moveTab ? 'move' : shown}
+          data-tone={moveTab && category ? category : undefined}
+        >
+          {panelBody}
+        </div>
+        {moveTab && (
+          <MoveStrip
+            game={game}
+            state={state}
+            ply={line ? -1 : nav.ply}
+            onGoTo={(ply) => go({ goTo: ply })}
+            steps={{
+              previous: line ? true : nav.ply > 0,
+              next: inBest
+                ? true
+                : line
+                  ? line.at < line.moves.length || replyUci !== undefined
+                  : nav.ply < lastPly,
+              onPrevious: (repeat) => go('previous', repeat),
+              onNext: (repeat) => go('next', repeat),
+            }}
+          />
+        )}
+      </div>
+      <ReviewBar
+        showing={showing && bestUci !== undefined}
+        canShow={bestUci !== undefined}
+        canPlay={canBest}
+        canNext={
+          inBest ||
+          (line ? line.at < line.moves.length || replyUci !== undefined : nav.ply < lastPly)
+        }
+        resume={inBest}
+        onShow={() => setShowing((on) => !on)}
+        onBest={() => {
+          if (canBest && gameBest) go({ best: gameBest });
+        }}
+        onFlip={() => go('flip')}
+        onNext={(repeat) => go('next', repeat)}
+        onResume={() => go('resume')}
+      />
     </Page>
   );
 }

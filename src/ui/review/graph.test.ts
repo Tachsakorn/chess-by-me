@@ -7,7 +7,6 @@ import {
   GRAPH_DOT_R_CURRENT,
   GRAPH_INSET,
   GRAPH_LINE_W,
-  graphHeight,
   graphPoints,
   graphX,
   graphY,
@@ -132,23 +131,5 @@ describe('plyAtX', () => {
     expect(plyAtX(width + 40, width, last)).toBe(last);
     expect(plyAtX(100, width, 0)).toBe(0);
     expect(plyAtX(5, 0, last)).toBe(0);
-  });
-});
-
-describe('graphHeight', () => {
-  it('is 36 when the board takes all the height', () => {
-    expect(graphHeight({ byWidth: 400, byHeight: 300, short: false, wide: false })).toBe(36);
-    expect(graphHeight({ byWidth: 300, byHeight: 300, short: false, wide: false })).toBe(36);
-  });
-
-  it('grows by what the board leaves, up to 72', () => {
-    expect(graphHeight({ byWidth: 328, byHeight: 337, short: false, wide: false })).toBe(45);
-    expect(graphHeight({ byWidth: 328, byHeight: 364, short: false, wide: false })).toBe(72);
-    expect(graphHeight({ byWidth: 328, byHeight: 900, short: false, wide: false })).toBe(72);
-  });
-
-  it('is 28 on a short screen and 72 in the side column of a landscape iPad', () => {
-    expect(graphHeight({ byWidth: 256, byHeight: 400, short: true, wide: false })).toBe(28);
-    expect(graphHeight({ byWidth: 900, byHeight: 600, short: false, wide: true })).toBe(72);
   });
 });

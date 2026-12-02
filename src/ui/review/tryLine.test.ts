@@ -239,3 +239,47 @@ describe('promotes', () => {
     expect(promotes(game.initialFen, 'e2', 'e4')).toBe(false);
   });
 });
+
+// Best (Game Review, 2026-12-01, the chess.com reference): the engine's best move in place of the
+// game move on the board, then Resume back to the game move.
+describe('reviewNavigate: Best and Resume', () => {
+  // At 8... d5?! (ply 16) the engine preferred 8... Nh6 (g4h6).
+  const best = reviewNavigate(at(16), { best: 'g4h6' }, game);
+
+  it('plays the best move from the position before the game move, in its place', () => {
+    expect(best.ply).toBe(15);
+    expect(best.line).toMatchObject({ from: 15, at: 1, best: true });
+    expect(best.line!.moves[0]).toMatchObject({ ply: 16, san: 'Nh6', uci: 'g4h6' });
+    expect(best.stepped).toBe(true);
+  });
+
+  it('does nothing at the start, in a line, for an illegal move or the game move itself', () => {
+    expect(reviewNavigate(at(0), { best: 'e2e4' }, game)).toEqual(at(0));
+    expect(reviewNavigate(best, { best: 'g4h6' }, game)).toBe(best);
+    expect(reviewNavigate(at(16), { best: 'a1a8' }, game)).toEqual(at(16));
+    // 8... d5 is d7d5: Best is never the game move.
+    expect(reviewNavigate(at(16), { best: 'd7d5' }, game)).toEqual(at(16));
+  });
+
+  it('Resume goes back to the game move; outside the best line it changes nothing', () => {
+    expect(reviewNavigate(best, 'resume', game)).toMatchObject({ ply: 16, line: null });
+    expect(reviewNavigate(at(16), 'resume', game)).toEqual(at(16));
+    expect(reviewNavigate(play(at(15), 'g4h6'), 'resume', game).line).not.toBeNull();
+  });
+
+  it('Next goes on in the game after the game move, Previous to the position before it', () => {
+    expect(reviewNavigate(best, 'next', game)).toMatchObject({ ply: 17, line: null });
+    expect(reviewNavigate(best, 'previous', game)).toMatchObject({ ply: 15, line: null });
+    expect(reviewNavigate(best, { goTo: 30 }, game)).toMatchObject({ ply: 30, line: null });
+  });
+
+  it('Back to game (exit) is Resume in the best line', () => {
+    expect(reviewNavigate(best, 'exit', game)).toMatchObject({ ply: 16, line: null });
+  });
+
+  it('a move made on the board after it is a line of the reader own, no longer Best', () => {
+    const more = reviewNavigate(best, { play: 'h3h4' }, game);
+    expect(more.line).toMatchObject({ at: 2 });
+    expect(more.line!.best).toBeFalsy();
+  });
+});

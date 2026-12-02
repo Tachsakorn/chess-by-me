@@ -71,6 +71,7 @@ describe('tryText', () => {
     ).toEqual({
       kind: 'result',
       label: '8... Nh6',
+      san: 'Nh6',
       category: 'best',
       // Before: the game analysis's evaluation of the position the line left from.
       evalText: '+1.2 → +1.2',
@@ -116,6 +117,7 @@ describe('tryText', () => {
     ).toEqual({
       kind: 'result',
       label: '9. Bxh6',
+      san: 'Bxh6',
       category: 'best',
       evalText: '+1.2 → +1.3',
       compare: null,

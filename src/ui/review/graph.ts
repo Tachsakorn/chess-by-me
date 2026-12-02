@@ -69,32 +69,3 @@ export function plyAtX(px: number, width: number, lastPly: number): number {
   if (drawn <= 0) return 0;
   return plyAtFraction((px - GRAPH_INSET) / drawn, lastPly);
 }
-
-/** The heights of the graph (BRIEF-UI 6.2; round 3 of 1.1). */
-export const GRAPH_H = 36;
-export const GRAPH_H_SHORT = 28;
-export const GRAPH_H_MAX = 72;
-
-/**
- * How tall the graph is on the review screen. The board is sized first, as before: the smaller of
- * what the width allows (`byWidth`) and what the height allows with a 36px graph (`byHeight`).
- * When the width is what holds the board back, the height it leaves goes to the graph, up to
- * 72px. A short screen (under 760px) keeps 28px; the side column of a landscape iPad has 72px.
- * ReviewScreen.module.css works this out in CSS (`--graph-h`); e2e/graph.spec.ts checks that the
- * two agree at real screen sizes.
- */
-export function graphHeight({
-  byWidth,
-  byHeight,
-  short,
-  wide,
-}: {
-  byWidth: number;
-  byHeight: number;
-  short: boolean;
-  wide: boolean;
-}): number {
-  if (wide) return GRAPH_H_MAX;
-  if (short) return GRAPH_H_SHORT;
-  return GRAPH_H + Math.min(Math.max(byHeight - byWidth, 0), GRAPH_H_MAX - GRAPH_H);
-}

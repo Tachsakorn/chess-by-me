@@ -51,12 +51,14 @@ test('db closed - a game pasted afterwards is analysed and saved', async ({ page
   await seed(page, '/games');
   await closeDatabase(page);
   await inApp(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('form', { name: 'Review any game' })
     .getByRole('textbox')
     .fill('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *');
-  await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click();
+  await page
+    .getByRole('form', { name: 'Review any game' })
+    .getByRole('button', { name: 'Review' })
+    .click();
   await expect(page.locator('#review-panel')).toContainText(/Drag a piece|didn.t finish/, {
     timeout: 120_000,
   });

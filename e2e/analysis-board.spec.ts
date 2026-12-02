@@ -53,95 +53,157 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-test('analysis board - from Search, moves by tap and drag, labels, lines and the address', async ({
-  page,
-}) => {
-  const errors = watchErrors(page);
-  await page.goto('/search');
-  await page.getByRole('button', { name: /Analysis board/ }).click();
-  await expect(page).toHaveURL(/\/analysis$/);
-  await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
-  await expect(panel(page)).toContainText('The starting position');
+/**
+ * The Move, Lines and Moves panels: a wide screen (on a phone since Walnut + Forest, 2026-12-01,
+ * the engine's lines are cards under the board, tested below).
+ */
+test.describe('analysis board, wide', () => {
+  test.use({ viewport: { width: 1180, height: 820 } });
 
-  await tap(page, 'e2', 'e4');
-  await expect.poll(() => movesInAddress(page)).toBe('e2e4');
-  await drag(page, 'e7', 'e5');
-  await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
-  // The review's own label, from the same search as the game analysis.
-  await expect(panel(page)).toContainText('1... e5', { timeout: RESULT });
-  await expect(panel(page)).toContainText('Book', { timeout: RESULT });
-  await expect(panel(page)).toContainText('A well-known opening move.');
-  await expect(panel(page)).toContainText('Next in the book:');
+  test('analysis board - from Search, moves by tap and drag, labels, lines and the address', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto('/search');
+    await page.getByRole('button', { name: /Analysis board/ }).click();
+    await expect(page).toHaveURL(/\/analysis$/);
+    await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
+    await expect(panel(page)).toContainText('The starting position');
 
-  // A move that is not legal springs back and changes nothing.
-  await tap(page, 'g1', 'g4');
-  await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
+    await tap(page, 'e2', 'e4');
+    await expect.poll(() => movesInAddress(page)).toBe('e2e4');
+    await drag(page, 'e7', 'e5');
+    await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
+    // The review's own label, from the same search as the game analysis.
+    await expect(panel(page)).toContainText('1... e5', { timeout: RESULT });
+    await expect(panel(page)).toContainText('Book', { timeout: RESULT });
+    await expect(panel(page)).toContainText('A well-known opening move.');
+    await expect(panel(page)).toContainText('Next in the book:');
 
-  // The engine's three lines and the best-move arrow.
-  await page.getByRole('tab', { name: 'Lines' }).click();
-  await expect(
-    panel(page)
-      .locator('p')
-      .filter({ hasText: /^[+−-]?\d|^#/ }),
-  ).toHaveCount(3, {
-    timeout: RESULT,
+    // A move that is not legal springs back and changes nothing.
+    await tap(page, 'g1', 'g4');
+    await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
+
+    // The engine's three lines and the best-move arrow.
+    await page.getByRole('tab', { name: 'Lines' }).click();
+    await expect(
+      panel(page)
+        .locator('p')
+        .filter({ hasText: /^[+−-]?\d|^#/ }),
+    ).toHaveCount(3, {
+      timeout: RESULT,
+    });
+    await expect(panel(page)).toContainText('Depth 18 · 5 s per move.');
+    await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+
+    // The move table jumps.
+    await page.getByRole('list', { name: 'All Moves' }).getByRole('button', { name: 'e4' }).click();
+    await page.getByRole('tab', { name: 'Move', exact: true }).click();
+    await expect(panel(page)).toContainText('1. e4');
+
+    // Another move than the next one replaces the rest of the line.
+    await tap(page, 'c7', 'c5');
+    await expect.poll(() => movesInAddress(page)).toBe('e2e4,c7c5');
+
+    // A reload keeps the board.
+    await page.reload();
+    await expect(panel(page)).toContainText('1... c5', { timeout: RESULT });
+    expect(errors).toEqual([]);
   });
-  await expect(panel(page)).toContainText('Depth 18 · 5 s per move.');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
 
-  // The Moves list jumps.
-  await page.getByRole('tab', { name: 'Moves' }).click();
-  await panel(page).getByRole('button', { name: 'e4' }).click();
-  await page.getByRole('tab', { name: 'Move', exact: true }).click();
-  await expect(panel(page)).toContainText('1. e4');
+  test('analysis board - a mistake gets the label and the better move', async ({ page }) => {
+    await page.goto('/analysis?moves=e2e4,e7e5,g1f3,f7f6');
+    await expect(panel(page)).toContainText('Mistake', { timeout: RESULT });
+    await expect(panel(page)).toContainText('Win chance dropped');
+    await expect(panel(page)).toContainText('Better was 2... Nf6');
+    await expect(page.getByText("King's Pawn Game: Damiano Defense")).toBeVisible();
+  });
 
-  // Another move than the next one replaces the rest of the line.
-  await tap(page, 'c7', 'c5');
-  await expect.poll(() => movesInAddress(page)).toBe('e2e4,c7c5');
+  test('analysis board - an address with a wrong move keeps the legal ones before it', async ({
+    page,
+  }) => {
+    await page.goto('/analysis?moves=e2e4,e7e5,zzzz,g1f3');
+    await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
+  });
 
-  // A reload keeps the board.
-  await page.reload();
-  await expect(panel(page)).toContainText('1... c5', { timeout: RESULT });
-  expect(errors).toEqual([]);
+  test('analysis board - settings are used at once and kept on the device', async ({ page }) => {
+    await page.goto('/analysis?moves=d2d4');
+    const bar = page.locator('[class*="EvalBar"], [aria-label^="Evaluation"]').first();
+    await page.getByRole('button', { name: 'Analysis settings' }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await sheet.getByText('Evaluation bar').click();
+    await sheet.getByText('Suggestion arrow').click();
+    await sheet.getByRole('combobox', { name: 'Time per move' }).selectOption('2');
+    await expect(sheet).toContainText('2 s');
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(bar).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Lines' }).click();
+    await expect(panel(page)).toContainText('Depth 18 · 2 s per move.', { timeout: RESULT });
+    await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cbm.analysis')!));
+    expect(stored).toMatchObject({ evalBar: false, suggestion: false, seconds: 2 });
+    await page.reload();
+    await expect(bar).toHaveCount(0);
+  });
 });
 
-test('analysis board - a mistake gets the label and the better move', async ({ page }) => {
-  await page.goto('/analysis?moves=e2e4,e7e5,g1f3,f7f6');
-  await expect(panel(page)).toContainText('Mistake', { timeout: RESULT });
-  await expect(panel(page)).toContainText('Win chance dropped');
-  await expect(panel(page)).toContainText('Better was 2... Nf6');
-  await expect(page.getByText("King's Pawn Game: Damiano Defense")).toBeVisible();
-});
+/**
+ * A phone (Walnut + Forest, 2026-12-01, drawing FINAL 5): the evaluation in plain words with whose
+ * move it is, and the engine's lines as cards; a tap on one plays its first move on the board.
+ */
+test.describe('analysis board, phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-test('analysis board - an address with a wrong move keeps the legal ones before it', async ({
-  page,
-}) => {
-  await page.goto('/analysis?moves=e2e4,e7e5,zzzz,g1f3');
-  await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
-});
+  test('analysis board - the suggestions are cards; a tap plays the first move', async ({
+    page,
+  }) => {
+    await page.goto('/analysis');
+    await expect(page.getByRole('tab', { name: 'Suggestions' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByText('Tap to play the first move')).toBeVisible();
+    await expect(page.getByText('White to move')).toBeVisible();
+    const cards = page.locator('#analysis-panel').getByRole('button');
+    await expect(cards).toHaveCount(3, { timeout: RESULT });
+    await expect(cards.first()).toContainText('Best move');
+    await expect(page.getByText(/^(The position is equal|White is|Black is)/)).toBeVisible();
 
-test('analysis board - settings are used at once and kept on the device', async ({ page }) => {
-  await page.goto('/analysis?moves=d2d4');
-  const bar = page.locator('[class*="EvalBar"], [aria-label^="Evaluation"]').first();
-  await page.getByRole('button', { name: 'Analysis settings' }).click();
-  const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('heading', { name: 'Settings' })).toBeVisible();
-  await sheet.getByText('Evaluation bar').click();
-  await sheet.getByText('Suggestion arrow').click();
-  await sheet.getByRole('combobox', { name: 'Time per move' }).selectOption('2');
-  await expect(sheet).toContainText('2 s');
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(sheet).toBeHidden();
-  await expect(bar).toHaveCount(0);
+    const first = (await cards.first().getAttribute('aria-label'))!;
+    const san = first.match(/^Play 1\. (\S+),/)![1]!;
+    await cards.first().click();
+    await expect.poll(() => movesInAddress(page)).toMatch(/^[a-h][1-8][a-h][1-8]$/);
+    await expect(page.getByText('Black to move')).toBeVisible();
+    // The board says the move it now shows.
+    await expect(page.locator('[data-board-said]')).toContainText(san);
 
-  await page.getByRole('tab', { name: 'Lines' }).click();
-  await expect(panel(page)).toContainText('Depth 18 · 2 s per move.', { timeout: RESULT });
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+    // Nothing of the board is left out on a phone: the Move panel and the move list.
+    await page.getByRole('tab', { name: 'Move', exact: true }).click();
+    await expect(page.locator('#analysis-panel')).toContainText(san, { timeout: RESULT });
+    await page.getByRole('tab', { name: 'Moves', exact: true }).click();
+    await expect(
+      page
+        .getByRole('list', { name: 'All Moves' })
+        .getByRole('button', { name: new RegExp(`^${san}`) }),
+    ).toBeVisible();
+  });
 
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cbm.analysis')!));
-  expect(stored).toMatchObject({ evalBar: false, suggestion: false, seconds: 2 });
-  await page.reload();
-  await expect(bar).toHaveCount(0);
+  test('analysis board - a short phone shows two suggestions, and nothing scrolls', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/analysis?moves=e2e4');
+    const cards = page.locator('#analysis-panel').getByRole('button');
+    await expect(cards.nth(1)).toBeVisible({ timeout: RESULT });
+    await expect(cards.nth(2)).toBeHidden();
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeLessThanOrEqual(
+      667,
+    );
+  });
 });
 
 test('analysis board - the threat arrow, when turned on, shows what the other side threatens', async ({
@@ -173,7 +235,7 @@ async function layout(page: Page) {
       settings: rect('header button[aria-haspopup]'),
       tabs: rect('[role="tablist"]'),
       card: rect('#analysis-panel'),
-      stepper: rect('[class*="stepper"]'),
+      stepper: rect('nav[aria-label="Step through the game"]'),
       contentHeight: card.scrollHeight,
       pageScroll: document.scrollingElement!.scrollHeight - innerHeight,
       gutter: parseFloat(
@@ -197,42 +259,46 @@ for (const [width, height, phone] of [
       page,
     }) => {
       await page.goto('/analysis?moves=e2e4,e7e5,g1f3,f7f6');
+      if (phone) {
+        // Walnut + Forest (2026-12-01): the board, the cards, and the floating step bar.
+        const cards = page.locator('#analysis-panel').getByRole('button');
+        // Two on a short phone (owner, 2026-12-01).
+        await expect(cards).toHaveCount(height < 760 ? 2 : 3, { timeout: RESULT });
+        const box = await page.evaluate(() => {
+          const rect = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect();
+          return {
+            board: document.querySelector('[data-palette]')!.getBoundingClientRect(),
+            back: rect('header button'),
+            settings: rect('header button[aria-haspopup]'),
+            stepper: rect('nav[aria-label="Step through the game"]'),
+            list: rect('#analysis-panel'),
+            pageScroll: document.scrollingElement!.scrollHeight - innerHeight,
+          };
+        });
+        expect(box.pageScroll).toBe(0);
+        expect(box.board.bottom).toBeLessThanOrEqual(box.stepper.top);
+        // The cards end above the step bar: it never covers them.
+        expect(box.list.bottom).toBeLessThanOrEqual(box.stepper.top);
+        const last = (await cards.last().boundingBox())!;
+        expect(last.y + last.height).toBeLessThanOrEqual(box.stepper.top + 0.5);
+        // One left edge and one right edge for the header, the board and the stepper.
+        expect(Math.abs(box.back.left - box.board.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.settings.right - box.board.right)).toBeLessThanOrEqual(1);
+        expect(box.board.width % 8).toBe(0);
+        expect(box.board.left).toBeCloseTo((width - box.board.width) / 2, 0);
+        return;
+      }
       await expect(panel(page)).toContainText('Mistake', { timeout: RESULT });
-      for (const tab of ['Move', 'Lines', 'Moves']) {
-        const button = page.getByRole('tab', { name: tab, exact: true });
-        if ((await button.count()) === 0) continue; // wide screens keep the move table instead
-        await button.click();
+      for (const tab of ['Move', 'Lines']) {
+        await page.getByRole('tab', { name: tab, exact: true }).click();
         const box = await layout(page);
         expect(box.pageScroll, tab).toBe(0);
         // As tall as its content, never stretched with empty grey below.
         expect(Math.round(box.card.height), tab).toBeLessThanOrEqual(box.contentHeight);
         if (tab === 'Move')
           expect(box.contentHeight, tab).toBeLessThanOrEqual(Math.ceil(box.card.height));
-        if (!phone) continue;
-        expect(box.card.bottom, tab).toBeLessThanOrEqual(box.stepper.top);
-        expect(box.board.bottom, tab).toBeLessThanOrEqual(box.stepper.top);
-        // One left edge and one right edge for the header, the bar and board, the tabs and the card.
-        for (const left of [box.back.left, box.tabs.left, box.card.left, box.stepper.left]) {
-          expect(Math.abs(left - box.barLeft), tab).toBeLessThanOrEqual(1);
-        }
-        for (const right of [
-          box.settings.right,
-          box.tabs.right,
-          box.card.right,
-          box.stepper.right,
-        ]) {
-          expect(Math.abs(right - box.board.right), tab).toBeLessThanOrEqual(1);
-        }
       }
-      const box = await layout(page);
-      console.log(`${width}x${height}: board ${Math.round(box.board.width)} px`);
-      if (!phone) return;
-      // The smaller of the width (the screen less two narrow margins, the bar 14 and its gap 6) and
-      // the height left; when the width decides, the bar starts at the narrow margin.
-      const byWidth = width - 2 * box.gutter - 20;
-      expect(box.board.width).toBeLessThanOrEqual(byWidth + 0.5);
-      if (Math.abs(box.board.width - byWidth) <= 0.5)
-        expect(box.barLeft).toBeCloseTo(box.gutter, 0);
     });
   });
 }
@@ -240,7 +306,7 @@ for (const [width, height, phone] of [
 test.describe('the review screen keeps its board', () => {
   test.use({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
 
-  test('402x874: the review board is still the width less the 20px margins, the bar and its gap', async ({
+  test('402x874: the review board is the width less the 10px margins and the bar, in eights', async ({
     page,
   }) => {
     await seed(page, '/review/lichess%3ALAGvRNey');
@@ -248,6 +314,6 @@ test.describe('the review screen keeps its board', () => {
       () => document.querySelector('[data-palette]')!.getBoundingClientRect().width,
     );
     console.log(`review 402x874: board ${Math.round(width)} px`);
-    expect(Math.round(width)).toBe(402 - 40 - 20);
+    expect(Math.round(width)).toBe(Math.floor((402 - 20 - 10) / 8) * 8);
   });
 });

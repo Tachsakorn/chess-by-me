@@ -65,7 +65,7 @@ export function PrivacyScreen() {
           <p className={`${styles.textBox} t-body squircle`}>{section.body}</p>
         </section>
       ))}
-      <Group title={t.groups.storage} className={styles.group}>
+      <Group card title={t.groups.storage} className={styles.group}>
         <Row
           label={t.storageUsed}
           value={

@@ -1,0 +1,24 @@
+Chess pieces "cburnett"
+=======================
+
+Author: Colin M.L. Burnett
+Source: https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
+Licence: GNU General Public License, version 2 or (at your option) any later version
+         (GPL-2.0-or-later)
+
+Chess by me uses these pieces on every board and in its app icon, as they are shipped by
+Chessground (@lichess-org/chessground, GPL-3.0), from its file chessground.cburnett.css.
+The pieces were not changed.
+
+This set of pieces is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation, either
+version 2 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
+
+Chess by me is released under the GNU General Public License, version 3, which this "or any
+later version" licence allows. The full text of version 3 is in THIRD-PARTY-NOTICES.txt, served
+with this app (/THIRD-PARTY-NOTICES.txt). Version 2 is at
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html

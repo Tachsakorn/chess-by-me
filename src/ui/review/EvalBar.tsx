@@ -10,16 +10,16 @@ interface EvalBarProps {
   bottom: Color;
 }
 
-/** The evaluation bar to the left of the review board (owner, 2026-11-15). */
+/**
+ * The evaluation bar to the left of the board (owner, 2026-11-15): 10px, flush with it (UI v5).
+ * No figure: the Move panel shows the evaluation, and the label says it.
+ */
 export function EvalBar({ position, bottom }: EvalBarProps) {
   const text = useMessages().review;
   const bar = evalBar(position);
   const label =
     bar.ready && bar.text && bar.leader ? text.evalLabel(bar.text, bar.leader) : text.evalPending;
-  // The figure sits at the better side's end: on White's part in dark letters, else on Black's.
-  const figureOnWhite = bar.leader !== 'black';
   const whiteEnd = bottom === 'white' ? 'bottom' : 'top';
-  const figureEnd = figureOnWhite ? whiteEnd : whiteEnd === 'bottom' ? 'top' : 'bottom';
 
   return (
     <div
@@ -30,18 +30,6 @@ export function EvalBar({ position, bottom }: EvalBarProps) {
     >
       <span className={styles.white} style={{ height: `${bar.white * 100}%` }} />
       <span className={styles.middle} />
-      {/* Shown on an iPad only (EvalBar.module.css). */}
-      {bar.text && (
-        <span
-          aria-hidden="true"
-          className={`${styles.figure} ${figureOnWhite ? styles.onWhite : styles.onBlack}`}
-          data-end={figureEnd}
-          // "−#13" is wider than the bar at 10px: a smaller size for the long ones.
-          data-long={bar.text.includes('#') && bar.text.length >= 4 ? '' : undefined}
-        >
-          {bar.text}
-        </span>
-      )}
     </div>
   );
 }

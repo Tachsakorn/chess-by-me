@@ -17,6 +17,7 @@ export {
   type PositionEvaluatorDeps,
 } from './positionEvaluator';
 export { compareWithGameMove, reviewTriedMove, type TriedLine } from './tryMove';
+export { afterTopMove } from './afterTopMove';
 export { findOpening, loadOpeningBook, type OpeningBook } from './classify';
 export {
   createAnalyzeGame,

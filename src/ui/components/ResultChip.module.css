@@ -1,0 +1,24 @@
+/* the result chip: 34, radius 11, 15/800, in the result's colours */
+.chip {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+.win {
+  background: var(--result-win-bg);
+  color: var(--result-win);
+}
+.loss {
+  background: var(--result-loss-bg);
+  color: var(--result-loss);
+}
+.draw {
+  background: var(--result-draw-bg);
+  color: var(--result-draw);
+}

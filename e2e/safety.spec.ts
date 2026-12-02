@@ -2,35 +2,33 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { outsideRequests, seed } from './support';
 
-const ORIGIN = 'http://localhost:5317';
-
-// Fable review A2-01: "Paste a game link" sent whatever was on the clipboard to both sites.
-test('safety - plain text on the clipboard is not sent anywhere', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+// Fable review A2-01: "Paste a game link" sent whatever was on the clipboard to both sites. Since
+// Walnut + Forest (2026-12-01) one field on Board takes a link or a PGN: what is not a game link
+// is read on the device and never sent, not even as a player search.
+test('safety - plain text in the Review field is not sent anywhere', async ({ page }) => {
   await page.goto('/search');
-  await page.evaluate(() => navigator.clipboard.writeText('Hunter2Secret99'));
+  const form = page.getByRole('form', { name: 'Review any game' });
   const sent = outsideRequests(page);
-  await page.getByRole('button', { name: /Paste a game link/ }).click();
-  await expect(page.getByText("That isn't a game link.")).toBeVisible();
+  await form.getByRole('textbox').fill('Hunter2Secret99');
+  await form.getByRole('button', { name: 'Review game' }).click();
+  await expect(form.getByRole('alert')).toHaveText("This PGN couldn't be read.");
   await page.waitForTimeout(1500); // longer than Search's pause after typing
   expect(sent).toEqual([]);
-  await expect(page.getByRole('searchbox')).toHaveValue('');
 });
 
-test('safety - a PGN on the clipboard opens on the device, without a request', async ({
+test('safety - a PGN in the Review field opens on the device, without a request', async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
   const pgn = readFileSync(
     new URL('../fixtures/lichess-f6WkG3uO/game.pgn', import.meta.url),
     'utf8',
   );
   await page.goto('/search');
-  await page.evaluate((text) => navigator.clipboard.writeText(text), pgn);
   await page.route('**/engines/**', (route) => route.abort()); // no analysis needed here
   const sent = outsideRequests(page);
-  await page.getByRole('button', { name: /Paste a game link/ }).click();
+  const form = page.getByRole('form', { name: 'Review any game' });
+  await form.getByRole('textbox').fill(pgn);
+  await form.getByRole('button', { name: 'Review game' }).click();
   await expect(page).toHaveURL(/\/review\//);
   expect(sent).toEqual([]);
 });

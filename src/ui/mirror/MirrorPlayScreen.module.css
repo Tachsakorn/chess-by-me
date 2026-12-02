@@ -1,19 +1,26 @@
-/* Mirror play (1.4): a column like the analysis board's, sized by the screen's width and height.
-   Fixed parts under the header: two player rows, the status line, the moves, the buttons. */
-.page {
-  --fixed: calc(2 * 48px + 24px + 44px + 52px + 32px);
-  --board: min(
-    100vw - 2 * var(--gutter-board),
-    100dvh - var(--pad-top-52) - 44px - var(--fixed) - var(--pad-bottom-34),
-    var(--content-max)
-  );
+/* Mirror play (1.4; U5 in the v6 style, as drawn): the strips with their clocks around the board,
+   the moves on a white band, then a white sheet with the actions (or the end of the game).
+   U5.1: the board is the app's one board size (src/styles/board.css) and sits where the review's
+   does: a 44px header, a 32px strip, and the 10px room of the evaluation bar on its left, empty
+   here. Whatever height is left goes to the sheet. */
+.page.page {
+  max-width: 640px;
+  /* the white sheet reaches the foot of the screen, also when the end of the game scrolls */
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  --board: var(--board-size);
+  --eval-w: var(--board-eval-w);
+  --row-h: var(--board-row);
 }
 
 .header {
+  flex: none;
   padding: var(--pad-top-52) var(--gutter) 0;
   height: calc(var(--pad-top-52) + 44px);
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* equal sides, so the title stays centred and a long chip is cut rather than pushing it */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   text-align: center;
 }
@@ -21,71 +28,42 @@
   justify-self: start;
 }
 
-/* The board keeps the narrow margin; the rows around it line up with the page gutter. */
-.inset {
-  margin-inline: calc(var(--gutter) - var(--gutter-board));
-}
-
+/* The bar's room and the board, as wide as the review's column, centred. */
 .column {
-  width: var(--board);
-  margin: 8px auto 0;
-  padding-bottom: var(--pad-bottom-34);
+  flex: none;
+  width: calc(var(--board) + var(--eval-w));
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
-
-.player {
-  height: 48px;
+.boardRow {
+  flex: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 4px;
 }
-
-.name {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The side to move: the clock on black, as drawn. */
-.clock {
-  min-width: 76px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  background: var(--fill);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.clockActive {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.status {
-  min-height: 24px;
-  padding: 4px 4px 0;
+.noBar {
+  width: var(--eval-w);
+  flex: none;
 }
 
 .error {
   color: var(--danger);
 }
 
-/* The moves on one line that scrolls sideways; the newest stays in view. */
+/* The moves on a white band that scrolls sideways; the newest is bold ink and stays in view. */
 .moves {
+  flex: none;
   margin: 0;
-  padding: 10px 4px;
+  height: 36px;
+  padding: 0 var(--gutter);
   list-style: none;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   overflow-x: auto;
   white-space: nowrap;
   scrollbar-width: none;
+  background: var(--bg);
+  border-block: var(--hairline);
 }
 .moves li {
   display: inline-flex;
@@ -102,25 +80,54 @@
   background: var(--q-book);
 }
 
-.actions {
+/* The white sheet under the moves, to the foot of the screen (as drawn: top corners 20). */
+.sheet {
+  flex: 1 0 auto;
+  width: 100%;
   margin-top: 8px;
-  display: flex;
-  gap: 8px;
+  padding: 14px var(--gutter) var(--pad-bottom-34);
+  background: var(--bg);
+  border-top: var(--hairline);
+  border-radius: var(--r-box) var(--r-box) 0 0;
+}
+
+/* The actions in one row: Take back (Practice), Offer draw, Resign. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.actions[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .action {
-  flex: 1;
-  height: 44px;
-  border-radius: var(--r-pill);
-  background: var(--fill);
-  color: var(--text);
+  min-width: 0;
+  padding: 0 8px;
+  gap: 8px;
+  white-space: nowrap;
 }
-.action:disabled {
-  color: var(--text-3);
+.actionIcon {
+  flex: none;
+}
+/* Three in a row on a phone leaves no room for the icons. */
+@media (max-width: 440px) {
+  .actions[data-count='3'] .actionIcon {
+    display: none;
+  }
+}
+
+/* Resign in red (still asks first). */
+.resign {
+  color: var(--negative);
+}
+
+.status {
+  min-height: 28px;
+  padding-top: 8px;
 }
 
 .end {
-  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -133,18 +140,10 @@
   gap: 8px;
 }
 
+/* v6: the shared ledge buttons (base.css .btn-primary / .btn-secondary), full width. */
 .primary,
 .secondary {
-  height: 52px;
-  border-radius: var(--r-pill);
-}
-.primary {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.secondary {
-  background: var(--fill);
-  color: var(--text);
+  width: 100%;
 }
 
 .waiting {
@@ -162,4 +161,233 @@
   min-height: 18px;
   margin-top: 8px;
   text-align: center;
+}
+
+/* ---- two columns (iPad in landscape, desktop, a phone on its side), as the review ----
+   Left: the strips and the board. Right: the header, the moves and the sheet. */
+.page.page.wide {
+  max-width: none;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  padding: var(--pad-top-52) 0 var(--pad-bottom-34);
+}
+.wideBoard {
+  flex: none;
+  width: calc(var(--board) + var(--eval-w));
+  display: flex;
+  flex-direction: column;
+}
+.wideSide {
+  flex: none;
+  width: var(--board-side);
+  height: calc(var(--board) + 2 * var(--row-h));
+  display: flex;
+  flex-direction: column;
+}
+.wide .header {
+  padding: 0;
+  height: 44px;
+}
+/* The sheet (the actions, or the end of the game) sits at the foot of the column, as the step
+   bar of the analysis board; the move table above it takes what is left. */
+.wide .sheet {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: auto;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border: var(--hairline);
+  border-radius: var(--r-card);
+}
+
+/* The move table (two columns only), as the analysis board's (ReviewScreen.module.css
+   .moveTable): one full move per row, the newest on white. */
+.moveTable {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 8px 0;
+  padding: 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+.tableRow {
+  height: var(--tap);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+.tableRow > :first-child {
+  padding-left: 6px;
+}
+.tableMove {
+  justify-self: start;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.tableOn {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* ---- a big screen, 1024px wide and more (U7): as the review (ReviewScreen.module.css) ----
+   The board centred between the side rail and a white column as tall as the screen, its header
+   above a hairline, the moves and the actions inside it with no card. */
+@media (min-width: 1024px) {
+  .page.page.wide {
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .wide .wideBoard {
+    margin: auto;
+  }
+  .wide .wideSide {
+    height: 100dvh;
+    background: var(--bg);
+    border-left: var(--hairline);
+  }
+  .wide .header {
+    height: 56px;
+    padding: 0 16px;
+    border-bottom: var(--hairline);
+  }
+  .wide .moveTable {
+    margin: 12px 16px;
+  }
+  .wide .sheet {
+    padding: 12px 16px;
+    border: 0;
+    border-top: var(--hairline);
+    border-radius: 0;
+  }
+}
+
+/* ---- a phone or an upright iPad (Walnut + Forest, 2026-12-01, drawing FINAL 7) ----
+ * "Mirror" and the time control in a chip; the board centred (no room for a bar beside it); the
+ * banner of whose move it is; the moves; one line about the Mirror; the actions at the foot, on
+ * the page's own ground (no white sheet). No two-knight tile and no Mirror card here. */
+.page:not(.wide) {
+  --eval-w: 0px;
+}
+.timeChip {
+  justify-self: end;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--chip-neutral);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner {
+  flex: none;
+  width: var(--board);
+  height: 52px;
+  margin: 8px auto 0;
+  border-radius: var(--r-card);
+  border: var(--card-border-clear);
+  border-bottom-width: var(--ledge-width);
+  outline: var(--card-edge);
+  outline-offset: calc(-1 * var(--border-width));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  background: var(--chip-neutral);
+  color: var(--text-2);
+}
+.banner[data-tone='move'] {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+.bannerDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.page:not(.wide) .moves {
+  margin: 0 auto 4px;
+  width: var(--board);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  gap: 4px;
+}
+.page:not(.wide) .moves li {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.page:not(.wide) .moves li:last-child {
+  background: var(--chip-neutral);
+  color: var(--text);
+}
+
+.caption {
+  flex: none;
+  width: var(--board);
+  margin: 8px auto 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The actions at the foot of the page, on its ground. */
+.page:not(.wide) .sheet {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 8px var(--gutter) max(var(--safe-bottom), 18px);
+}
+.page:not(.wide) .status {
+  order: -1;
+  min-height: 0;
+  padding: 0 0 8px;
+  text-align: center;
+}
+.page:not(.wide) .action {
+  height: var(--button-height);
+}
+
+/* A short phone: the line about the Mirror gives way, never the board. */
+@media (max-height: 759.98px) {
+  .caption {
+    display: none;
+  }
+  .banner {
+    height: 44px;
+    font-size: 16px;
+  }
 }

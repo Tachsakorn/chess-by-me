@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import styles from './BackButton.module.css';
 
 /**
- * The grey round back button (BRIEF-UI 5.1): goes back in the history, or Home when the page
+ * The round back button (BRIEF-UI 5.1, v6: 40, --back-bg): goes back in the history, or Home when the page
  * was opened directly.
  */
 export function BackButton({ onBack }: { onBack?: () => void } = {}) {
@@ -20,10 +20,10 @@ export function BackButton({ onBack }: { onBack?: () => void } = {}) {
     <button
       type="button"
       aria-label={label}
-      className={`${styles.back} pressable`}
+      className={`${styles.back} tap-area pressable`}
       onClick={goBack}
     >
-      <Icon name="back" size={18} stroke={2.6} />
+      <Icon name="back" size={22} stroke={2.6} />
     </button>
   );
 }

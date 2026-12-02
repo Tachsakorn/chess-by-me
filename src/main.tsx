@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@/styles/fonts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
+import '@/styles/board.css';
 import { App } from '@/ui/app/App';
 import { watchForNewVersion } from '@/ui/app/appUpdate';
 import { watchInputMode } from '@/ui/app/inputMode';

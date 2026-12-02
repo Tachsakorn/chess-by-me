@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Chess } from 'chess.js';
 import type { Color } from '@/contract';
 import { readDepth } from '@/ui/app/analysisDepth';
+import { dialogOpen, shortcutFor, typingInto } from '@/ui/app/shortcuts';
 import { BackButton } from '@/ui/components/BackButton';
 import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
-import { Segmented } from '@/ui/components/Segmented';
+import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
+import { Tabs } from '@/ui/components/Tabs';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { EvalBar } from '@/ui/review/EvalBar';
+import { EvalLine } from '@/ui/review/EvalLine';
 import { formatScore } from '@/ui/review/model';
 import { moveText, numberedLine } from '@/ui/review/panel';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';
-import { AllMovesPanel, MoveTable, secondLine, toneClass } from '@/ui/review/ReviewPanels';
+import { MoveTable, secondLine, toneClass } from '@/ui/review/ReviewPanels';
 import { Stepper } from '@/ui/review/Stepper';
 import { useWide } from '@/ui/review/useWide';
 import { moveSoundKind } from '@/ui/sound/moveSound';
@@ -29,25 +32,11 @@ import {
 } from './boardLine';
 import { useBoardSettings } from './boardSettings';
 import { useAnalysisBoard, type BoardView } from './useAnalysisBoard';
+import { lineTag, standing, type Standing } from './suggestions';
 import styles from './AnalysisScreen.module.css';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 
 type Tab = 'move' | 'lines' | 'moves';
-
-const KEY_ACTIONS: Record<string, BoardAction> = {
-  ArrowLeft: 'previous',
-  ArrowRight: 'next',
-  Home: 'first',
-  End: 'last',
-  f: 'flip',
-  F: 'flip',
-};
-
-function typingInto(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
 
 function over(fen: string): boolean {
   try {
@@ -88,8 +77,10 @@ export function AnalysisScreen() {
   const settings = useBoardSettings();
   const view = useAnalysisBoard(board, settings);
   const wide = useWide();
-  const [tab, setTab] = useState<Tab>('move');
+  // A phone opens on the engine's suggestions (the Lines, as cards); a wide screen on the Move panel.
+  const [tab, setTab] = useState<Tab>(() => (wide ? 'move' : 'lines'));
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [help, setHelp] = useState(false);
 
   // The moves go into the address, replacing it, so Back leaves the board in one step.
   const param = movesToParam(board.moves);
@@ -112,13 +103,17 @@ export function AnalysisScreen() {
     if (sound) playMoveSound(sound);
   }, []);
 
-  useEffect(() => {
+  // From the moment the board is drawn, as on the review (useReviewNavigation.ts).
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || typingInto(event.target)) return;
-      const action = KEY_ACTIONS[event.key];
-      if (!action) return;
+      if (dialogOpen()) return;
+      const action = shortcutFor(event.key);
+      // No line of the reader's own here to leave: Escape stays the browser's.
+      if (!action || action === 'exit') return;
       event.preventDefault();
-      go(action, event.repeat);
+      if (action === 'help') setHelp(true);
+      else go(action, event.repeat);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -150,7 +145,7 @@ export function AnalysisScreen() {
         type="button"
         aria-label={t.settingsButton}
         aria-haspopup="dialog"
-        className={`${styles.settingsButton} pressable`}
+        className={`${styles.settingsButton} tap-area pressable`}
         onClick={() => setSheetOpen(true)}
       >
         <Icon name="sliders" size={20} stroke={2.2} />
@@ -158,36 +153,30 @@ export function AnalysisScreen() {
     </header>
   );
 
+  const boardElement = (
+    <ReviewBoard
+      fen={fen}
+      lastMove={lastMove}
+      orientation={bottom}
+      palette={DEFAULT_PALETTE}
+      label={boardLabel}
+      ply={board.ply}
+      category={category}
+      stepped={board.stepped ?? false}
+      movable={over(fen) ? null : turn}
+      onMove={(uci, on) => {
+        if (on === fenAt(latest.current)) go({ play: uci });
+      }}
+      checking={false}
+      arrows={[
+        ...(settings.suggestion && best ? [{ uci: best, kind: 'best' as const }] : []),
+        ...(settings.threat && view.threat ? [{ uci: view.threat, kind: 'threat' as const }] : []),
+      ]}
+    />
+  );
+
   const boardBlock = (
     <>
-      <div className={review.boardRow}>
-        {settings.evalBar ? (
-          <EvalBar position={view.evaluation} bottom={bottom} />
-        ) : (
-          <span className={styles.noBar} />
-        )}
-        <ReviewBoard
-          fen={fen}
-          lastMove={lastMove}
-          orientation={bottom}
-          palette="blue"
-          label={boardLabel}
-          ply={board.ply}
-          category={category}
-          stepped={board.stepped ?? false}
-          movable={over(fen) ? null : turn}
-          onMove={(uci, on) => {
-            if (on === fenAt(latest.current)) go({ play: uci });
-          }}
-          checking={false}
-          arrows={[
-            ...(settings.suggestion && best ? [{ uci: best, kind: 'best' as const }] : []),
-            ...(settings.threat && view.threat
-              ? [{ uci: view.threat, kind: 'threat' as const }]
-              : []),
-          ]}
-        />
-      </div>
       <div className={styles.infoRow}>
         <span className={`${styles.opening} t-body w-600`}>
           {board.ply === 0 ? t.startPosition : (view.opening ?? '')}
@@ -198,49 +187,60 @@ export function AnalysisScreen() {
           </span>
         )}
       </div>
+      <div className={review.boardRow}>
+        {settings.evalBar ? (
+          <EvalBar position={view.evaluation} bottom={bottom} />
+        ) : (
+          <span className={styles.noBar} />
+        )}
+        {boardElement}
+      </div>
     </>
   );
-
   const shown: Tab = wide && tab === 'moves' ? 'move' : tab;
   const details = (
     <>
-      <Segmented
-        size="small"
-        kind="tabs"
-        label={t.tabsLabel}
-        value={shown}
-        onChange={setTab}
-        className={review.tabs}
-        options={[
-          { value: 'move', label: t.tabs.move, controls: 'analysis-panel' },
-          { value: 'lines', label: t.tabs.lines, controls: 'analysis-panel' },
-          ...(wide
-            ? []
-            : [{ value: 'moves' as const, label: t.tabs.moves, controls: 'analysis-panel' }]),
-        ]}
-      />
-      <section
-        id="analysis-panel"
-        role="tabpanel"
-        data-tab={shown}
-        className={`${review.panel} ${styles.panelScroll} squircle`}
-      >
-        {shown === 'move' && <MoveTab view={view} board={board} onRetry={view.retry} />}
-        {shown === 'lines' && (
-          <LinesTab view={view} board={board} onSettings={() => setSheetOpen(true)} />
-        )}
-        {shown === 'moves' &&
-          (lastPly === 0 ? (
-            <p className="t-body-lg c-2">{t.noMoves}</p>
-          ) : (
-            <AllMovesPanel
-              game={view.game}
-              state={view.state}
-              ply={board.ply}
-              onGoTo={(ply) => go({ goTo: ply })}
-            />
-          ))}
-      </section>
+      <div className={`${review.sheet} ${styles.sheet}`}>
+        <Tabs
+          label={t.tabsLabel}
+          value={shown}
+          onChange={setTab}
+          options={[
+            { value: 'move', label: t.tabs.move, controls: 'analysis-panel' },
+            { value: 'lines', label: t.tabs.lines, controls: 'analysis-panel' },
+            ...(wide
+              ? []
+              : [{ value: 'moves' as const, label: t.tabs.moves, controls: 'analysis-panel' }]),
+          ]}
+        />
+        <section
+          id="analysis-panel"
+          role="tabpanel"
+          data-tab={shown}
+          className={`${review.panel} ${styles.panelScroll}`}
+        >
+          {/* U8: the move on the board, read out after every step. */}
+          <p className="visually-hidden" aria-live="polite" data-board-said="">
+            {boardLabel}
+          </p>
+          {shown === 'move' && <MoveTab view={view} board={board} onRetry={view.retry} />}
+          {shown === 'lines' && (
+            <LinesTab view={view} board={board} onSettings={() => setSheetOpen(true)} />
+          )}
+          {shown === 'moves' &&
+            (lastPly === 0 ? (
+              <p className="t-body-lg c-2">{t.noMoves}</p>
+            ) : (
+              <MoveTable
+                compact
+                game={view.game}
+                state={view.state}
+                ply={board.ply}
+                onGoTo={(ply) => go({ goTo: ply })}
+              />
+            ))}
+        </section>
+      </div>
     </>
   );
 
@@ -256,7 +256,12 @@ export function AnalysisScreen() {
       docked={wide}
     />
   );
-  const sheet = <BoardSettingsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />;
+  const sheet = (
+    <>
+      <BoardSettingsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
+      <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
+    </>
+  );
 
   if (wide) {
     // The sheet sits outside the page, so it keeps the app's own side margin.
@@ -270,12 +275,15 @@ export function AnalysisScreen() {
           <div className={review.wideSide}>
             {header}
             {details}
-            <MoveTable
-              game={view.game}
-              state={view.state}
-              ply={board.ply}
-              onGoTo={(ply) => go({ goTo: ply })}
-            />
+            {/* No moves yet: no empty box. The step bar keeps its place at the foot (docked). */}
+            {view.game.moves.length > 0 && (
+              <MoveTable
+                game={view.game}
+                state={view.state}
+                ply={board.ply}
+                onGoTo={(ply) => go({ goTo: ply })}
+              />
+            )}
             {stepper}
           </div>
         </Page>
@@ -283,18 +291,184 @@ export function AnalysisScreen() {
       </>
     );
   }
+  // A phone or an upright iPad (Walnut + Forest, 2026-12-01, drawing FINAL 5, for beginners): the
+  // tabs Suggestions / Move / Moves (owner, 2026-12-01: no feature of the board is left out), the
+  // evaluation across the board in plain words with whose move it is, all in the room the review
+  // keeps above its board (the board does not move between them), then the board and the panel
+  // above the floating step bar. The page never scrolls.
+  const said = view.evaluation ? standingWords(t, standing(view.evaluation.score)) : t.thinking;
   return (
     <>
-      <Page mode="fixed" className={`${review.screen} ${styles.analysis}`}>
+      <Page mode="fixed" className={`${review.screen} ${styles.analysis} ${styles.phone}`}>
         {header}
-        <div className={`${review.column} ${styles.column}`}>
-          {boardBlock}
-          {details}
+        <div className="above-board">
+          <div className={styles.phoneTabs}>
+            <Tabs
+              label={t.tabsLabel}
+              value={shown}
+              onChange={setTab}
+              options={[
+                { value: 'lines', label: t.tabs.suggestions, controls: 'analysis-panel' },
+                { value: 'move', label: t.tabs.move, controls: 'analysis-panel' },
+                { value: 'moves', label: t.tabs.moves, controls: 'analysis-panel' },
+              ]}
+            />
+          </div>
+          <div className={`${review.column} ${styles.phoneColumn} ${styles.boardTop}`}>
+            {settings.evalBar && <EvalLine position={view.evaluation} />}
+            <div className={styles.standing}>
+              <span className={`${styles.said} ${review.ellipsis}`}>{said}</span>
+              <span className={`${styles.turn} c-3`}>
+                <span
+                  aria-hidden="true"
+                  className={turn === 'white' ? review.dotWhite : review.dotBlack}
+                />
+                {t.toMove(turn)}
+              </span>
+            </div>
+          </div>
         </div>
+        <div className={`${review.column} ${styles.phoneColumn}`}>{boardElement}</div>
+        <section id="analysis-panel" role="tabpanel" data-tab={shown} className={styles.phonePanel}>
+          {/* U8: the move on the board, read out after every step. */}
+          <p className="visually-hidden" aria-live="polite" data-board-said="">
+            {boardLabel}
+          </p>
+          {shown === 'lines' && (
+            <>
+              <p className={`${styles.tapHint} c-3`}>{t.tapToPlay}</p>
+              <Suggestions
+                view={view}
+                board={board}
+                turn={turn}
+                onPlay={(uci) => go({ play: uci })}
+                onSettings={() => setSheetOpen(true)}
+              />
+            </>
+          )}
+          {shown === 'move' && (
+            <>
+              {/* The opening, as above the board of a wide screen. */}
+              <p className={`${styles.openingLine} ${review.ellipsis} c-3`}>
+                {board.ply === 0 ? t.startPosition : (view.opening ?? '')}
+              </p>
+              <MoveTab view={view} board={board} onRetry={view.retry} />
+            </>
+          )}
+          {shown === 'moves' &&
+            (lastPly === 0 ? (
+              <p className="t-body-lg c-2">{t.noMoves}</p>
+            ) : (
+              <MoveTable
+                compact
+                game={view.game}
+                state={view.state}
+                ply={board.ply}
+                onGoTo={(ply) => go({ goTo: ply })}
+              />
+            ))}
+        </section>
         {stepper}
       </Page>
       {sheet}
     </>
+  );
+}
+
+function standingWords(t: ReturnType<typeof useMessages>['analysis'], shown: Standing): string {
+  switch (shown.kind) {
+    case 'equal':
+      return t.standing.equal;
+    case 'ahead':
+      return t.standing.ahead(shown.side, shown.by);
+    case 'mate':
+      return t.standing.mate(shown.side, shown.moves);
+    case 'over':
+      return t.standing.over;
+  }
+}
+
+/**
+ * The engine's lines as cards (Walnut + Forest, 2026-12-01, drawing FINAL 5): the figure, the
+ * first move large with its tag, the rest of the line in one grey line. A tap plays the first
+ * move on the board, as a move made by hand would be.
+ */
+function Suggestions({
+  view,
+  board,
+  turn,
+  onPlay,
+  onSettings,
+}: {
+  view: BoardView;
+  board: Board;
+  turn: Color;
+  onPlay(uci: string): void;
+  onSettings(): void;
+}) {
+  const t = useMessages().analysis;
+  const settings = useBoardSettings();
+  if (!settings.lines) {
+    return (
+      <p className={`${styles.suggestNote} t-body c-2`}>
+        {t.linesOff}{' '}
+        <button
+          type="button"
+          className={`${styles.linkInline} pressable tap-area`}
+          onClick={onSettings}
+        >
+          {t.turnOnInSettings}
+        </button>
+      </p>
+    );
+  }
+  if (view.failed) {
+    return (
+      <button type="button" className={`${review.retry} t-body pressable`} onClick={view.retry}>
+        {t.stopped}
+      </button>
+    );
+  }
+  const position = view.lines?.position;
+  if (!position) return <p className={`${styles.suggestNote} t-body c-2`}>{t.thinking}</p>;
+  if (position.lines.length === 0) {
+    return <p className={`${styles.suggestNote} t-body c-2`}>{t.gameOver}</p>;
+  }
+  const first = position.lines[0]!.score;
+  return (
+    <ul className={styles.cards}>
+      {position.lines.slice(0, 3).map((line, index) => {
+        const [move, ...rest] = line.san;
+        const uci = line.uci[0];
+        if (!move || !uci) return null;
+        const head = numberedLine(board.ply, [move]);
+        const tail = rest.slice(0, 4).join(', ');
+        const tag = lineTag(index, first, line.score, turn);
+        const score = formatScore(line.score);
+        return (
+          <li key={line.rank}>
+            <button
+              type="button"
+              aria-label={t.playLine(head, t.tags[tag], score)}
+              className={`${styles.card} ledge-card pressable`}
+              onClick={() => onPlay(uci)}
+            >
+              <span className={`${styles.cardScore} tabular`}>{score}</span>
+              <span className={styles.cardText}>
+                <span className={styles.cardFirst}>
+                  <span className={styles.cardMove}>{head}</span>
+                  <span className={`${styles.tag} ${styles[`tag-${tag}`] ?? ''}`}>
+                    {t.tags[tag]}
+                  </span>
+                </span>
+                {tail && <span className={`${styles.cardThen} c-3`}>{t.then(tail)}</span>}
+              </span>
+              <Icon name="chevron" size={18} stroke={2.2} className={`${styles.cardChevron} c-3`} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

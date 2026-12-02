@@ -42,3 +42,6 @@ public/engines/
 
 # release tests: previous release built once, both builds served locally (e2e/release/servers.ts)
 .release-cache/
+
+# Impeccable design tool: local-only settings and notes (owner, 2026-12-01)
+.impeccable/

@@ -9,7 +9,10 @@ import { qualityTone, type QualityTone } from './panel';
 
 export interface Badge {
   tone: QualityTone;
-  /** The mark in white, or an icon: 'book', 'star' (Best) or 'check' (Excellent, Good). */
+  /**
+   * The mark as text ("!", "?!", "?", "??", "×"), or an icon (BADGE_ICONS): 'sparkle' (Brilliant),
+   * 'star' (Best), 'check' (Excellent, Good) or 'book' (Book).
+   */
   mark: string;
   /** Brilliant only: a white callout with the name rises above the square for a moment. */
   callout: boolean;
@@ -18,11 +21,16 @@ export interface Badge {
 /** Badge marks that differ from the mark written after a move. */
 const ICON_MARKS: Partial<Record<QualityTone, string>> = {
   miss: '×', // the badge only: no mark is written after a Miss (owner, 2026-11-15)
+  // Drawings, not letters (owner, 2026-12-01): an open book, and a four-pointed sparkle.
   book: 'book',
+  brilliant: 'sparkle',
   best: 'star',
   excellent: 'check',
   good: 'check',
 };
+
+/** The marks that are drawn as icons (BadgeMark); every other mark is written as text. */
+export const BADGE_ICONS: ReadonlySet<string> = new Set(['sparkle', 'star', 'check', 'book']);
 
 /** Every category has a badge on the board (owner, 2026-11-15, second design). */
 export function badgeFor(category: MoveCategory): Badge | null {

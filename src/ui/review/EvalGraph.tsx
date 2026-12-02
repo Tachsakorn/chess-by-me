@@ -12,23 +12,14 @@ interface EvalGraphProps {
   ply: number;
   moments: readonly KeyMoment[];
   onGoTo(ply: number): void;
-  /** A line of the reader's own is on the board: the graph is about the game, so it fades. */
-  faded?: boolean;
 }
 
 /**
  * White's winning chances across the game (top = White winning), the move on the board, and a
  * dot at each turning point. Tap or drag to go to a move (BRIEF-UI 6.2, item 6). Fills from the
- * left while the analysis runs.
+ * left while the analysis runs. It sits in Summary, under the accuracies (UI v5).
  */
-export function EvalGraph({
-  positions,
-  lastPly,
-  ply,
-  moments,
-  onGoTo,
-  faded = false,
-}: EvalGraphProps) {
+export function EvalGraph({ positions, lastPly, ply, moments, onGoTo }: EvalGraphProps) {
   const label = useMessages().review.graphLabel;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -70,7 +61,7 @@ export function EvalGraph({
       ref={box}
       role="img"
       aria-label={label}
-      className={`${styles.graph}${faded ? ` ${styles.graphFaded}` : ''} squircle`}
+      className={styles.graph}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         jump(event);
@@ -99,7 +90,9 @@ export function EvalGraph({
                 cx={point.x}
                 cy={point.y}
                 r={moment.ply === ply ? GRAPH_DOT_R_CURRENT : GRAPH_DOT_R}
-                className={tone ? styles[`fill-${tone}`] : styles['fill-neutral']}
+                className={
+                  tone ? (styles[`mark-${tone}`] ?? styles[`fill-${tone}`]) : styles['fill-neutral']
+                }
               />
             );
           })}

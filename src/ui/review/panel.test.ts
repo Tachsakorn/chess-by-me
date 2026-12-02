@@ -6,7 +6,7 @@ import { buildAnalysis } from '@/analysis';
 import { expectedPoints } from '@/analysis/classify';
 import type { GameAnalysis, GameRecord, Score } from '@/contract';
 import { initialAnalysisState, stateFromAnalysis } from './analysisState';
-import { keyMoments, moveRows, moveText, numberedLine, qualityTone } from './panel';
+import { keyMoments, moveRows, moveText, numberedLine, qualityTone, rowScrollTop } from './panel';
 
 function load(folder: string) {
   const root = fileURLToPath(new URL(`../../../fixtures/${folder}/`, import.meta.url));
@@ -165,6 +165,41 @@ describe('moveRows', () => {
     };
     expect(moveRows(fromBlack)[0]).toEqual({ number: 1, white: null, black: 1 });
     expect(moveRows(fromBlack)[1]).toEqual({ number: 2, white: 2, black: 3 });
+  });
+});
+
+// The All Moves table scrolls to whole rows, so its first visible row is never cut by the top of
+// the sheet (owner, 2026-11-30: the U2b report showed half a row on an iPhone SE).
+describe('rowScrollTop', () => {
+  const h = 32;
+
+  it('keeps the scroll when the row is in view', () => {
+    expect(rowScrollTop({ top: 64, view: 100, index: 3, rowHeight: h })).toBe(64);
+  });
+
+  it('lines the row up with the top when it is above the view', () => {
+    expect(rowScrollTop({ top: 200, view: 100, index: 2, rowHeight: h })).toBe(64);
+  });
+
+  it('shows a row below the view whole, with a whole row at the top', () => {
+    // Row 7 ends at 256; a 100px view must start at 156 or later: the next whole row is 160.
+    const top = rowScrollTop({ top: 0, view: 100, index: 7, rowHeight: h });
+    expect(top).toBe(160);
+    expect(top % h).toBe(0);
+    expect(top + 100).toBeGreaterThanOrEqual(8 * h);
+    expect(top).toBeLessThanOrEqual(7 * h);
+  });
+
+  it('an iPhone SE view of 76px: the 8th move is shown with no half row above it', () => {
+    // As in the U2b report: three rows of 26 + 4 then scrolled by 10, the first row cut.
+    const top = rowScrollTop({ top: 0, view: 76, index: 7, rowHeight: h });
+    expect(top % h).toBe(0);
+    expect(top).toBeLessThanOrEqual(7 * h);
+    expect(top + 76).toBeGreaterThanOrEqual(8 * h);
+  });
+
+  it('a view smaller than a row shows the row from its top', () => {
+    expect(rowScrollTop({ top: 0, view: 20, index: 5, rowHeight: h })).toBe(160);
   });
 });
 

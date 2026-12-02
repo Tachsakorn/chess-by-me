@@ -2,16 +2,22 @@
   padding-bottom: var(--pad-bottom-34);
 }
 
+/* v6: Back and the title on one row (as drawn), the title 28/800 */
 .header {
   padding: var(--pad-top-56) var(--gutter) 0;
+  padding-left: 8px;
+  min-height: calc(var(--pad-top-56) + 44px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .title {
-  margin-top: 8px;
+  min-width: 0;
 }
 
 .group {
-  padding: 20px var(--gutter) 0;
+  padding: 18px var(--gutter) 0;
 }
 
 /* The real <select> lies over the whole row, invisible, so the system list opens (BRIEF-UI 6.6). */

@@ -1,0 +1,73 @@
+/* The list of keyboard shortcuts (U7): the sheet of ConfirmSheet.module.css. */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: var(--content-max);
+  max-height: none;
+  border: 0;
+  padding: 0;
+  border-radius: var(--r-box) var(--r-box) 0 0;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-hero);
+}
+.sheet::backdrop {
+  background: transparent;
+}
+.sheet[open] {
+  animation: rise var(--sheet-slide);
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.body {
+  padding: 20px var(--gutter) var(--pad-bottom-34);
+  display: flex;
+  flex-direction: column;
+}
+
+.list {
+  margin: 12px 0 0;
+}
+
+/* One shortcut a row: what it does on the left, its keys on the right, a hairline between rows. */
+.row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.row + .row {
+  border-top: var(--hairline);
+}
+
+.keys {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* A key cap: a small badge with a hairline outline. */
+.cap {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--hairline);
+  border-radius: var(--r-badge);
+  background: var(--fill);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.close {
+  margin-top: 16px;
+}

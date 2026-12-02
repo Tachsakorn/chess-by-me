@@ -1,0 +1,65 @@
+/*
+ * The side rail of a big screen (U7, the v5 desktop drawing): 88px of white along the left edge,
+ * a hairline on its right, the short wordmark, then the four places as 56px squares, the chosen
+ * one a tinted square with its icon and label in the deep accent (as the tab bar's pill).
+ * Only from 1024px wide; below that the tab bar capsule is the menu.
+ */
+.rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .rail {
+    position: fixed;
+    z-index: 10;
+    inset: 0 auto 0 0;
+    width: var(--rail-width);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border-right: var(--hairline);
+  }
+}
+
+.mark {
+  margin: 8px 0 14px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.dot {
+  color: var(--accent);
+}
+
+.item {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-button);
+  color: var(--text-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+@media (hover: hover) {
+  .item:not(.on):hover {
+    background: var(--hover-fill);
+  }
+}
+
+.on {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+
+/* Every screen with the rail starts right of it. */
+@media (min-width: 1024px) {
+  .room {
+    padding-left: var(--rail-width);
+  }
+}

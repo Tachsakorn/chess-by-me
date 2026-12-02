@@ -26,12 +26,14 @@ test('pgn only - Settings from Connect and from Search', async ({ page }) => {
 
 test('pgn only - My Games shows the games opened, without an account', async ({ page }) => {
   await noAccount(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('form', { name: 'Review any game' })
     .getByRole('textbox')
     .fill('[White "Pasted White"]\n[Black "Pasted Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 *');
-  await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click();
+  await page
+    .getByRole('form', { name: 'Review any game' })
+    .getByRole('button', { name: 'Review' })
+    .click();
   await page.waitForURL(/\/review\//);
   await page.goto('/games');
   await expect(page).toHaveURL(/\/games$/);
@@ -42,7 +44,7 @@ test('pgn only - My Games shows the games opened, without an account', async ({ 
   await expect(page).toHaveURL(/\/connect$/);
 });
 
-test('pgn only - with an account nothing changes on Search, and Home keeps its avatar', async ({
+test('pgn only - with an account nothing changes on Search, and Home keeps its way to Settings', async ({
   page,
 }) => {
   await page.goto('/dev/seed/?go=%2Fsearch');
@@ -50,5 +52,6 @@ test('pgn only - with an account nothing changes on Search, and Home keeps its a
   await page.locator('h1').first().waitFor();
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'My account' })).toHaveText('N');
+  // U4: the gear of the v6 drawing, not the avatar.
+  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
 });

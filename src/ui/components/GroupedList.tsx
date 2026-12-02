@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from './Icon';
+import type { IconName } from './icons';
 import styles from './GroupedList.module.css';
 
-/** A grey group of rows with an optional heading and note under it (BRIEF-UI 5.5). */
+/**
+ * A white list of rows with an optional uppercase heading and a note under it (UI v5). `card`
+ * (v6, Settings): the rows in a ledge card inside the page margins instead, 56 high, each with an
+ * icon chip.
+ */
 export function Group({
   title,
   note,
   children,
   className,
   noteClassName,
+  card = false,
 }: {
   title?: string;
   note?: string;
@@ -17,11 +23,12 @@ export function Group({
   className?: string;
   /** The note sits 16px in under Settings groups and flush under Search's (as drawn). */
   noteClassName?: string;
+  card?: boolean;
 }) {
   return (
-    <section className={className}>
-      {title && <h2 className={`${styles.title} t-caption w-600 c-3`}>{title}</h2>}
-      <div className={`${styles.group} squircle`}>{children}</div>
+    <section className={`${card ? styles.cardGroup : ''} ${className ?? ''}`}>
+      {title && <h2 className={`${styles.title} t-overline c-3`}>{title}</h2>}
+      <div className={card ? `${styles.card} ledge-card` : styles.group}>{children}</div>
       {note && <p className={`${noteClassName ?? styles.note} t-caption c-3`}>{note}</p>}
     </section>
   );
@@ -29,6 +36,8 @@ export function Group({
 
 interface RowProps {
   label: ReactNode;
+  /** v6: an icon chip before the label (rows of a `card` group). */
+  icon?: IconName;
   value?: ReactNode;
   /** A green dot before the value: the account is connected. */
   dot?: boolean;
@@ -54,13 +63,16 @@ export function SwitchRow({
   label,
   checked,
   onChange,
+  icon,
 }: {
   label: string;
   checked: boolean;
   onChange(checked: boolean): void;
+  icon?: IconName;
 }) {
   return (
     <label className={`${styles.row} ${styles.leads} pressable`}>
+      {icon && <RowIcon name={icon} />}
       <span className={`${styles.label} t-row`}>{label}</span>
       <input
         type="checkbox"
@@ -73,9 +85,34 @@ export function SwitchRow({
   );
 }
 
+/**
+ * A row of a `card` group with its control on the right instead of a value (U5, Mirror setup:
+ * Play as and Mode as segmented controls, as drawn). The control names itself (aria-label).
+ */
+export function ControlRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={`${styles.row} ${styles.controlRow}`}>
+      <span aria-hidden="true" className={`${styles.label} t-row`}>
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** The 36px chip of a Settings row (v6): the icon 55% of it, accent. */
+function RowIcon({ name }: { name: IconName }) {
+  return (
+    <span aria-hidden="true" className={`${styles.rowIcon} icon-chip icon-chip-sm`}>
+      <Icon name={name} size={20} stroke={2.3} />
+    </span>
+  );
+}
+
 /** One 48px row: label, value, chevron when it leads somewhere. */
 export function Row({
   label,
+  icon,
   value,
   dot,
   to,
@@ -90,6 +127,7 @@ export function Row({
   const leads = Boolean(to || onClick || href || overlay);
   const body = (
     <>
+      {icon && <RowIcon name={icon} />}
       <span className={`${styles.label} t-row`}>{label}</span>
       {dot && (
         <span className={styles.dot} role="img" aria-label={dotLabel} aria-hidden={!dotLabel} />

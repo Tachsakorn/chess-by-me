@@ -218,3 +218,27 @@ export function moveRows(game: GameRecord): MoveRow[] {
   }
   return rows;
 }
+
+/**
+ * Where a list of rows `rowHeight` tall should scroll so that row `index` is in view, whole, and
+ * the top of the view falls on the top of a row: no half row above the move on the board (owner,
+ * 2026-11-30). A row already in view leaves the scroll as it is; `top` and `view` are the list's
+ * scrollTop and its height.
+ */
+export function rowScrollTop({
+  top,
+  view,
+  index,
+  rowHeight,
+}: {
+  top: number;
+  view: number;
+  index: number;
+  rowHeight: number;
+}): number {
+  const start = index * rowHeight;
+  const end = start + rowHeight;
+  if (start < top || view < rowHeight) return start;
+  if (end > top + view) return Math.ceil((end - view) / rowHeight) * rowHeight;
+  return top;
+}

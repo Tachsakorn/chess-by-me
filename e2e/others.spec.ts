@@ -26,8 +26,7 @@ test('others - a pasted PGN with two games says the first opens, and is found ag
   page,
 }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill(`${pgn('lichess-HKl8S22m')}\n\n${pgn('lichess-f6WkG3uO')}`);
   await expect(sheet.getByRole('status')).toHaveText(
     'This PGN has 2 games. The first one will open (ni5hu – raphapap).',
@@ -59,8 +58,7 @@ test('others - a pasted PGN with two games says the first opens, and is found ag
 // Security audit 2026-11-29, S-02: a long PGN is read only as far as the note needs.
 test('others - a pasted PGN with many games is counted up to 20', async ({ page }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   const many = Array.from({ length: 25 }, () => pgn('lichess-HKl8S22m')).join('\n\n');
   await sheet.getByRole('textbox').fill(many);
   await expect(sheet.getByRole('status')).toHaveText(

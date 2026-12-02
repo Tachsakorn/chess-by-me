@@ -82,10 +82,7 @@
 }
 
 .primary {
-  height: 52px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
+  width: 100%;
 }
 /* "Checking…" keeps the button's look; only Continue with an empty field is dimmed. */
 .primary.checking:disabled {

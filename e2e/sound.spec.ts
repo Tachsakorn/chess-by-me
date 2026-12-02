@@ -47,7 +47,8 @@ test('sound - the end of the game and a check', async ({ page }) => {
   await open(page, 76);
   await page.keyboard.press('ArrowRight'); // 39. Rag7+
   await expect(panel(page)).toContainText('Rag7+');
-  await page.getByRole('button', { name: 'Go to end' }).click();
+  // A phone has no Go to end button since Walnut + Forest (2026-12-01): the End key.
+  await page.keyboard.press('End');
   await page.keyboard.press('ArrowLeft'); // takes back 43. Rh8#
   await page.keyboard.press('ArrowRight'); // 43. Rh8#: the game ends
   await expect.poll(() => sounds(page)).toEqual(['check', 'end', 'end']);
@@ -55,15 +56,16 @@ test('sound - the end of the game and a check', async ({ page }) => {
 
 test('sound - silent for a jump, a tap on the graph and a held step button', async ({ page }) => {
   await open(page, 30);
-  await page.getByRole('button', { name: 'Go to start' }).click();
-  await page.getByRole('button', { name: 'Go to end' }).click();
   await page.keyboard.press('Home');
   await page.keyboard.press('End');
+  // The graph is in Summary (UI v5).
+  await page.getByRole('tab', { name: 'Summary', exact: true }).click();
   const graph = page.getByRole('img', { name: /Evaluation across the game/ });
   await graph.click({ position: { x: 60, y: 20 } });
   await graph.click({ position: { x: 200, y: 20 } });
   await page.waitForTimeout(300);
   expect(await sounds(page)).toEqual([]);
+  await page.getByRole('tab', { name: 'Move', exact: true }).click();
 
   // Held down: the first step is the tap and sounds; the steps that repeat do not.
   await page.keyboard.press('Home');
@@ -72,10 +74,12 @@ test('sound - silent for a jump, a tap on the graph and a held step button', asy
   await page.mouse.down();
   await page.waitForTimeout(1_100);
   await page.mouse.up();
+  // The move on the board, from the move strip (a phone since Walnut + Forest, 2026-12-01).
   const ply = Number(
-    await panel(page)
-      .locator('.t-move-title')
-      .textContent()
+    await page
+      .getByRole('list', { name: 'Moves', exact: true })
+      .locator('[aria-current="true"]')
+      .getAttribute('aria-label')
       .then((t) => t?.match(/^(\d+)/)?.[1]),
   );
   expect(ply).toBeGreaterThanOrEqual(2); // move 2 or later: it stepped several times

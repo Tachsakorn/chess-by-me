@@ -21,7 +21,7 @@ const HOLD_STEP = 120;
  * Holding a step button keeps stepping every 120ms (BRIEF-UI 6.2, item 9). A tap steps once; a
  * press from the keyboard (Enter, Space) arrives as a click and also steps once.
  */
-function HoldButton({
+export function HoldButton({
   label,
   disabled,
   className,
@@ -76,13 +76,14 @@ function HoldButton({
   );
 }
 
-/** The floating glass bar that steps through the game (BRIEF-UI 6.2, item 9). */
+/** The floating capsule that steps through the game (UI v6): a 60px accent circle for next, on a
+ *  deep blue ledge (56 on a short screen). */
 export function Stepper({ can, onAction, docked = false }: StepperProps) {
   const text = useMessages().review.stepper;
   return (
     <nav
       aria-label={text.label}
-      className={`${floating.glass} ${styles.stepper}${docked ? ` ${styles.docked}` : ''}`}
+      className={`${floating.capsule} ${styles.stepper}${docked ? ` ${styles.docked}` : ''}`}
     >
       <button
         type="button"
@@ -91,7 +92,7 @@ export function Stepper({ can, onAction, docked = false }: StepperProps) {
         className={`${styles.stepButton} pressable`}
         onClick={() => onAction('first')}
       >
-        <Icon name="first" size={22} stroke={2.2} />
+        <Icon name="first" size={24} stroke={2.3} />
       </button>
       <HoldButton
         label={text.previous}
@@ -99,15 +100,15 @@ export function Stepper({ can, onAction, docked = false }: StepperProps) {
         className={styles.stepButton!}
         onStep={(repeat) => onAction('previous', repeat)}
       >
-        <Icon name="back" size={24} stroke={2.4} />
+        <Icon name="back" size={24} stroke={2.3} />
       </HoldButton>
       <HoldButton
         label={text.next}
         disabled={!can.next}
-        className={styles.stepNext!}
+        className={`${styles.stepNext!} ledge-press`}
         onStep={(repeat) => onAction('next', repeat)}
       >
-        <Icon name="chevron" size={24} stroke={2.4} />
+        <Icon name="chevron" size={28} stroke={2.8} />
       </HoldButton>
       <button
         type="button"
@@ -116,7 +117,7 @@ export function Stepper({ can, onAction, docked = false }: StepperProps) {
         className={`${styles.stepButton} pressable`}
         onClick={() => onAction('last')}
       >
-        <Icon name="last" size={22} stroke={2.2} />
+        <Icon name="last" size={24} stroke={2.3} />
       </button>
       <button
         type="button"
@@ -124,7 +125,7 @@ export function Stepper({ can, onAction, docked = false }: StepperProps) {
         className={`${styles.stepButton} pressable`}
         onClick={() => onAction('flip')}
       >
-        <Icon name="flip" size={22} stroke={2.2} />
+        <Icon name="flip" size={24} stroke={2.3} />
       </button>
     </nav>
   );

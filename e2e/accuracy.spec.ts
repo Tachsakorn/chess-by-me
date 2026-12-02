@@ -16,8 +16,7 @@ test('accuracy - a dash for the side that made no move, on the review screen and
   page,
 }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   // White moved once and Black resigned without a move.
   await sheet
     .getByRole('textbox')
@@ -36,7 +35,7 @@ test('accuracy - a dash for the side that made no move, on the review screen and
   await page.goto('/games');
   await page.getByRole('tab', { name: 'Others' }).click();
   await expect(page.getByRole('link', { name: /Mover – Resigner/ })).toBeVisible();
-  await expect(page.getByText(/^\d+\.\d · —$/)).toBeVisible();
+  await expect(page.getByText(/^W \d+\.\d · B —$/)).toBeVisible();
 });
 
 test("accuracy - a dash on Home's Continue card and in the account's games", async ({ page }) => {
@@ -70,7 +69,7 @@ test("accuracy - a dash on Home's Continue card and in the account's games", asy
   // My Games: the user's own accuracy, which is the dash.
   await page.goto('/games');
   await expect(page.getByRole('link', { name: /Mover/ }).first()).toBeVisible();
-  await expect(page.getByText('—', { exact: true })).toBeVisible();
+  await expect(page.getByText('— accuracy', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Analyze/ })).toHaveCount(0);
 
   // Home: the Continue card, the newest analysed game.

@@ -59,8 +59,8 @@
 
 /* The signature is always Inter, as drawn. */
 .signature {
-  font: 800 12px var(--font-inter);
-  letter-spacing: -0.02em;
+  font: 600 12px var(--font-num);
+  letter-spacing: 0;
   color: var(--text);
 }
 .me {

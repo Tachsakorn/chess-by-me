@@ -15,12 +15,12 @@ export function LicensesScreen() {
         <BackButton />
         <h1 className={`${styles.title} t-large-title`}>{text.title}</h1>
       </header>
-      <Group note={text.note} className={styles.group}>
+      <Group card note={text.note} className={styles.group}>
         {LICENSES.map((item) => (
-          <Row key={item.name} label={item.name} value={item.license} />
+          <Row key={item.name} label={item.name} value={item.license} href={item.href} />
         ))}
       </Group>
-      <Group className={styles.group}>
+      <Group card className={styles.group}>
         <Row label={text.notices} href="/THIRD-PARTY-NOTICES.txt" />
         {SOURCE_CODE_URL && <Row label={text.source} href={SOURCE_CODE_URL} />}
       </Group>

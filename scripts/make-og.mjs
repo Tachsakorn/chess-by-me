@@ -1,5 +1,5 @@
 // Builds the picture a shared link shows (Open Graph / Twitter card), 1200x630, from the app's own
-// design: the white ground, the app icon, Inter, and a board in the blue set with the
+// design: the white ground, the app icon, Nunito Sans, and a board in the blue set with the
 // cburnett pieces (the same pieces the app draws, GPL-2.0-or-later, see docs/STACK.md). No
 // screenshot of the app, so no account name can end up in it (owner, 2026-11-16).
 //
@@ -34,7 +34,7 @@ function piece(letter) {
 
 /** Fonts as data: URLs, so the page needs no server. */
 function font(path) {
-  return `data:font/woff2;base64,${readFileSync(join(root, 'node_modules/@fontsource', path)).toString('base64')}`;
+  return `data:font/woff2;base64,${readFileSync(join(root, 'node_modules/@fontsource-variable', path)).toString('base64')}`;
 }
 
 const FEN = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R';
@@ -62,16 +62,14 @@ const board = squares
   .join('');
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: Inter; font-weight: 400; src: url(${font('inter/files/inter-latin-400-normal.woff2')}); }
-@font-face { font-family: Inter; font-weight: 600; src: url(${font('inter/files/inter-latin-600-normal.woff2')}); }
-@font-face { font-family: Inter; font-weight: 700; src: url(${font('inter/files/inter-latin-700-normal.woff2')}); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 200 1000; src: url(${font('nunito-sans/files/nunito-sans-latin-wght-normal.woff2')}); }
 html, body { margin: 0; width: 1200px; height: 630px; background: #ffffff; color: #1d1d1f; }
-body { font-family: Inter, sans-serif; display: flex; align-items: center; gap: 64px; padding: 0 72px; box-sizing: border-box; }
+body { font-family: 'Nunito Sans', sans-serif; display: flex; align-items: center; gap: 64px; padding: 0 72px; box-sizing: border-box; }
 .text { flex: 1; display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; gap: 20px; }
 .brand svg { width: 72px; height: 72px; border-radius: 16px; }
-.name { font-size: 56px; font-weight: 700; letter-spacing: -0.02em; }
-.en { margin-top: 40px; font-size: 44px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.name { font-size: 56px; font-weight: 600; }
+.en { margin-top: 40px; font-size: 44px; line-height: 1.15; font-weight: 600; }
 .small { margin-top: 32px; font-size: 24px; line-height: 1.4; font-weight: 400; color: #6e6e73; }
 .board { width: 456px; height: 456px; flex: none; display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 12px; overflow: hidden; }
 .board div { position: relative; }
@@ -88,7 +86,7 @@ body { font-family: Inter, sans-serif; display: flex; align-items: center; gap: 
 const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html);
-await page.evaluate("document.fonts.ready");
+await page.evaluate('document.fonts.ready');
 const out = join(root, 'public/og-v2.png');
 await page.screenshot({ path: out, clip: { x: 0, y: 0, width: 1200, height: 630 } });
 await browser.close();

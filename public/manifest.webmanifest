@@ -4,8 +4,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#fbf6ee",
+  "background_color": "#fbf6ee",
   "share_target": {
     "action": "/share",
     "method": "GET",

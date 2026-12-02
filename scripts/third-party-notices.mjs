@@ -39,7 +39,7 @@ const CREDITS = `Credits that are not packages
   (c) Chess.com, LLC, https://github.com/nmrugg/stockfish.js, version 17.1.0; NNUE network by
   Linmiao Xu. The source of the WebAssembly engine this app serves is at
   https://github.com/nmrugg/stockfish.js (tag v17.1.0) and https://github.com/official-stockfish/Stockfish.
-- Inter by Rasmus Andersson and the Inter Project Authors (OFL-1.1). Served from this site,
+- Nunito Sans by the Nunito Sans Project Authors (OFL-1.1). Served from this site,
   through Fontsource.
 `;
 
@@ -54,7 +54,9 @@ const isGpl3 = (text) => /GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007/.
 
 /** The notices file for these package names. */
 export function buildNotices(packages) {
-  const names = [...new Set([...packages, 'stockfish'])]
+  // Stockfish and the font are not JavaScript modules of the bundle (the engine is copied, the font
+  // file is named by src/styles/fonts.css), so they are added by name.
+  const names = [...new Set([...packages, 'stockfish', '@fontsource-variable/nunito-sans'])]
     .filter((name) => !name.startsWith('@types/') && name !== 'csstype')
     .sort((a, b) => a.localeCompare(b));
   const sections = [];

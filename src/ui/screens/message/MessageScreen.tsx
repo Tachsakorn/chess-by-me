@@ -1,5 +1,6 @@
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import styles from './MessageScreen.module.css';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -19,20 +20,16 @@ export function MessageScreen({
 }) {
   return (
     <main className={styles.page}>
-      <MiniBoard fen={START} lastMove={null} palette="blue" className={styles.board} />
+      <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />
       <h1 className={`${styles.title} t-large-title`}>{title}</h1>
       <p className={`${styles.body} t-body-lg c-2`}>{body}</p>
       <div className={styles.spacer} />
       {!action ? null : action.href ? (
-        <a href={action.href} className={`${styles.primary} t-nav-title pressable`}>
+        <a href={action.href} className={`${styles.primary} btn-primary`}>
           {action.label}
         </a>
       ) : (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className={`${styles.primary} t-nav-title pressable`}
-        >
+        <button type="button" onClick={action.onClick} className={`${styles.primary} btn-primary`}>
           {action.label}
         </button>
       )}

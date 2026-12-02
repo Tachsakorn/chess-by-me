@@ -1,69 +1,155 @@
 /*
- * Design tokens. DESIGN.md (from docs/ui-redesign/BRIEF-UI.md section 2) is the source of truth;
- * change a value there first, then here. Components use these variables and never write a
- * colour, size, radius or shadow of their own.
+ * Design tokens. DESIGN.md is the source of truth (UI v5, owner 2026-11-29: the v3 brief, its
+ * addendum and docs/ui-v3-plan.md; UI v6 "warmer", owner 2026-11-30: the v6 addendum wins where
+ * they differ); change a value there first, then here. Components use these
+ * variables and never write a colour, size, radius or shadow of their own.
+ * Every pair the app draws is checked against WCAG AA in contrast.test.ts.
  */
 :root {
-  /* colour: ground and text */
+  /* colour: ground and text (v5) */
+  /* the white of lists, sheets, cards and the floating bars */
   --bg: #ffffff;
-  --text: #1d1d1f;
-  --text-2: #6e6e73;
-  /* owner, 2026-11-15: the drawing's #8e8e93 fails WCAG AA (3.26:1); the same grey as --text-2 */
-  --text-3: #6e6e73;
-  --text-clock: #48484a;
-  --fill: #f4f4f5;
-  --chevron: #c7c7cc;
-  --hairline-color: rgba(0, 0, 0, 0.08);
-  --hairline: 0.5px solid var(--hairline-color);
-  --dark-card: #1c1c1e;
-  --dark-card-text-2: #a1a1a6;
-  --eval-fill: #e3e3e8;
-  --primary: #1d1d1f;
+  /* the page behind them (screens take it in U2 onwards) */
+  --ground: #fbf6ee;
+  --text: #2a1b12;
+  /* v5 secondary text, 7.04:1 on white, 6.26 on --fill */
+  --text-2: #6a5444;
+  --text-3: #6a5444;
+  --text-clock: #2a1b12;
+  /* a grey group, until each screen moves to white lists on --ground */
+  --fill: #f7f1e8;
+  --chevron: var(--border-strong);
+  --hairline-color: #eadfcf;
+  --hairline: 1px solid var(--hairline-color);
+  /* the outline of a secondary button, a segmented control, a chip: the addendum's #9fb0c5 is only
+     2.21:1 on white; this is the lightest shade of it that is 3:1 on white, ground and --fill */
+  --border-strong: #8a7058;
+  --border-width: 1.5px;
+  --dark-card: #2a1b12;
+  --dark-card-text-2: #c9b8a4;
+  --eval-fill: var(--chip-neutral);
+  /* the one accent (Walnut + Forest, owner 2026-12-01, "Fresh grass"): fills, icons of 24px and
+     more, borders, progress. Never text: 3.0:1 on white. Green words take --accent-deep. White on
+     it is 3.2:1, large bold text only (reported to the owner, 2026-12-01) */
+  --accent: #5ba02c;
+  /* pressed accent, every green word (4.87:1 on white), the icon and label of the selected tab */
+  --accent-deep: #3e7a1b;
+  --accent-tint: #e6f3d8;
+  /* the brief's tint 2: a fill with no words on it (--accent-deep is 4.16:1 on it) */
+  --accent-tint-2: #d9ebc5;
+  /* The edge colour of a card, a field, the tab bar and the stepper (1.39:1 on --ground, decorative
+     like the hairline). Flat cards (owner, 2026-12-01): a card's edge is 1.5px all round in this
+     colour; only buttons keep a thick bottom edge (the deep accent under a primary button). */
+  --ledge: #dccdb6;
+  --ledge-width: 4px;
+  /* a flat card's edge, and the clear border that keeps its old size (base.css .ledge-card) */
+  --card-edge: var(--border-width) solid var(--ledge);
+  --card-border-clear: var(--border-width) solid transparent;
+  --ledge-pressed: 2px;
+  --accent-ledge: var(--accent-deep);
+  /* v6: the rounded square behind an icon on Board (46) and Settings (36): accent on it 5.81:1 */
+  --chip-bg: #e6f3d8;
+  /* the amber chip of "Play your Mirror": its icon 4.58:1 on it */
+  --chip-amber-bg: #fff1d6;
+  --chip-amber: #8c6811;
+  /* Walnut + Forest: the Mirror tile (Home hero), an espresso square with a caramel knight and
+     its cream mirror image */
+  --mirror-tile: #3b281e;
+  --mirror-knight-l: #c49a6c;
+  --mirror-knight-r: #f5ede0;
+  /* Walnut + Forest: the graph's ground and a neutral chip or progress track */
+  --graph-bg: #f2e9da;
+  --chip-neutral: #efe6d6;
+  /* v6: the round back button and the "Depth 18" pill */
+  --back-bg: var(--chip-neutral);
+  /* v6: a rating that went down; one that went up is --positive */
+  --negative: #b02a15;
+  /* v6: the result chip of a recent game (W / L / D), text on its ground */
+  --result-win-bg: #e3f2e7;
+  --result-win: #1a6b3f;
+  --result-loss-bg: #fbe6e1;
+  --result-loss: #b02a15;
+  --result-draw-bg: var(--chip-neutral);
+  --result-draw: #6a5444;
+  /* Walnut + Forest: the bar of Games' summary card (won, drawn, lost), decorative: the counts
+     under it say the same in words */
+  --result-win-bar: var(--accent);
+  --result-draw-bar: #d8c9b0;
+  --result-loss-bar: #d9674e;
+  --primary: var(--accent);
+  --primary-pressed: var(--accent-deep);
   --on-primary: #ffffff;
-  --surface: #ffffff; /* the white of a selected segment, a badge, a chip */
-  /* the on/off switch of a Settings row (owner, 2026-11-16: Sound); the knob is --surface */
-  --switch-on: var(--primary);
-  /* 3.3:1 on the grey group (--fill), WCAG AA for a control (1.4.11) */
-  --switch-off: #86868b;
-  /* a destructive action (Disconnect, delete what is saved): the Blunder red */
+  /* the selected segment or filter chip: ink, not blue */
+  --selected: var(--text);
+  --on-selected: #ffffff;
+  --surface: #ffffff; /* a badge, a chip, a secondary button */
+  /* a rating that went up (Home, v6 #1a6b3f, 6.52:1 on white) */
+  --positive: #1a6b3f;
+  /* the on/off switch of a Settings row; the knob is --surface */
+  --switch-on: var(--accent-deep);
+  --switch-off: var(--border-strong);
+  /* a destructive action (Resign, Disconnect, delete what is saved): the Blunder colour */
   --danger: var(--q-blunder);
+  /* v6: the ledge under a red (destructive) button */
+  --q-blunder-ledge: #8f2414;
 
-  /* colour: move quality. Small dots, move text and the board badge only, never a large ground.
-     The same colour for one category everywhere: badge, dots in Move/Summary, graph dots
-     (owner, 2026-11-15). */
+  /* colour: move quality (symbol + colour + label, never colour alone). The icon colours are the
+     ones of the live app, 1.4.1 on main (owner, 2026-11-30): board badge, the dot in the label,
+     the list badges and the graph dots all use them, unchanged. Only the coloured category word
+     takes a darker -text shade where it is under 4.5:1 on white, --ground or --fill. */
   --q-brilliant: #0e7c86;
+  --q-brilliant-text: #0e7a84;
   --q-great: #1a7f4b;
-  --q-best: #5a9b3b; /* owner, 2026-11-15 (second badge design) */
-  --q-excellent: #7fae5a; /* owner, 2026-11-15 */
-  --q-good: #5e7f4e; /* owner, 2026-11-15: Good's tick and its dot */
-  --q-good-bg: #e6eedf; /* owner, 2026-11-15: Good's badge ground */
-  --q-book: #9c7a54; /* owner, 2026-11-15 */
-  --q-inaccuracy: #d9a21b; /* owner, 2026-11-15 (was #b7791f) */
+  --q-great-text: #1a7e4b;
+  --q-best: #5a9b3b;
+  --q-best-text: #487b2f;
+  --q-excellent: #7fae5a;
+  --q-good: #5e7f4e;
+  --q-good-bg: #e6eedf; /* Good's badge ground; its tick is --q-good (as on main) */
+  --q-good-text: #587749;
+  /* v6: the Excellent word in its pill (its icon green is 2.59:1 on white) */
+  --q-excellent-text: #48762e;
+  --q-book: #9c7a54;
+  --q-book-text: #876949;
+  --q-inaccuracy: #d9a21b;
+  --q-inaccuracy-text: #8c6811;
   --q-mistake: #e8590c;
+  --q-mistake-text: #be490a;
   --q-miss: var(--q-mistake);
   --q-blunder: #c4321c;
-  /* Move text in All Moves (owner, 2026-11-15): darker than the dots so it passes WCAG AA.
-     Book has no text colour there. */
-  --q-inaccuracy-text: #966319;
-  --q-mistake-text: #bc480a;
-  /* Best, Excellent, Good: neutral dot, no badge */
+  /* v6: the category pill of the Move panel, the icon colour at 8% on white; the word in the
+     -text shade is at least 4.5:1 on it (contrast.test.ts) */
+  --q-brilliant-tint: #ecf5f5;
+  --q-great-tint: #edf5f1;
+  --q-best-tint: #f2f7ef;
+  --q-excellent-tint: #f5f9f2;
+  --q-good-tint: #f2f5f1;
+  --q-book-tint: #f7f4f1;
+  --q-inaccuracy-tint: #fcf8ed;
+  --q-mistake-tint: #fdf2ec;
+  --q-blunder-tint: #faefed;
+  /* Best, Excellent, Good in the move list: neutral dot, no badge */
   --q-neutral: var(--text-3);
 
-  /* the quality badge on the review board (owner, 2026-11-15) */
+  /* the quality badge on the review board: a white glyph on every colour, as on main */
   --badge-mark: #ffffff;
   --badge-border-width: 1.5px;
-  /* trying a move (owner, 2026-11-16): the badge and the dot while the engine checks it */
-  /* 1.2: was #8e8e93, 2.97:1 as a dot on --fill (3:1 for a graphic) */
-  --q-checking: #8d8d92;
+  /* trying a move: the badge and the dot while the engine checks it, 3:1 on white/ground/fill */
+  --q-checking: #8a7a6c;
 
-  /* the evaluation bar of the review (owner, 2026-11-15) */
+  /* the evaluation bar (owner, 2026-11-15): flush with the board, the block's left corners (v5) */
   --eval-white: #ffffff;
-  --eval-black: #3a3a3c;
-  --eval-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
-  --eval-mid: rgba(142, 142, 147, 0.55);
-  --eval-radius: 7px;
+  --eval-black: #2a1b12;
+  --eval-mid: rgba(138, 112, 88, 0.55);
+  --eval-radius: var(--r-board) 0 0 var(--r-board);
 
-  /* colour: boards (light / dark squares) */
+  /* colour: boards (light / dark squares). Walnut + Forest (owner, 2026-12-01): the wood board is
+     the board of every big board and of the small boards with no colours of their own */
+  --board-wood-l: #f0d9b5;
+  --board-wood-d: #b58863;
+  /* the last move on wood: rgba(250, 204, 21, 0.42) over each wood square, written opaque */
+  --board-wood-hl-l: #f4d472;
+  --board-wood-hl-d: #d2a542;
   --board-blue-l: #e3eaf3;
   --board-blue-d: #8ea6c6;
   --board-green-l: #e7efdf;
@@ -74,26 +160,29 @@
   --board-purple-d: #a497c6;
   /* the coordinates written on the review board: the other square's shade, 2.06:1. Below WCAG AA
      on purpose: the owner kept the original look (2026-11-26) */
-  --board-coord-on-light: var(--board-blue-d);
-  --board-coord-on-dark: var(--board-blue-l);
-  --board-hl-l: #f2e7a6;
-  --board-hl-d: #d3bd62;
+  --board-coord-on-light: var(--board-wood-d);
+  --board-coord-on-dark: var(--board-wood-l);
+  /* the last move (v5): rgba(250, 204, 21, 0.42) over the square, written as the colour it gives
+     on each square so the board and the SVG thumbnails can paint it opaque */
+  --board-last: rgba(250, 204, 21, 0.42);
+  --board-hl-l: #eddd96;
+  --board-hl-d: #bbb67c;
   /* where the picked-up piece can go: a dot, or a ring on a piece it can take (owner, 2026-11-16) */
-  --board-dest: rgba(17, 24, 39, 0.24);
+  --board-dest: rgba(42, 27, 18, 0.24);
 
   /* colour: course covers */
   --course-red: #e5322d;
   --course-blue: #2563eb;
   --course-pink: #d6336c;
   /* amber: 2.22:1 on --fill, below AA on purpose (owner kept the original, 2026-11-26).
-     green 1.2: was #16a34a (2.998), now 3:1 */
+     green: 3:1 on --fill (1.2: #16a34a; v5: #16a24a was 2.96 on the new --fill) */
   --course-amber: #e8930c;
-  --course-green: #16a24a;
+  --course-green: #159f48;
 
   /* avatar: the one gradient the drawings allow */
   /* the white initial: 2.27:1 at the top, below AA on purpose (owner kept the drawing's
      colours, 2026-11-26) */
-  --avatar-bg: linear-gradient(180deg, #a9abbe 0%, #7e8197 100%);
+  --avatar-bg: linear-gradient(180deg, #bda58c 0%, #8a7058 100%);
 
   /* space */
   --gutter: 20px;
@@ -114,45 +203,69 @@
   --pad-top-92: calc(var(--safe-top) + 45px);
   --pad-bottom-34: max(var(--safe-bottom), 16px);
   --float-bottom: max(calc(var(--safe-bottom) - 10px), 12px);
-  /* room a list leaves so its last row clears the floating bar: bar + gap to the edge + 8 */
-  --float-clearance: calc(var(--float-height) + var(--float-bottom) + 8px);
+  /* room a list leaves so its last row clears the floating bar: bar + gap to the edge + 16 (8
+     until 2026-12-01: the owner found the last card and Play Mirror too close to the bar) */
+  --float-clearance: calc(var(--tabbar-height) + var(--float-bottom) + 16px);
+  --stepper-clearance: calc(var(--stepper-height) + var(--float-bottom) + var(--stepper-gap));
+  /* between the end of the review panel and the stepper: 12, 10 on a short screen (v6) */
+  --stepper-gap: 12px;
+  --hairline-width: 1.5px;
+  --hairline-thick: var(--hairline-width) solid var(--hairline-color);
 
   /* corner radius (corner-shape: squircle is added where the browser has it) */
   --r-box: 20px;
   --r-card: 16px;
   --r-board: 12px;
   --r-thumb-sm: 8px;
-  /* round ends: buttons, pills, segments, chips, badges, tabs (half their height, whatever it is) */
+  /* round ends: the two floating capsules, the selected tab of the tab bar, the stepper's buttons,
+     and the pills not yet moved to --r-control (half their height, whatever it is) */
   --r-pill: 999px;
   /* the small icon tiles of Search's actions */
   --r-icon: 10px;
+  /* v5 (components move to these in U2 onwards): buttons, fields, segmented controls, chips 12 ·
+     the one card and the Mirror status block 16 (--r-card) · the top of a sheet 20 (--r-box) ·
+     the board 12 (--r-board) · small badges and the W/L/D marker 8 · circles stay round */
+  --r-control: 12px;
+  --r-badge: 8px;
+  /* v6: a card 18, a button 14, the Board chip 15 and the Settings chip 12 */
+  --r-ledge: 18px;
+  --r-button: 14px;
+  --r-chip-lg: 15px;
+  --r-chip: 12px;
+  /* v6 buttons: primary 56, secondary 48 */
+  --button-height: 56px;
+  --button-height-2: 48px;
 
   /* shadow: only on boards and covers, tiles, the dark card and the floating bars */
-  --shadow-cover: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 20px -12px rgba(17, 24, 39, 0.22);
-  --shadow-cover-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 12px -8px rgba(17, 24, 39, 0.22);
-  --shadow-tile: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 10px 20px -12px rgba(17, 24, 39, 0.18);
-  --shadow-hero: 0 16px 32px -20px rgba(17, 24, 39, 0.4);
-  --shadow-segment-on: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 2px 6px -2px rgba(17, 24, 39, 0.16);
-  --shadow-badge: 0 1px 3px rgba(17, 24, 39, 0.3);
-  --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(17, 24, 39, 0.28);
-
-  /* the floating glass bars (menu and move stepper), and nowhere else */
-  --glass-bg: rgba(250, 250, 252, 0.62);
-  --glass-bg-solid: rgba(250, 250, 252, 0.94);
-  --glass-blur: blur(24px) saturate(180%);
-  --glass-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 12px 28px -12px rgba(17, 24, 39, 0.24);
-  --tab-active-bg: rgba(0, 0, 0, 0.06);
-  --float-height: 62px;
-  --float-radius: 31px;
+  --shadow-cover: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 20px -12px rgba(42, 27, 18, 0.22);
+  --shadow-cover-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 12px -8px rgba(42, 27, 18, 0.22);
+  --shadow-tile: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 10px 20px -12px rgba(42, 27, 18, 0.18);
+  --shadow-hero: 0 16px 32px -20px rgba(42, 27, 18, 0.4);
+  --shadow-badge: 0 1px 3px rgba(42, 27, 18, 0.3);
+  --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(42, 27, 18, 0.28);
+  /* the two floating capsules (v6, flat 2026-12-01): the tab bar and the move stepper, solid white,
+     a 1.5px --ledge edge all round, no shadow. The tab bar is 70 high with 58 items; the stepper
+     72 with a 60 accent next button. On a screen under 760px tall the stepper is 66 with a 56
+     next button, and the panel ends 10 above it instead of 12: at 72, or at 66 alone, the board of
+     a 375x667 phone would lose a row of 8px (the review board's FIXED counts both; the v6
+     addendum's height budget: the board never gets smaller). */
+  --tabbar-height: 70px;
+  --tabbar-item: 58px;
+  --stepper-height: 72px;
+  --stepper-next: 60px;
   --float-inset: 5px;
+  /* the side margin of the tab bar capsule (14 as drawn); the stepper keeps --gutter, so its
+     edges line up with the analysis board's */
+  --tabbar-side: 14px;
+  /* the side rail of a big screen, 1024px wide and more (U7, SideRail.module.css) */
+  --rail-width: 88px;
 
-  /* type */
-  --font:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, 'Noto Sans Thai',
-    sans-serif;
-  --font-inter: Inter, sans-serif;
+  /* type (v5): Nunito Sans, bundled (OFL-1.1, docs/STACK.md), never loaded from Google. Its
+     digits are all one width already (checked 2026-11-29: "1111" and "8888" both 0.6em at 400 and
+     600), so the same family sets the numbers too. v6: weights 400 / 600 / 700 / 800 (the variable
+     file goes to 1000), no tracking but the uppercase labels'. */
+  --font: 'Nunito Sans Variable', 'Nunito Sans', Inter, system-ui, sans-serif;
+  --font-num: var(--font);
 
   /* states shared by every control (BRIEF-UI section 5) */
   --pressed-opacity: 0.6;
@@ -162,10 +275,28 @@
   --pressed-return: 150ms;
   --disabled-opacity: 0.4;
   --focus-ring: 2px solid var(--text);
+  /* v6: a ledge button pressed sinks 2px and its ledge shrinks to 2 (none with reduced motion) */
+  --press-sink: 2px;
   --focus-offset: 2px;
   --tap: 44px;
 
   /* motion */
   --segment-slide: 200ms ease-out;
   --sheet-slide: 250ms ease-out;
+}
+
+/* v6: a shorter stepper on a short screen, so the board keeps its size (see --stepper-height). */
+@media (max-height: 759.98px) {
+  :root {
+    --stepper-height: 66px;
+    --stepper-next: 56px;
+    --stepper-gap: 10px;
+  }
+}
+
+/* U7: from 1024px wide the side rail is the menu, so a list keeps no room for the tab bar. */
+@media (min-width: 1024px) {
+  :root {
+    --float-clearance: var(--pad-bottom-34);
+  }
 }

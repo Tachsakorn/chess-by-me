@@ -31,7 +31,7 @@ const frame = { width: 390, height: 844, position: 'relative', overflow: 'hidden
 
 function Segments() {
   const text = useMessages();
-  const [filter, setFilter] = useState<'all' | 'analyzed' | 'notYet'>('all');
+  const [filter, setFilter] = useState<'all' | 'blitz' | 'others'>('all');
   const [panel, setPanel] = useState<'move' | 'summary' | 'moves'>('move');
   const [site, setSite] = useState<'lichess' | 'chesscom'>('lichess');
   return (
@@ -44,8 +44,8 @@ function Segments() {
         onChange={setFilter}
         options={[
           { value: 'all', label: text.games.filter.all },
-          { value: 'analyzed', label: text.games.filter.analyzed },
-          { value: 'notYet', label: text.games.filter.notYet },
+          { value: 'blitz', label: text.timeClass.blitz },
+          { value: 'others', label: text.games.filter.others },
         ]}
       />
       <div style={{ height: 24 }} />

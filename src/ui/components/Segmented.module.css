@@ -1,42 +1,50 @@
+/*
+ * The segmented control (UI v5): a white row outlined 1.5px in --border-strong, corners 12,
+ * segments split by hairlines; the chosen segment is ink with white text, never blue.
+ * No overflow: hidden here: it would also cut off the 44px touch areas below (.segment::before).
+ */
 .track {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-  padding: 3px;
-  background: var(--fill);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
 }
 
 .large {
   height: 36px;
-  border-radius: var(--r-pill);
-  --segment-h: 30px;
 }
 
 .small {
   height: 32px;
-  border-radius: var(--r-pill);
-  --segment-h: 26px;
-}
-
-.thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--count));
-  height: var(--segment-h);
-  border-radius: calc(var(--segment-h) / 2);
-  background: var(--surface);
-  box-shadow: var(--shadow-segment-on);
-  transform: translateX(calc(100% * var(--index)));
-  transition: transform var(--segment-slide);
 }
 
 .segment {
   position: relative;
   min-width: 0;
-  height: var(--segment-h);
-  border-radius: calc(var(--segment-h) / 2);
+  height: 100%;
   color: var(--text);
+  transition: background-color 150ms ease-out;
+}
+.segment + .segment {
+  border-left: var(--hairline);
+}
+.segment:first-of-type {
+  border-radius: calc(var(--r-control) - var(--border-width)) 0 0
+    calc(var(--r-control) - var(--border-width));
+}
+.segment:last-of-type {
+  border-radius: 0 calc(var(--r-control) - var(--border-width))
+    calc(var(--r-control) - var(--border-width)) 0;
+}
+.segment:only-of-type {
+  border-radius: calc(var(--r-control) - var(--border-width));
+}
+
+.segment[aria-selected='true'],
+.segment[aria-checked='true'] {
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 /* The label is cut with an ellipsis here, not on the button: a button that clips would also
@@ -66,12 +74,31 @@
 }
 
 .segment:not(:active) {
-  transition: opacity var(--pressed-return) ease-out;
+  transition:
+    opacity var(--pressed-return) ease-out,
+    background-color 150ms ease-out;
+}
+
+/* A focus ring inside the outline, where the next segment does not cover it. */
+.segment:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -4px;
+}
+.segment[aria-selected='true']:focus-visible,
+.segment[aria-checked='true']:focus-visible {
+  outline-color: var(--on-selected);
 }
 
 @media (hover: hover) {
   .segment[aria-selected='false']:hover,
   .segment[aria-checked='false']:hover {
-    color: var(--text-2);
+    background: var(--hover-fill);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment,
+  .segment:not(:active) {
+    transition: none;
   }
 }

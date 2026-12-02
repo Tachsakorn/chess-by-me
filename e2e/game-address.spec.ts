@@ -68,7 +68,7 @@ test('game address - a Chess.com game with no player known goes on in Search', a
   const asked = await sites(page);
   await page.goto('/chesscom/daily/747757185');
   await page.waitForURL(/\/search$/);
-  await expect(page.getByRole('searchbox')).toHaveValue(
+  await expect(page.getByRole('textbox', { name: 'Game link or PGN' })).toHaveValue(
     'https://www.chess.com/game/daily/747757185',
   );
   await expect(page.getByText('Type the username of either player.')).toBeVisible();

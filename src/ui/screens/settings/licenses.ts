@@ -4,7 +4,8 @@
  * licence texts and copyright notices are in THIRD-PARTY-NOTICES.txt, written by the build
  * (scripts/third-party-notices.mjs) and linked from the same page.
  */
-export const LICENSES: { name: string; license: string }[] = [
+/** `href`: the licence text of an item that is not a package (served from public/licenses/). */
+export const LICENSES: { name: string; license: string; href?: string }[] = [
   { name: 'React, React DOM, Scheduler', license: 'MIT' },
   { name: 'React Router', license: 'MIT' },
   { name: 'route-pattern, cookie-es', license: 'MIT' },
@@ -13,10 +14,14 @@ export const LICENSES: { name: string; license: string }[] = [
   { name: 'chess.js', license: 'BSD-2-Clause' },
   { name: 'Chessground', license: 'GPL-3.0' },
   { name: 'Stockfish 17.1', license: 'GPL-3.0' },
-  { name: 'cburnett pieces · Colin M.L. Burnett', license: 'GPL-2.0+' },
+  {
+    name: 'cburnett pieces · Colin M.L. Burnett',
+    license: 'GPL-2.0+',
+    href: '/licenses/cburnett.txt',
+  },
   { name: 'WintrChess (move labels)', license: 'GPL-3.0' },
   { name: 'Lichess (accuracy method)', license: '' },
   { name: 'Lichess chess-openings', license: 'CC0-1.0' },
   { name: 'Lichess–Chess.com rating conversion · Théophile Wallez', license: 'CC-BY-4.0' },
-  { name: 'Inter · Rasmus Andersson', license: 'OFL-1.1' },
+  { name: 'Nunito Sans · The Nunito Sans Project Authors', license: 'OFL-1.1' },
 ];

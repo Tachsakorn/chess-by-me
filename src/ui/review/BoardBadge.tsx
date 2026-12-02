@@ -4,10 +4,6 @@ import { getMessages } from '@/i18n';
 import { badgeFor, badgeSpot, calloutPlace } from './badge';
 import styles from './ReviewBoard.module.css';
 
-/** The open book of the Book badge: our own drawing (owner, 2026-11-15), not Chess.com's icon. */
-const BOOK_PATH =
-  'M12 6.5C10.5 5.3 8.2 4.8 5 5v12.5c3.2-.2 5.5.3 7 1.5 1.5-1.2 3.8-1.7 7-1.5V5c-3.2-.2-5.5.3-7 1.5zM12 6.5V19';
-
 // The timing the owner approved (2026-11-15, third version), in milliseconds.
 /** Every category but Brilliant: the badge pops up, nothing else. */
 const POP = 160;
@@ -100,7 +96,9 @@ export function BoardBadge({ category, square, bottom, animate }: BoardBadgeProp
       </span>
       {play && badge.callout && (
         <span ref={calloutRef} className={styles.callout}>
-          <span className={styles.calloutMark}>{badge.mark}</span>
+          <span className={styles.calloutMark}>
+            <BadgeMark mark={badge.mark} />
+          </span>
           <span className={styles.calloutName}>{name}</span>
         </span>
       )}
@@ -113,9 +111,44 @@ export function BoardBadge({ category, square, bottom, animate }: BoardBadgeProp
 const STAR_PATH =
   'M12 4.2l2.35 4.9 5.35.7-3.9 3.7.98 5.3L12 16.2l-4.78 2.6.98-5.3-3.9-3.7 5.35-.7z';
 const CHECK_PATH = 'M5.5 12.5l4.2 4.2 8.8-9';
+/** Book's open book and Brilliant's four-pointed sparkle, in a 100 box (owner, 2026-12-01). */
+const BOOK_PATH =
+  'M50 32 C41 26 29 25 21 28 V69 C29 66 41 67 50 73 C59 67 71 66 79 69 V28 C71 25 59 26 50 32 Z';
+const SPARKLE_PATH = 'M50 20 Q55 45 80 50 Q55 55 50 80 Q45 55 20 50 Q45 45 50 20 Z';
 
-/** What a quality badge shows: its mark, or an icon. Also used by the move lists. */
+/**
+ * What a quality badge shows: its mark, or an icon. Also used by the move lists. Book and
+ * Brilliant are drawn for the whole circle (the figure spans 20 to 80 of 100), so they fill the
+ * badge (`.badge-drawing`); the star and the tick keep `iconClassName`.
+ */
 export function BadgeMark({ mark, iconClassName }: { mark: string; iconClassName?: string }) {
+  if (mark === 'book') {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        className="badge-drawing"
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        <path d={BOOK_PATH} strokeWidth={7} />
+        <line x1="50" y1="33" x2="50" y2="72" strokeWidth={6} />
+      </svg>
+    );
+  }
+  if (mark === 'sparkle') {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        className="badge-drawing"
+        fill="currentColor"
+        stroke="currentColor"
+      >
+        <path d={SPARKLE_PATH} strokeWidth={7} strokeLinejoin="round" />
+      </svg>
+    );
+  }
   const icon = (d: string, look: { fill: string; strokeWidth: number }) => (
     <svg
       viewBox="0 0 24 24"
@@ -129,7 +162,6 @@ export function BadgeMark({ mark, iconClassName }: { mark: string; iconClassName
       <path d={d} />
     </svg>
   );
-  if (mark === 'book') return icon(BOOK_PATH, { fill: 'none', strokeWidth: 2.6 });
   if (mark === 'star') return icon(STAR_PATH, { fill: 'currentColor', strokeWidth: 1.6 });
   if (mark === 'check') return icon(CHECK_PATH, { fill: 'none', strokeWidth: 3 });
   return <>{mark}</>;

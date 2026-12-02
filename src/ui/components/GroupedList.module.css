@@ -1,22 +1,29 @@
+/*
+ * A white list on the pale blue page (UI v5): rows split by hairlines, a hairline above and below,
+ * no corners, as wide as the screen. Every screen pads its content with --gutter, so the list
+ * reaches out by that much and its rows take it back as padding: their text lines up with the
+ * rest of the screen. From 600px wide (content up to 560 in the middle) it is a block with a
+ * hairline all round and corners 16 instead.
+ */
 .title {
-  margin: 0 0 8px 16px;
+  margin: 0 0 8px;
 }
 
 .group {
-  border-radius: var(--r-card);
-  background: var(--fill);
-  overflow: hidden;
+  margin-inline: calc(-1 * var(--gutter));
+  background: var(--bg);
+  border-block: var(--hairline);
 }
 
 .note {
-  margin: 8px 16px 0;
+  margin: 8px 0 0;
 }
 
 .row {
   position: relative;
   width: 100%;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 var(--gutter);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -41,12 +48,28 @@
   border-top: var(--hairline);
 }
 
-/* A focus ring inside the rounded group, where it is not cut off. */
+@media (min-width: 600px) {
+  .group {
+    margin-inline: 0;
+    border: var(--hairline);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  .row {
+    padding: 0 16px;
+  }
+  .title,
+  .note {
+    margin-inline: 16px;
+  }
+}
+
+/* A focus ring inside the row, where the list's edge does not cut it off. */
 .row:focus-visible,
 .row:has(:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: -4px;
-  border-radius: var(--r-board);
+  border-radius: var(--r-control);
 }
 
 @media (hover: hover) {
@@ -102,7 +125,6 @@
   height: 27px;
   border-radius: 50%;
   background: var(--surface);
-  box-shadow: var(--shadow-segment-on);
   transition: transform var(--segment-slide);
 }
 .switch:checked {
@@ -119,4 +141,49 @@
   .switch::before {
     transition: none;
   }
+}
+
+/* ---- v6: a Settings group as a ledge card (owner, 2026-11-30) ----
+   Inside the page margins, padding 0 14, rows 56 with a 36px icon chip, label 16/700, value
+   15/600 in --text-2, a 1.5px hairline between rows. */
+.card {
+  padding: 0 14px;
+}
+.card .row {
+  min-height: 56px;
+  height: auto;
+  padding: 10px 0;
+  gap: 12px;
+}
+.card .row + .row {
+  border-top: var(--hairline-thick);
+}
+.card .label {
+  font-size: 16px;
+  font-weight: 700;
+}
+.card .value {
+  font-weight: 600;
+}
+.card .rowNote {
+  padding-left: 48px;
+}
+.cardGroup .title,
+.cardGroup .note {
+  margin-inline: 4px;
+}
+.card .chevron {
+  color: var(--text-2);
+}
+@media (min-width: 600px) {
+  .card .row {
+    padding: 10px 0;
+  }
+}
+
+/* U5: a row whose control sits on the right (Mirror setup: Play as, Mode), 216 wide as drawn,
+   narrower when the row is. */
+.controlRow > :last-child {
+  flex: 0 1 216px;
+  min-width: 0;
 }

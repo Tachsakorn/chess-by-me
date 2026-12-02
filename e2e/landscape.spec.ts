@@ -30,9 +30,11 @@ for (const [width, height, wantAtLeast] of [
 }
 
 for (const [width, height, size] of [
-  [390, 844, 328],
-  [393, 659, 248],
-  [430, 739, 328],
+  // UI v5: in multiples of 8, the bar flush (e2e/board-size.spec.ts); since U3 the graph is in
+  // Summary, so short screens get a bigger board (248 → 288, 328 → 368)
+  [390, 844, 360],
+  [393, 659, 288],
+  [430, 739, 368],
 ] as const) {
   test(`landscape - portrait ${width}x${height} keeps its board`, async ({ page }) => {
     await page.setViewportSize({ width, height });

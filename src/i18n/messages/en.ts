@@ -41,6 +41,8 @@ export const en = {
   game: {
     /** The result seen from the user's side. */
     outcome: { win: 'Win', loss: 'Loss', draw: 'Draw' },
+    /** The square chip of a Home row (v6). */
+    outcomeLetter: { win: 'W', loss: 'L', draw: 'D' },
     /** "Win · Blitz" */
     outcomeAndClass: (outcome: string, timeClass: string) => `${outcome} · ${timeClass}`,
     /** "ni5hu – EricRosen" */
@@ -57,15 +59,77 @@ export const en = {
   nav: {
     mainMenu: 'Main menu',
     home: 'Home',
-    games: 'My Games',
-    courses: 'Courses',
-    search: 'Search',
+    /** U4 (owner answer 1a): Home / Games / Mirror / Board; Courses left the menu. */
+    games: 'Games',
+    mirror: 'Mirror',
+    board: 'Board',
     back: 'Back',
-    /** The avatar at the top of Home (the drawing's label). */
-    account: 'My account',
+    /** The gear at the top of Home (v6 drawing). */
+    settings: 'Settings',
+    /** The short wordmark at the top of the side rail on a big screen (U7); the dot in the accent. */
+    railMark: { name: 'c', dot: '.', end: 'me' },
+    /** Spoken name of the short wordmark. */
+    railMarkLabel: 'chessby.me',
+  },
+  /** The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board. */
+  shortcuts: {
+    title: 'Keyboard shortcuts',
+    close: 'Close',
+    or: 'or',
+    actions: {
+      next: 'Next move',
+      previous: 'Previous move',
+      first: 'Go to start',
+      last: 'Go to end',
+      flip: 'Flip board',
+      exit: 'Back to the game from your own moves',
+      help: 'Show this list',
+    },
+    /** How a key is drawn on its key cap; letters are drawn as they are. */
+    caps: {
+      ArrowRight: '→',
+      ArrowLeft: '←',
+      ArrowUp: '↑',
+      ArrowDown: '↓',
+      Escape: 'Esc',
+      Home: 'Home',
+      End: 'End',
+    } as Record<string, string>,
+    /** How a screen reader says a key cap drawn as an arrow. */
+    spoken: {
+      ArrowRight: 'Right arrow',
+      ArrowLeft: 'Left arrow',
+      ArrowUp: 'Up arrow',
+      ArrowDown: 'Down arrow',
+      Escape: 'Escape',
+    } as Record<string, string>,
   },
   home: {
     title: 'Home',
+    /** The wordmark at the top of Home; the dot is drawn in the accent. */
+    wordmark: { name: 'chessby', dot: '.', end: 'me' },
+    ratings: 'Your ratings',
+    seeAll: 'See all',
+    /** Spoken with "See all". */
+    seeAllLabel: 'See all games',
+    /**
+     * Under Play Mirror (v6): "42 games analysed · Blitz level 0 · 3 of 10 played". The level is
+     * the Auto-adjust step of the kind of game the user plays most (0 = as built).
+     */
+    mirrorLine: {
+      analysed: (n: number) => `${n} ${n === 1 ? 'game' : 'games'} analysed`,
+      kinds: {
+        ultraBullet: 'Bullet',
+        bullet: 'Bullet',
+        blitz: 'Blitz',
+        rapid: 'Rapid',
+        classical: 'Classical',
+        correspondence: 'Daily',
+      },
+      level: (kind: string, step: string) => `${kind} level ${step}`,
+      played: (played: number, total: number) => `${played} of ${total} played`,
+      off: 'Auto-adjust off',
+    },
     ratingsLabel: (site: Site) => `Your ${siteNames[site]} ratings`,
     /** Spoken, two sites connected: the ratings switch site when tapped (owner, 2026-11-15). */
     ratingsSwitch: (site: Site, other: Site) =>
@@ -80,10 +144,16 @@ export const en = {
     /** Two sites connected: after the site name and the switch icon (owner, 2026-11-15). */
     accountLineAfterSite: (username: string, note: string) => ` · ${username} · ${note}`,
     continue: 'Continue',
+    /** v6: the overline inside the Continue card. */
+    continueReview: 'Continue review',
+    /** v6: the blue button of the Mirror card. */
+    playMirror: 'Play Mirror',
+    /** Spoken: how far through the game the user is. */
+    progress: (ply: number, total: number) => `Move ${ply} of ${total}`,
     pausedAt: (move: string) => `Paused at ${move}`,
     latestReview: 'Latest review',
     notAnalyzed: 'Not analyzed yet',
-    recentGames: 'Recent Games',
+    recentGames: 'Recent games',
     /** Spoken: the rating change. */
     ratingUp: (n: number) => `up ${n}`,
     ratingDown: (n: number) => `down ${n}`,
@@ -111,7 +181,15 @@ export const en = {
         : `${line} · Couldn't update ${failed.map((s) => siteNames[s]).join(', ')}`;
     },
     filterLabel: 'Filter games',
-    filter: { all: 'All', analyzed: 'Analyzed', notYet: 'Not yet', others: 'Others' },
+    filter: { all: 'All', others: 'Others' },
+    /** The summary card (Walnut + Forest, 2026-12-01): "Last 20 games", "11 Won". */
+    lastGames: (count: number) => `Last ${count} games`,
+    won: (count: number) => `${count} Won`,
+    drawn: (count: number) => `${count} Drawn`,
+    lost: (count: number) => `${count} Lost`,
+    /** The chip of a reviewed game: "91% accuracy"; an other game's two: "W 91 · B 84". */
+    accuracyChip: (value: string) => `${value}${/\d/.test(value) ? '%' : ''} accuracy`,
+    accuracyBoth: (white: string, black: string) => `W ${white} · B ${black}`,
     /** Games opened from Search, a game link or pasted PGN (Fable review A6-06). */
     recentlyOpened: 'Recently opened',
     /** Where an other game came from, in its row. */
@@ -160,6 +238,28 @@ export const en = {
     winDropped: (n: number) => `Win chance dropped ${n}%`,
     winHeld: 'Win chance held',
     betterWas: 'Better was',
+    /** The quality card of a phone (Walnut + Forest, 2026-12-01): "Re1 is Excellent". */
+    isCategory: (san: string, category: string) => `${san} is ${category}`,
+    /** After the win-chance line: "The engine preferred Bc5." */
+    enginePreferred: 'The engine preferred',
+    /** The foot of the review on a phone (Walnut + Forest, 2026-12-01). */
+    bar: {
+      show: 'Show',
+      showLabel: "Show the engine's best move",
+      best: 'Best',
+      bestLabel: "Play the engine's best move",
+      flip: 'Flip',
+      next: 'Next',
+      /** While Best's move is on the board (2026-12-01): back to the game move. */
+      resume: 'Resume',
+      resumeLabel: 'Resume the game move',
+    },
+    /** Spoken: a move of the move strip, "12. e4" or "12... e5". */
+    stripMove: (number: number, color: 'white' | 'black', san: string) =>
+      `${number}${color === 'white' ? '.' : '...'} ${san}`,
+    noMoves: 'No moves',
+    /** The move strip of a phone, for screen readers. */
+    stripLabel: 'Moves',
     bestWas: 'Best was',
     bestMove: 'Best move',
     bookMove: 'Book move',
@@ -199,6 +299,8 @@ export const en = {
     /** Spoken: the side of a player row. */
     white: 'White',
     black: 'Black',
+    /** Spoken after the pieces a player has taken: "+2" on screen (UI v5 player strip). */
+    ahead: (pawns: number) => `ahead by ${pawns} in material`,
     /** "Try your own move": a line of the reader's own on the review board (owner, 2026-11-16). */
     tryLine: {
       /** The bar in place of the tabs: "Your line · from move 8". */
@@ -239,22 +341,23 @@ export const en = {
     },
   },
   search: {
-    title: 'Search',
-    placeholder: 'Player name or game link',
+    title: 'Board',
+    placeholder: 'Player name',
     fieldLabel: 'Search players or games',
-    reviewAny: 'Review Any Game',
+    /** Board's first card (Walnut + Forest, 2026-12-01): one field for a link or a PGN. */
+    reviewAny: 'Review any game',
+    reviewAnySub: 'Paste a Chess.com or Lichess link, or a PGN',
+    reviewField: 'Game link or PGN',
+    reviewPlaceholder: 'Paste link or PGN',
+    reviewGame: 'Review game',
     findPlayer: 'Find a player',
-    findPlayerSub: 'See their recent games on Chess.com or Lichess',
-    pasteLink: 'Paste a game link',
-    pasteLinkSub: 'From Chess.com or Lichess',
-    pastePgn: 'Paste PGN',
-    pastePgnSub: 'Any game, from any source',
+    findPlayerSub: 'Their recent games on Chess.com or Lichess',
     /** The way into the analysis board (owner, 2026-11-26). */
     analysisBoard: 'Analysis board',
-    analysisBoardSub: 'Move freely, with the engine',
+    analysisBoardSub: 'Set up any position and move freely with the engine',
+    /** The games last opened in the review (Walnut + Forest, 2026-12-01). */
+    recentlyReviewed: 'Recently reviewed',
     publicNote: "Games on Chess.com and Lichess are public, so you can review anyone's games.",
-    review: 'Review',
-    pgnLabel: 'PGN',
     pgnInvalid: "This PGN couldn't be read.",
     /** A variant or a game from a set-up position (Fable review A1-06, owner 1.1 round 2). */
     pgnUnsupported: "This game uses a variant or custom start position, which isn't supported yet.",
@@ -267,7 +370,6 @@ export const en = {
     /** Text over the paste limit (security audit 2026-11-29, S-02). */
     pgnTooLong: 'This text is too long to read here. Paste one game, or a shorter PGN.',
     noPlayer: (name: string) => `No player named “${name}” on Lichess or Chess.com`,
-    close: 'Close',
     /** A Chess.com link opens through a player's games (1.2): no player known yet. */
     chesscomWho:
       "Chess.com links open through a player's games. Type the username of either player.",
@@ -418,9 +520,26 @@ export const en = {
     title: 'Analysis',
     settingsButton: 'Analysis settings',
     tabsLabel: 'Analysis details',
-    tabs: { move: 'Move', lines: 'Lines', moves: 'Moves' },
+    tabs: { move: 'Move', lines: 'Lines', moves: 'Moves', suggestions: 'Suggestions' },
     /** Under the board at the start, where no opening is named yet. */
     startPosition: 'Starting position',
+    /** The evaluation in plain words (thresholds: owner, 2026-12-01). */
+    standing: {
+      equal: 'The position is equal',
+      ahead: (side: 'white' | 'black', by: 'slightly' | 'clearly' | 'winning') =>
+        `${side === 'white' ? 'White' : 'Black'} is ${by === 'winning' ? 'winning' : `${by} ahead`}`,
+      mate: (side: 'white' | 'black', moves: number) =>
+        `${side === 'white' ? 'White' : 'Black'} has mate in ${moves}`,
+      over: 'The game is over',
+    },
+    toMove: (side: 'white' | 'black') => `${side === 'white' ? 'White' : 'Black'} to move`,
+    tapToPlay: 'Tap to play the first move',
+    /** The rest of a line after its first move: "then Bc5, Nf3, Qe7". */
+    then: (rest: string) => `then ${rest}`,
+    /** The tag of an engine line against the first one (owner, 2026-12-01). */
+    tags: { best: 'Best move', good: 'Good', weaker: 'Weaker' },
+    /** Spoken: a suggestion, "Play 20. Re1, Best move, +0.3". */
+    playLine: (move: string, tag: string, score: string) => `Play ${move}, ${tag}, ${score}`,
     start: 'The starting position. Make a move on the board.',
     thinking: 'Thinking…',
     bookMove: 'A well-known opening move.',
@@ -614,13 +733,32 @@ export const en = {
     playAs: 'Play as',
     colors: { white: 'White', random: 'Random', black: 'Black' },
     time: 'Time',
+    /** U5: the Game group's row that opens the time sheet. */
+    timeControl: 'Time control',
+    timeValue: (time: string, kind: string) => `${time} ${kind}`,
+    close: 'Close',
+    /** U5: the groups under the status card. */
+    gameGroup: 'Game',
+    /** U5: the step bar in the status card, the profile's four tiers. */
+    steps: (step: number, games: number) =>
+      `Step ${step} of 4 · ${games} analysed ${games === 1 ? 'game' : 'games'}`,
     mode: 'Mode',
     modes: { practice: 'Practice', serious: 'Serious' },
     modeNote: 'Practice lets you take moves back. Serious games tune your Mirror.',
     play: 'Play',
+    /** U5: with the user's own Mirror (a level keeps "Play"). */
+    playMirror: 'Play Mirror',
     /** The play screen. */
     navTitle: (timeClass: string, time: string, mode: string) => `${timeClass} ${time} · ${mode}`,
     mirrorOf: (name: string) => `Mirror of ${name}`,
+    /** The play screen of a phone (Walnut + Forest, 2026-12-01, drawing FINAL 7). */
+    playTitle: 'Mirror',
+    /** The chip of the phone's header: "3+0 · Practice" (the time class is read out in full). */
+    chip: (time: string, mode: string) => `${time} · ${mode}`,
+    yourMove: 'Your move',
+    mirrorThinking: 'Your Mirror is thinking…',
+    botThinking: (name: string) => `${name} is thinking…`,
+    caption: 'Your Mirror opens and slips like you do.',
     levelBot: (rating: number) => `Level ${rating}`,
     you: 'You',
     clockLabel: (who: string, time: string) => `${who}, ${time} left`,

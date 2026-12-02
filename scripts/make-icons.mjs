@@ -8,7 +8,14 @@
 //
 // The knight is read from @lichess-org/chessground's cburnett stylesheet, the same pieces the
 // app draws (GPL-2.0-or-later, see docs/STACK.md). PNGs are drawn by Chromium from the SVG.
-// Writes public/icons/ and public/favicon.svg.
+// Writes public/icons/.
+//
+// The favicon is not the knight (U8, owner's answer 5ก): "c." from the wordmark, ink "c" and an
+// accent dot on a white rounded square, so it reads at 16px and on a dark tab strip. The two
+// outlines are Nunito Sans at weight 800, as the wordmark on Home (glyphs "c" and "." of
+// @fontsource/nunito-sans 5.2.7, nunito-sans-latin-800-normal.woff, read with fontkit; OFL-1.1,
+// see docs/STACK.md), so no font is needed to draw it. Writes public/favicon.svg and
+// public/icons/favicon-32.png.
 import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,33 +55,58 @@ function iconSvg(share) {
 `;
 }
 
+const INK = '#1B2430'; // --text
+const ACCENT = '#2B58A8'; // --accent
+const GLYPH_C =
+  'M297 -11Q217 -11 157.5 20.5Q98 52 66 110Q34 168 34 247Q34 326 66 383Q98 440 157.5 470.5Q217 501 297 501Q345 501 392.5 487Q440 473 470 447L428 343Q404 363 372 374.5Q340 386 312 386Q253 386 220.5 349.5Q188 313 188 246Q188 180 220.5 142.5Q253 105 312 105Q340 105 372 116Q404 127 428 148L470 44Q440 19 392 4Q344 -11 297 -11Z';
+const ADVANCE_C = 478; // the dot starts where the "c" ends, as in the wordmark
+const GLYPH_DOT = 'M49 0L49 160L211 160L211 0Z';
+
+/** The favicon as SVG, 16 units square: font units (1000 a em, y up) scaled so the ink, x 34 to
+ *  689, is centred, with the baseline on a whole pixel. */
+function faviconSvg() {
+  const s = 0.0195;
+  const x = (16 - (689 - 34) * s) / 2 - 34 * s;
+  const y = 13;
+  const at = (dx) => `translate(${(x + dx * s).toFixed(3)} ${y}) scale(${s} ${-s})`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+<rect x="0" y="0" width="16" height="16" rx="3.5" fill="#FFFFFF"/>
+<path transform="${at(0)}" fill="${INK}" d="${GLYPH_C}"/>
+<path transform="${at(ADVANCE_C)}" fill="${ACCENT}" d="${GLYPH_DOT}"/>
+</svg>
+`;
+}
+
 const out = join(root, 'public/icons');
 mkdirSync(out, { recursive: true });
 const standard = iconSvg(0.755);
 const maskable = iconSvg(0.58);
 writeFileSync(join(out, 'icon.svg'), standard);
 writeFileSync(join(out, 'icon-maskable.svg'), maskable);
-writeFileSync(join(root, 'public/favicon.svg'), standard);
+const favicon = faviconSvg();
+writeFileSync(join(root, 'public/favicon.svg'), favicon);
 
 const files = [
   ['apple-touch-icon.png', standard, 180],
   ['icon-192.png', standard, 192],
   ['icon-512.png', standard, 512],
   ['icon-maskable-512.png', maskable, 512],
-  ['favicon-32.png', standard, 32],
+  ['favicon-32.png', favicon, 32],
 ];
 const browser = await launchBrowser();
 const page = await browser.newPage();
 for (const [name, svg, size] of files) {
   await page.setViewportSize({ width: size, height: size });
-  const scaled = svg.replace(
-    `width="${SIZE}" height="${SIZE}"`,
-    `width="${size}" height="${size}"`,
-  );
+  const scaled = svg.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`);
   await page.setContent(
-    `<!doctype html><html><body style="margin:0;background:${LIGHT}">${scaled}</body></html>`,
+    `<!doctype html><html><body style="margin:0;background:${svg === favicon ? 'transparent' : LIGHT}">${scaled}</body></html>`,
   );
-  await page.screenshot({ path: join(out, name), clip: { x: 0, y: 0, width: size, height: size } });
+  // The favicon keeps its round corners see-through; the app icons are square and opaque.
+  await page.screenshot({
+    path: join(out, name),
+    clip: { x: 0, y: 0, width: size, height: size },
+    omitBackground: svg === favicon,
+  });
   console.log(`public/icons/${name} ${size}x${size}`);
 }
 await browser.close();

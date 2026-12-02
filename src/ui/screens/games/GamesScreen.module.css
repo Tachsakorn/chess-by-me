@@ -7,8 +7,59 @@
   margin-top: 2px;
 }
 
+/* Last 20 games (Walnut + Forest, 2026-12-01): a ledge card, the title, a bar of the results
+   and their counts. It stays put; only the list under it scrolls. */
+.summary {
+  flex: none;
+  margin: 12px var(--gutter) 0;
+  padding: 14px;
+}
+.summaryHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summaryTitle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.summaryBar {
+  margin-top: 12px;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  gap: 3px;
+}
+.barWin {
+  background: var(--result-win-bar);
+}
+.barDraw {
+  background: var(--result-draw-bar);
+}
+.barLoss {
+  background: var(--result-loss-bar);
+}
+.summaryCounts {
+  margin-top: 10px;
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.countWin {
+  color: var(--result-win);
+}
+.countLoss {
+  color: var(--result-loss);
+}
+
+/* The filter pills, inside the gutter. */
 .filter {
-  margin: 16px var(--gutter) 0;
+  margin: 12px var(--gutter) 0;
   flex: none;
 }
 
@@ -18,56 +69,148 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 28px var(--gutter) var(--float-clearance);
+  padding: 4px var(--gutter) var(--float-clearance);
+  scroll-padding-bottom: var(--float-clearance);
 }
 
+/* A group title: the overline (12/700 uppercase), 16 over and 8 under it, as on Home. */
 .groupTitle {
-  margin-bottom: 4px;
+  padding: 16px 0 8px;
 }
 
 .laterGroup {
-  margin-top: 20px;
+  margin-top: 4px;
+}
+
+/* One ledge card per game, 10 apart. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .row {
-  height: 76px;
   display: flex;
   align-items: center;
   gap: 12px;
-  border-bottom: var(--hairline);
+  padding: 0 12px;
 }
 
-.thumb {
+/* The picture, the players and the lines under them: one link, the whole height of the card. */
+.rowLink {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--text);
+}
+
+/* The final position, 60px (a picture, not the board of --board-size), the result at its corner */
+.thumbWrap {
+  position: relative;
   flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+.thumb {
+  width: 60px;
+  height: 60px;
+}
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px 0 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 800;
+}
+.win {
+  background: var(--result-win-bg);
+  color: var(--result-win);
+}
+.loss {
+  background: var(--result-loss-bg);
+  color: var(--result-loss);
+}
+.draw,
+.none {
+  background: var(--result-draw-bg);
+  color: var(--result-draw);
 }
 
-.thumbBoard {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r-thumb-sm);
-  box-shadow: var(--shadow-cover-sm);
+.chips {
+  margin-top: 5px;
+  display: flex;
+  gap: 6px;
+}
+.chip {
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.speedChip {
+  background: var(--chip-neutral);
+  color: var(--text-2);
+}
+.accuracyChip {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+
+.chevron {
+  flex: none;
 }
 
 .rowText {
   flex: 1;
   min-width: 0;
-  /* the whole height of the 76px row is the target, not only the two lines of text (1.2) */
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
-/* The title, then (both sites connected) the game's site, 13px grey, 6px after it. */
+/* The players 16/800, then (both sites connected) the game's site, 13px grey, 6px after it. */
 .titleLine {
   display: flex;
   align-items: baseline;
   min-width: 0;
 }
+.players {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 800;
+}
 .site {
   flex: none;
   margin-left: 6px;
-  font-weight: 400;
+}
+
+.second {
+  display: flex;
+  min-width: 0;
+}
+.keep {
+  flex: none;
+}
+.sep {
+  flex: none;
+  padding: 0 0.3em;
 }
 
 .ellipsis {
@@ -76,33 +219,33 @@
   text-overflow: ellipsis;
 }
 
-.accuracy {
-  flex: none;
-  text-align: right;
-}
-
+/* Analyze: a white button with the strong outline, radius 12, 32 high in a 44px target (as the
+   Cancel and Reset buttons of Mirror). */
 .analyze {
   flex: none;
   height: 32px;
   min-width: 44px;
   padding: 0 14px;
-  border-radius: var(--r-pill);
-  background: var(--fill);
-  color: var(--text);
-  /* the 32px button keeps a 44px target */
+  border-radius: var(--r-control);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent-deep);
   position: relative;
 }
 .analyze::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  inset: -7px 0;
+}
+.analyze:disabled {
+  color: var(--text-2);
 }
 
 @media (hover: hover) {
   .analyze:hover:not(:disabled) {
-    background: var(--eval-fill);
+    background: var(--hover-fill);
   }
-  .rowText:hover p:first-child {
+  .rowLink:hover .players {
     color: var(--text-2);
   }
 }
@@ -119,12 +262,12 @@
   padding-bottom: 40px;
 }
 
-.skelBoard {
-  width: 56px;
-  height: 56px;
+.skelThumb {
+  width: 60px;
+  height: 60px;
   flex: none;
-  border-radius: var(--r-thumb-sm);
-  background: var(--fill);
+  border-radius: var(--r-control);
+  background: var(--result-draw-bg);
 }
 
 .skelText {
@@ -132,14 +275,15 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 0;
 }
 
 .skelLine {
   display: block;
   height: 14px;
   width: 60%;
-  border-radius: var(--r-pill);
-  background: var(--fill);
+  border-radius: var(--r-badge);
+  background: var(--result-draw-bg);
 }
 
 .skelShort {

@@ -14,6 +14,7 @@ import { HomeScreenGuide } from '@/ui/screens/settings/HomeScreenGuide';
 import { LicensesScreen } from '@/ui/screens/settings/LicensesScreen';
 import { PrivacyScreen } from '@/ui/screens/settings/PrivacyScreen';
 import { SettingsScreen } from '@/ui/screens/settings/SettingsScreen';
+import { RailLayout } from '@/ui/components/SideRail';
 import { ErrorScreen } from './ErrorScreen';
 import { RequireAccount } from './RequireAccount';
 
@@ -55,7 +56,10 @@ const screens: RouteObject[] = [
 ];
 
 /** One parent without an address catches an error in any screen (Fable review A3-02). */
-export const routes: RouteObject[] = [{ errorElement: <ErrorScreen />, children: screens }];
+export const routes: RouteObject[] = [
+  // The side rail of a big screen (U7) is drawn once, around every screen.
+  { errorElement: <ErrorScreen />, children: [{ element: <RailLayout />, children: screens }] },
+];
 
 export function createAppRouter() {
   return createBrowserRouter(routes);

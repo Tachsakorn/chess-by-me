@@ -1,0 +1,113 @@
+/* The moves in one line (Walnut + Forest, 2026-12-01): 36px arrows at both ends, the moves 16/700
+   in walnut between them, the move on the board 800 espresso on the neutral chip. */
+.strip {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.arrow {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+.arrow:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+.moves {
+  /* the moves' offsets are measured from here (stripCentre.ts) */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* a slide comes to rest with a move in the middle */
+  scroll-snap-type: x mandatory;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Room at both ends, so the first and the last move can come to the middle (half the list's own
+   width: a padding would be half the strip's, and push the arrows out). */
+.moves::before,
+.moves::after {
+  content: '';
+  flex: none;
+  width: calc(50% - 24px);
+}
+.moves::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.number {
+  font-size: 14px;
+  font-weight: 600;
+  padding-left: 4px;
+}
+.move {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.move {
+  scroll-snap-align: center;
+}
+/* The move on the board: the chip, 800, and an underline in the deep green. */
+.on {
+  background: var(--chip-neutral);
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: underline 3px var(--accent-deep);
+  text-underline-offset: 5px;
+}
+.none {
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+@media (hover: hover) {
+  .move:hover:not(.on) {
+    background: var(--hover-fill);
+  }
+}
+.move:focus-visible,
+.arrow:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* A short phone: 4px less, so everything fits above the foot bar. */
+@media (max-height: 759.98px) {
+  .strip {
+    height: 36px;
+  }
+  .move {
+    height: 32px;
+  }
+}

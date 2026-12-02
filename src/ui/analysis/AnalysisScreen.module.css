@@ -3,39 +3,27 @@
  * the header, the board row, the tabs, the panel, the step bar, two columns on wide screens),
  * with no player rows and no graph. Only what differs is here.
  *
- * The board is the smaller of the width and the height left, as on the review screen:
- *   FIXED = 44 header + 8 + 8 + 20 opening row + 12 + 32 tabs + 10 + 116 panel + 12 + 62 bar = 324
- * where 116 is the Move panel with a move in it (14 + 30 + 10 + 23 + 2 + 23 + 14), so it never
- * scrolls, on short screens (iPhone SE) too. The doubled class wins over the review's --fixed.
+ * The board is the app's one board size (src/styles/board.css, U5.1), the review's: the opening
+ * and the evaluation take the 32px row above it, where the review has a player strip, so the
+ * board's top edge is where the review's is.
  */
 .analysis.analysis {
-  --fixed: 324px;
-  /* A narrower side margin than the review's, on this screen only (owner, 2026-11-26): the board
-     is sized with --gutter-board. Then the side margin of everything (the header, the tabs, the
-     panel and the step bar) is whatever the board leaves, so all edges line up with the board's:
-     --gutter-board when the width sets the board, more when the height does (iPhone SE). */
-  --board-by-width: min(
-    100vw - 2 * var(--gutter-board) - var(--eval-w) - var(--eval-gap),
-    640px - 2 * var(--gutter-board) - var(--eval-w) - var(--eval-gap)
-  );
-  --gutter: calc((min(100vw, 640px) - var(--board) - var(--eval-w) - var(--eval-gap)) / 2);
+  /* The side margin of everything (the header, the tabs, the panel and the step bar) is whatever
+     the board leaves, so all edges line up with the board's (owner, 2026-11-26). */
+  --gutter: calc((min(100vw, 640px) - var(--board) - var(--eval-w)) / 2);
 }
-/* Two columns: no player rows on the board side; the narrow margin as it is. */
 .analysis.analysis.wide {
   --gutter: var(--gutter-board);
-  --board: min(
-    100dvh - var(--wide-top) - var(--wide-bottom) - 28px,
-    100vw - 2 * var(--gutter) - var(--side) - 32px - var(--eval-w) - var(--eval-gap)
-  );
 }
 
 /* The settings button, top right: a grey circle as big as a finger. */
+/* v6: a 40px circle like Back, its target 44 (.tap-area) */
 .settingsButton {
   justify-self: end;
-  width: var(--tap);
-  height: var(--tap);
+  width: 40px;
+  height: 40px;
   border-radius: var(--r-pill);
-  background: var(--fill);
+  background: var(--back-bg);
   color: var(--text);
   display: flex;
   align-items: center;
@@ -53,10 +41,11 @@
   flex: none;
 }
 
-/* Under the board: the opening on the left, the evaluation on the right. */
+/* Above the board, in the row where the review has a player strip: the opening on the left,
+   the evaluation on the right. */
 .infoRow {
-  margin-top: 8px;
-  height: 20px;
+  flex: none;
+  height: var(--row-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -73,13 +62,20 @@
   flex: none;
 }
 
-/* On a phone the column ends above the step bar (the bar, its gap to the edge and 8: no overlap).
-   The panel is as tall as what it holds, never stretched (owner, 2026-11-26: no empty grey card),
-   and only shrinks, then scrolls, when a short screen has less room than that (the Lines). */
+/* On a phone the white sheet reaches the bottom edge and its panel ends above the step bar (the
+   bar, its gap to the edge and 8: no overlap). The panel is as tall as what it holds (owner,
+   2026-11-26), and only shrinks, then scrolls, when a short screen has less room than that (the
+   Lines). */
 .column {
   flex: 1 1 auto;
   min-height: 0;
-  padding-bottom: var(--float-clearance);
+}
+.sheet {
+  min-height: 0;
+  padding-bottom: var(--stepper-clearance);
+}
+.wide .sheet {
+  padding-bottom: 0;
 }
 .panelScroll {
   flex: 0 1 auto;
@@ -88,25 +84,30 @@
   overflow-y: auto;
 }
 
-/* ---- the Lines tab ---- */
+/* ---- the Lines tab (UI v5): one row per line, hairlines between them ---- */
 .lines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 .line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
+  padding: 8px 0;
+  border-bottom: var(--hairline);
 }
-/* The figure of a line: the white pill of the Move panel's badge. */
+.line:first-child {
+  padding-top: 0;
+}
+/* The figure of a line: white on ink, corners 8, as drawn. */
 .score {
   min-width: 52px;
   height: 26px;
-  padding: 0 10px;
-  border-radius: var(--r-pill);
-  background: var(--surface);
+  padding: 0 8px;
+  border-radius: var(--r-badge);
+  background: var(--selected);
+  color: var(--on-selected);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +124,7 @@
   color: var(--text);
 }
 .foot {
-  margin-top: 4px;
+  margin-top: 8px;
 }
 .link {
   min-height: var(--tap);
@@ -134,4 +135,198 @@
 .linkInline {
   color: var(--text);
   text-decoration: underline;
+}
+
+/* ---- a phone or an upright iPad (Walnut + Forest, 2026-12-01, drawing FINAL 5) ----
+ * In the room above the board (--above-board, as the review's): the tabs Suggestions / Move /
+ * Moves, the evaluation across the board and the plain words with whose move it is. Then the board
+ * (--board-size, its own corners) and the panel, which ends above the floating step bar: the page
+ * never scrolls. A short phone shows two suggestions, never a smaller board. */
+.phone {
+  --eval-w: 0px;
+  --board-radius: var(--r-board);
+}
+.phoneTabs {
+  flex: none;
+  margin: 0 var(--gutter);
+}
+/* "Suggestions" whole on a 375 phone: a little less room round each tab word */
+.phoneTabs [role='tab'] {
+  padding: 0 2px;
+}
+.phoneColumn {
+  flex: none;
+}
+.boardTop > [role='img']:first-child {
+  margin-top: 4px;
+}
+.standing {
+  flex: none;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.said {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.turn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+/* The panel: a margin, not a padding, so nothing passes under the floating step bar. */
+.phonePanel {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: var(--board);
+  margin: 6px auto var(--stepper-clearance);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.phonePanel[data-tab='moves'] {
+  overflow: hidden;
+}
+.tapHint,
+.openingLine {
+  flex: none;
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.suggestNote {
+  padding: 4px 0;
+}
+
+/* One line per suggestion: the figure, the first move 17/800 with its tag, "then …" cut to fit. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card {
+  width: 100%;
+  min-height: 42px;
+  padding: 2px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .card:hover {
+    background: var(--hover-surface);
+  }
+}
+.cardScore {
+  flex: none;
+  min-width: 48px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-badge);
+  background: var(--chip-neutral);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cardText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardFirst {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardMove {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tag {
+  flex: none;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+}
+.tag-best {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+.tag-good,
+.tag-weaker {
+  background: var(--chip-neutral);
+  color: var(--text-2);
+}
+.cardThen {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardChevron {
+  flex: none;
+}
+
+@media (max-height: 759.98px) {
+  .phone {
+    --eval-line-h: 20px;
+  }
+  .phoneTabs [role='tab'] {
+    height: 36px;
+  }
+  .boardTop > [role='img']:first-child {
+    margin-top: 2px;
+  }
+  .standing {
+    height: 24px;
+  }
+  .phonePanel {
+    margin-top: 6px;
+  }
+  .cards {
+    gap: 4px;
+  }
+  .card {
+    min-height: 44px;
+  }
+  /* two suggestions on a short phone (owner, 2026-12-01) */
+  .cards > li:nth-child(n + 3) {
+    display: none;
+  }
 }

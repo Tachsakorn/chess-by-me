@@ -20,6 +20,8 @@ export type TryText =
       kind: 'result';
       /** "8... Nh6", with its mark once the category is known ("8... Nxf2??"). */
       label: string;
+      /** The move alone, "Nh6": the phone's card title ("Nh6 is Best"). */
+      san: string;
       category: MoveCategory;
       /** "+1.2 → +1.2", White's side. */
       evalText: string | null;
@@ -65,6 +67,7 @@ export function tryText(input: {
   return {
     kind: 'result',
     label: `${plain}${CATEGORY_MARK[review.category]}`,
+    san: move.san,
     category: review.category,
     evalText: before ? `${formatScore(before.score)} → ${formatScore(after.score)}` : null,
     compare: gameMove && input.compare ? { kind: input.compare, gameMove } : null,

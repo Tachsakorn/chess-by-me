@@ -1,7 +1,7 @@
 /**
  * Arrows on the board (the analysis board, 2026-11-26): the engine's best move in green
- * (`--q-great`) and, when turned on, the threat in red (`--danger`). The review screen draws none
- * (BRIEF-UI 5.4).
+ * (`--q-great`) and, when turned on, the threat in red (`--danger`). The review screen draws one
+ * only on request: Show on a phone (Walnut + Forest, 2026-12-01), the best move and a ring.
  */
 import type { DrawBrush, DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
@@ -9,7 +9,8 @@ import type { Key } from '@lichess-org/chessground/types';
 export interface BoardArrow {
   /** The move in UCI: "g1f3", "e7e8q". */
   uci: string;
-  kind: 'best' | 'threat';
+  /** `hint`: the review's Show, the best move's arrow and a ring on its square (2026-12-01). */
+  kind: 'best' | 'threat' | 'hint';
 }
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -21,7 +22,9 @@ export function arrowShapes(arrows: readonly BoardArrow[]): DrawShape[] {
     const orig = arrow.uci.slice(0, 2);
     const dest = arrow.uci.slice(2, 4);
     if (!SQUARE.test(orig) || !SQUARE.test(dest) || orig === dest) continue;
-    shapes.push({ orig: orig as Key, dest: dest as Key, brush: arrow.kind });
+    const brush = arrow.kind === 'hint' ? 'best' : arrow.kind;
+    shapes.push({ orig: orig as Key, dest: dest as Key, brush });
+    if (arrow.kind === 'hint') shapes.push({ orig: dest as Key, brush });
   }
   return shapes;
 }
@@ -33,7 +36,7 @@ export function arrowShapes(arrows: readonly BoardArrow[]): DrawShape[] {
 export function arrowBrushes(
   base: DrawBrush,
   tokenColour: (name: string) => string,
-): Record<BoardArrow['kind'], DrawBrush> {
+): Record<Exclude<BoardArrow['kind'], 'hint'>, DrawBrush> {
   return {
     best: { ...base, key: 'best', color: tokenColour('--q-great') },
     threat: { ...base, key: 'threat', color: tokenColour('--danger') },

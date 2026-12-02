@@ -80,9 +80,9 @@ function stored(page: Page): Promise<Stored> {
   );
 }
 
-/** Home › the avatar (Settings) › the Lichess row, by taps, so nothing running is stopped. */
+/** Home › the gear (Settings) › the Lichess row, by taps, so nothing running is stopped. */
 async function openLichessAccount(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Account' }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: /Lichess/ }).click();
   await page.waitForURL(/\/connect/);
 }
@@ -115,7 +115,7 @@ test('accounts - Clear saved data while a game is analysed deletes everything fo
   await page.waitForURL(/\/review\//);
   await expect(page.getByText(/Analyzing|Downloading|Loading the engine/).first()).toBeVisible();
   await page.goBack();
-  await page.getByRole('link', { name: 'Account' }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Privacy' }).click();
   await page.getByRole('button', { name: 'Clear saved data' }).click();
   await page.getByRole('button', { name: 'Clear everything' }).click();

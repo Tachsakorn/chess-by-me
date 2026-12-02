@@ -30,8 +30,7 @@ test('update - typed text holds back the automatic reload, on every text field',
   expect(await unsent(page)).toBe(false);
 
   // The PGN box.
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  await page.getByRole('dialog').getByRole('textbox').fill('1. e4 e5');
+  await page.getByRole('form', { name: 'Review any game' }).getByRole('textbox').fill('1. e4 e5');
   expect(await unsent(page)).toBe(true);
   await page.keyboard.press('Escape');
 

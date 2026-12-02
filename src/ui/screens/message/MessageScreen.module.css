@@ -31,12 +31,6 @@
 }
 
 .primary {
-  height: 52px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
   display: flex;
-  align-items: center;
-  justify-content: center;
   text-decoration: none;
 }

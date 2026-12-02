@@ -3,6 +3,12 @@
   overflow: hidden;
 }
 
+.board[data-palette='wood'] {
+  --sq-l: var(--board-wood-l);
+  --sq-d: var(--board-wood-d);
+  --board-hl-l: var(--board-wood-hl-l);
+  --board-hl-d: var(--board-wood-hl-d);
+}
 .board[data-palette='blue'] {
   --sq-l: var(--board-blue-l);
   --sq-d: var(--board-blue-d);

@@ -41,6 +41,7 @@ export function SettingsScreen() {
     return (
       <Row
         label={text.sites[site]}
+        icon="player"
         value={name ?? t.connect}
         dot={name !== null}
         dotLabel={name !== null ? t.connected : undefined}
@@ -56,13 +57,14 @@ export function SettingsScreen() {
         <BackButton />
         <h1 className={`${styles.title} t-large-title`}>{t.title}</h1>
       </header>
-      <Group title={t.groups.accounts} note={t.accountsNote} className={styles.group}>
+      <Group card title={t.groups.accounts} note={t.accountsNote} className={styles.group}>
         {account('lichess')}
         {account('chesscom')}
       </Group>
-      <Group title={t.groups.general} className={styles.group}>
+      <Group card title={t.groups.general} className={styles.group}>
         <SwitchRow
           label={t.sound}
+          icon="play"
           checked={sound}
           onChange={(on) => {
             setSoundEnabled(on);
@@ -70,11 +72,16 @@ export function SettingsScreen() {
           }}
         />
       </Group>
-      <Group title={t.groups.analysis} note={t.analysisNote} className={styles.group}>
-        <Row label={t.engine} value={t.engineValue(ENGINE_VERSION, APP_ANALYSIS_OPTIONS.engine)} />
+      <Group card title={t.groups.analysis} note={t.analysisNote} className={styles.group}>
+        <Row
+          label={t.engine}
+          icon="games"
+          value={t.engineValue(ENGINE_VERSION, APP_ANALYSIS_OPTIONS.engine)}
+        />
         {/* Read when each game's analysis starts (src/ui/app/analysisDepth.ts). */}
         <Row
           label={t.depth}
+          icon="sliders"
           value={depthName(depth)}
           // 20 and 22 take much longer: said under the row (1.2).
           note={isSlowDepth(depth) ? t.depthSlow(depth) : undefined}
@@ -100,12 +107,13 @@ export function SettingsScreen() {
           }
         />
       </Group>
-      <Group title={t.groups.about} className={styles.group}>
-        {homeScreen && <Row label={t.homeScreen} to="/settings/home-screen" />}
-        {BUY_ME_A_COFFEE_URL && <Row label={t.buyCoffee} href={BUY_ME_A_COFFEE_URL} />}
-        <Row label={t.version} value={__APP_VERSION__} />
+      <Group card title={t.groups.about} className={styles.group}>
+        {homeScreen && <Row label={t.homeScreen} icon="home" to="/settings/home-screen" />}
+        {BUY_ME_A_COFFEE_URL && <Row label={t.buyCoffee} icon="link" href={BUY_ME_A_COFFEE_URL} />}
+        <Row label={t.version} icon="flag" value={__APP_VERSION__} />
         <Row
           label={t.contact}
+          icon="link"
           // Built at the tap, so the window size is the one of that moment.
           onClick={() => {
             window.location.href = contactMailto(text, {
@@ -115,8 +123,8 @@ export function SettingsScreen() {
             });
           }}
         />
-        <Row label={t.privacy} to="/settings/privacy" />
-        <Row label={t.licenses} to="/settings/licenses" />
+        <Row label={t.privacy} icon="book" to="/settings/privacy" />
+        <Row label={t.licenses} icon="pgn" to="/settings/licenses" />
       </Group>
     </Page>
   );

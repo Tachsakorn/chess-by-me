@@ -44,6 +44,8 @@ async function tap(page: Page, square: string): Promise<void> {
   await page.mouse.click(x, y);
 }
 
+/** The move of the line on the board, as read out (the phone's card has no numbered title). */
+const lineSaid = (page: Page) => page.locator('[data-try-result]');
 const panel = (page: Page) => page.locator('#review-panel');
 const bar = (page: Page) => page.getByText('Your line · from move 8');
 const backToGame = (page: Page) => page.getByRole('button', { name: 'Back to game' });
@@ -57,28 +59,38 @@ async function open(page: Page): Promise<void> {
 
 test('try - dragging another move than the game move checks it and labels it', async ({ page }) => {
   await open(page);
-  await drag(page, 'g4', 'h6');
+  // 8... Nxf2, not the engine's choice: the engine checks it.
+  await drag(page, 'g4', 'f2');
 
-  // The bar takes the place of the tabs; the graph fades.
+  // The bar takes the place of the tabs (and so of Summary and its graph, UI v5).
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.locator('[class*="graphFaded"]')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: /Evaluation across the game/ })).toHaveCount(0);
 
   // While the engine thinks.
-  await expect(panel(page)).toContainText('8... Nh6');
+  await expect(panel(page)).toContainText('8... Nxf2');
   await expect(panel(page)).toContainText('Checking this move');
   await expect(panel(page)).toContainText('Game move was 8... d5');
   await expect(page.locator('[data-checking]')).toHaveCount(1);
 
-  // The result: the engine's own first choice there, so Best (or one of its upgrades).
+  // The result, in the card of a phone (2026-12-01): "Nxf2 is …".
   await expect(boardBadge(page)).toHaveCount(1, { timeout: RESULT });
   await expect(page.locator('[data-checking]')).toHaveCount(0);
-  await expect(panel(page)).toContainText(/8\.\.\. Nh6!{0,2}(Best|Great|Brilliant)/);
-  await expect(panel(page)).toContainText('Better than the game move 8... d5');
-  await expect(panel(page)).toContainText(/Best reply 9\. \S+/);
+  await expect(panel(page)).toContainText(/Nxf2 is \w+/);
+  // Against the game move, whatever the engine's verdict ("As good as …", "Worse than …").
+  await expect(panel(page)).toContainText(/game move/);
   // Read out to a screen reader.
   await expect(page.locator('[data-try-result]')).toHaveAttribute('aria-live', 'polite');
-  await expect(page.locator('[data-try-result]')).toContainText('Better than the game move');
+  await expect(page.locator('[data-try-result]')).toContainText('game move');
+
+  // The engine's own move there (8... Nh6) is known from the analysis: labelled at once, no
+  // check (2026-12-01).
+  await backToGame(page).click();
+  await drag(page, 'g4', 'h6');
+  await expect(panel(page)).toContainText(/Nh6 is (Best|Great|Brilliant)/);
+  await expect(panel(page)).not.toContainText('Checking this move');
+  await expect(panel(page)).toContainText('Better than the game move 8... d5');
+  await expect(panel(page)).toContainText(/Best reply 9\. \S+/);
 });
 
 test('try - Next plays the best reply, Previous steps back and then returns to the game', async ({
@@ -91,17 +103,17 @@ test('try - Next plays the best reply, Previous steps back and then returns to t
   const next = page.getByRole('button', { name: 'Next move' });
   await next.click();
   // White's reply, checked in its turn.
-  await expect(panel(page).locator('.t-move-title')).toHaveText(/^9\. /);
+  await expect(lineSaid(page)).toHaveText(/^9\. /);
   await expect(boardBadge(page)).toHaveCount(1, { timeout: RESULT });
   await expect(panel(page)).not.toContainText('game move');
 
   const previous = page.getByRole('button', { name: 'Previous move' });
   await previous.click();
-  await expect(panel(page).locator('.t-move-title')).toHaveText(/^8\.\.\. Nh6/);
+  await expect(lineSaid(page)).toHaveText(/^8\.\.\. Nh6/);
   await expect(bar(page)).toBeVisible();
   // The line is kept: Next goes to its move again, at once.
   await next.click();
-  await expect(panel(page).locator('.t-move-title')).toHaveText(/^9\. /);
+  await expect(lineSaid(page)).toHaveText(/^9\. /);
   await previous.click();
   await previous.click();
   // Past the first move of the line: the game, where it was left.
@@ -119,7 +131,7 @@ test('try - Back to game and Escape return to the position the line left from', 
   await backToGame(page).click();
   await expect(bar(page)).toHaveCount(0);
   await expect(panel(page)).toContainText('8. h3');
-  await expect(page.locator('[class*="graphFaded"]')).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(3);
 
   await drag(page, 'g4', 'f2');
   await expect(panel(page)).toContainText('8... Nxf2');
@@ -130,7 +142,9 @@ test('try - Back to game and Escape return to the position the line left from', 
   // To the start and to the end of the game from a line.
   await drag(page, 'g4', 'h6');
   await expect(bar(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Go to end' }).click();
+  // A phone has no Go to end button since Walnut + Forest (2026-12-01): the End key.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('End');
   await expect(bar(page)).toHaveCount(0);
   await expect(panel(page)).toContainText('43. Rh8#');
 });
@@ -142,9 +156,9 @@ test('try - the arrow keys work in a line, and Back to game can be reached by ke
   await drag(page, 'g4', 'h6');
   await expect(panel(page)).toContainText('Best reply', { timeout: RESULT });
   await page.keyboard.press('ArrowRight');
-  await expect(panel(page).locator('.t-move-title')).toHaveText(/^9\. /);
+  await expect(lineSaid(page)).toHaveText(/^9\. /);
   await page.keyboard.press('ArrowLeft');
-  await expect(panel(page).locator('.t-move-title')).toHaveText(/^8\.\.\. Nh6/);
+  await expect(lineSaid(page)).toHaveText(/^8\.\.\. Nh6/);
 
   await backToGame(page).focus();
   await expect(backToGame(page)).toBeFocused();
@@ -214,8 +228,7 @@ test('try - nothing can be moved until the game is analysed', async ({ page }) =
 
 test('try - a pawn reaching the last row asks which piece it becomes', async ({ page }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill('1. h4 g5 2. hxg5 h6 3. gxh6 Nf6 4. h7 Rg8 *');
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);
@@ -254,8 +267,7 @@ test('try - Escape closes the piece list at once, and after a click beside the b
   page,
 }) => {
   await seed(page, '/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill('1. h4 g5 2. hxg5 h6 3. gxh6 Nf6 4. h7 Rg8 *');
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);

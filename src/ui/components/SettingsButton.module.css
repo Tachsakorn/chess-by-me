@@ -7,7 +7,7 @@
   border-radius: 50%;
   background: var(--avatar-bg);
   color: var(--on-primary);
-  font: 700 16px var(--font-inter);
+  font: 600 16px var(--font-num);
   display: flex;
   align-items: center;
   justify-content: center;

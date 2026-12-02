@@ -66,7 +66,7 @@ export function ConfirmSheet({
           type="button"
           disabled={busy}
           aria-busy={busy}
-          className={`${styles.confirm}${tone === 'primary' ? ` ${styles.primary}` : ''} t-nav-title pressable`}
+          className={`${styles.confirm}${tone === 'primary' ? ` ${styles.primary}` : ''} btn-primary`}
           onClick={onConfirm}
         >
           {confirmLabel}

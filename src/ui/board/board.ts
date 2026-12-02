@@ -6,7 +6,10 @@ import type { Color } from '@/contract';
 import type { PieceCode } from './pieces';
 
 export const PALETTES = ['blue', 'green', 'orange', 'purple'] as const;
-export type Palette = (typeof PALETTES)[number];
+/** `wood`: the default board of Walnut + Forest (owner, 2026-12-01), on every big board and on the
+ *  small boards that have no colours of their own; the four above stay a game's own colours. */
+export type Palette = (typeof PALETTES)[number] | 'wood';
+export const DEFAULT_PALETTE: Palette = 'wood';
 
 /** A game keeps its colours for good: the set comes from a hash of its id. */
 export function paletteFor(gameId: string): Palette {

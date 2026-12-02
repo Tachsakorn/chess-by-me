@@ -1,0 +1,84 @@
+/*
+ * One board size on every screen that has a board (owner, 2026-11-30, U5.1: "whatever the screen,
+ * whatever the mode, the board is the same size, as on chess.com"). The review, the analysis board
+ * and Mirror play all read --board-size; no screen works out a size of its own.
+ *
+ * It depends on the size of the screen only, never on what a screen puts around its board. Every
+ * screen keeps the same room: the 10px evaluation bar beside the board (kept empty where there is
+ * no bar), a 32px row above and below it, and under it the room of the review (the screen with the
+ * most below its board), so the review's limit is the limit everywhere:
+ *
+ *   phone:  board = min(min(width, 640) − 2 × 10 − 10,  height − top − FIXED − bar bottom)
+ *           FIXED = 44 header + 32 + 32 rows + 4 + 1 + 45 tabs + (panel − 4) + 12 + 72 bar = 366
+ *           (334 under 760px tall: the panel and the step bar are smaller there)
+ *   wide:   board = min(height − top − bottom − 2 × 32,  width − 2 × 20 − side − 32 − 10)
+ *           side = the 390px column at the right (less on a phone on its side, at least 280)
+ *   big (1024px wide and more, U7): the 88px side rail on the left, the board in the middle, a
+ *           full-height white column on the right, 420px (down to 360 under 1280px wide):
+ *           board = min(height − 2 × 16 − 2 × 32,  width − 88 − side − 2 × 20 − 32 − 10)
+ *
+ * rounded down to a multiple of 8. 390x844 → 360 · 375x667 → 296 · 375x812 → 344 · 430x932 → 400 ·
+ * 1280x820 → 688 (the v5 desktop drawing) · 1180x820 → 648 · 1440x900 → 800.
+ * The board's top edge is at the same height on every screen: a 44px header (phone) and a 32px row.
+ */
+:root {
+  --board-eval-w: 10px;
+  --board-row: 32px;
+  --board-fixed: 366px;
+  --board-side: 390px;
+  --board-fit: min(
+    min(100vw, 640px) - 2 * 10px - var(--board-eval-w),
+    100dvh - var(--pad-top-52) - var(--board-fixed) - var(--float-bottom)
+  );
+  --board-size: var(--board-fit);
+  /* The room between the header and the board on a phone (owner, 2026-12-01): the review's tabs,
+     evaluation bar and top strip (45 + 32 + 32). The analysis board and Mirror play lay what they
+     have above the board in the same room (.above-board), so the board does not move between
+     them. */
+  --above-board: 109px;
+}
+@media (max-height: 759.98px) {
+  :root {
+    --board-fixed: 334px;
+    /* 37 + 24 + 28 on a short phone */
+    --above-board: 89px;
+  }
+}
+/* Two columns (the board on the left): the same query as useWide.ts. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 499.98px) {
+  :root {
+    --board-fit: min(
+      100dvh - var(--pad-top-52) - var(--pad-bottom-34) - 2 * var(--board-row),
+      100vw - 2 * var(--gutter) - var(--board-side) - 32px - var(--board-eval-w)
+    );
+  }
+}
+/* A phone on its side (1.1.1): the right column gives the board what the height allows. */
+@media (orientation: landscape) and (max-height: 499.98px) and (max-width: 899.98px) {
+  :root {
+    --board-side: clamp(
+      280px,
+      100vw - 2 * var(--gutter) - 32px - var(--board-eval-w) -
+        (100dvh - var(--pad-top-52) - var(--pad-bottom-34) - 2 * var(--board-row)),
+      390px
+    );
+  }
+}
+/* A big screen (U7): the side rail, the board in the middle, the white column on the right. The
+   board's room is centred in the height (16px above and below at least), not under a header. */
+@media (min-width: 1024px) {
+  :root {
+    --board-side: clamp(360px, 100vw - 860px, 420px);
+    --board-pad-y: 16px;
+    --board-fit: min(
+      100dvh - 2 * var(--board-pad-y) - 2 * var(--board-row),
+      100vw - var(--rail-width) - var(--board-side) - 2 * var(--gutter) - 32px - var(--board-eval-w)
+    );
+  }
+}
+/* Whole pixels per square: a browser without round() keeps the unrounded size. */
+@supports (width: round(down, 100px, 8px)) {
+  :root {
+    --board-size: round(down, var(--board-fit), 8px);
+  }
+}

@@ -18,6 +18,12 @@ export interface TryLine {
   moves: readonly GameMove[];
   /** How many of them are on the board: 1..moves.length. */
   at: number;
+  /**
+   * Best (2026-12-01): the engine's best move played in place of the game move `from + 1`. Next,
+   * Previous, Resume and Back to game leave it for the game; a move made after it makes the line
+   * the reader's own.
+   */
+  best?: boolean;
 }
 
 /** Where the reader is. In a line, `ply` stays at the game position the line left from. */
@@ -32,8 +38,15 @@ export type ReviewAction =
    * when the board shows that FEN: a reply found for one position is never played on another.
    */
   | { play: string; on?: string }
-  /** Back to the game, at the position the line left from. */
-  | 'exit';
+  /** Back to the game, at the position the line left from (Best: at the game move). */
+  | 'exit'
+  /**
+   * Best (2026-12-01): `best`, the engine's best move in UCI where the game move on the board
+   * was played, from the position before it (the screen reads it from the analysis).
+   */
+  | { best: string }
+  /** From Best back to the game move. */
+  | 'resume';
 
 /** The FEN on the board. */
 function fenOf(game: GameRecord, state: ReviewPosition): string {
@@ -76,6 +89,24 @@ export function reviewNavigate(
   const lastPly = game.moves.length;
   const { line } = state;
 
+  // Best: the engine's best move in place of the game move on the board.
+  if (typeof action === 'object' && 'best' in action) {
+    if (line || state.ply < 1) return state;
+    const from = state.ply - 1;
+    const move = moveIn(positionAt(game, from).fen, action.best, from + 1);
+    if (!move || move.uci === game.moves[from]?.uci) return state;
+    return { ...state, ply: from, stepped: true, line: { from, moves: [move], at: 1, best: true } };
+  }
+  if (line?.best) {
+    // Back to the game move (Resume, Back to game), or on from it (Next), or before it (Previous).
+    if (action === 'resume' || action === 'exit') {
+      return { ...state, ply: line.from + 1, line: null, stepped: false };
+    }
+    if (action === 'next') {
+      return { ...navigate({ ...state, ply: line.from + 1 }, 'next', lastPly), line: null };
+    }
+  }
+  if (action === 'resume') return state;
   if (action === 'exit') return line ? { ...state, line: null, stepped: false } : state;
   if (action === 'flip') return { ...navigate(state, action, lastPly), line };
 
@@ -98,7 +129,11 @@ export function reviewNavigate(
     return {
       ...state,
       stepped: true,
-      line: { ...line, moves: [...line.moves.slice(0, line.at), move], at: line.at + 1 },
+      line: {
+        from: line.from,
+        moves: [...line.moves.slice(0, line.at), move],
+        at: line.at + 1,
+      },
     };
   }
 

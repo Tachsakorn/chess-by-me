@@ -12,6 +12,7 @@ import { Segmented } from '@/ui/components/Segmented';
 import { SettingsButton } from '@/ui/components/SettingsButton';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './ConnectScreen.module.css';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -125,7 +126,7 @@ export function ConnectScreen() {
         // Settings without an account (Fable review 1.1 B4-03): language, depth, privacy.
         <SettingsButton label={text.settings.title} className={styles.settings} />
       )}
-      <MiniBoard fen={START} lastMove={null} palette="blue" className={styles.board} />
+      <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />
       <h1 className={`${styles.title} t-large-title`}>{text.connect.title}</h1>
       <p className={`${styles.intro} t-body-lg c-2`}>{text.connect.intro}</p>
       <form
@@ -184,7 +185,7 @@ export function ConnectScreen() {
           type="submit"
           disabled={name.trim() === '' || checking}
           aria-busy={checking}
-          className={`${styles.primary} t-nav-title pressable${checking ? ` ${styles.checking}` : ''}`}
+          className={`${styles.primary} btn-primary${checking ? ` ${styles.checking}` : ''}`}
         >
           {checking ? text.connect.checking : text.connect.continue}
         </button>

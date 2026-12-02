@@ -1,15 +1,57 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Color, GameRecord } from '@/contract';
 import type { EngineLoad, Failure } from '@/ui/app/analysisQueue';
 import { reloadApp, useAppUpdate } from '@/ui/app/appUpdate';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { sideAccuracy } from '@/ui/model/games';
 import type { AnalysisState } from './analysisState';
-import { bookRange, listBadge, type Badge } from './badge';
+import { BADGE_ICONS, badgeFor, bookRange, listBadge, type Badge } from './badge';
 import { BadgeMark } from './BoardBadge';
-import { moveRows, moveText, qualityTone, type KeyMoment, type SecondLine } from './panel';
+import {
+  moveRows,
+  moveText,
+  qualityTone,
+  rowScrollTop,
+  type KeyMoment,
+  type SecondLine,
+} from './panel';
 import type { TryText } from './tryPanel';
 import styles from './ReviewScreen.module.css';
+
+/**
+ * The category pill of the Move panel (v6, owner 2026-11-30): the badge's mark in a 20px circle of
+ * the category's icon colour, then the name in its -text shade, on a pale tint of that colour.
+ */
+function CategoryPill({
+  category,
+  label,
+}: {
+  category: Parameters<typeof qualityTone>[0] | null;
+  label: string;
+}) {
+  const tone = category ? qualityTone(category) : null;
+  const badge = category ? badgeFor(category) : null;
+  return (
+    <span className={`${styles.badge} ${tone ? (styles[`pill-${tone}`] ?? '') : ''} t-label w-700`}>
+      <span
+        aria-hidden="true"
+        className={`${styles.qmark} ${
+          category ? toneClass(category, 'fill') : styles['fill-checking']
+        }`}
+      >
+        {/* A written mark ("?!") is drawn by CSS, so it stays out of the panel's text: the
+            move label already ends with it. */}
+        {badge &&
+          (BADGE_ICONS.has(badge.mark) ? (
+            <BadgeMark mark={badge.mark} iconClassName={styles.qmarkIcon} />
+          ) : (
+            <span className={styles.qmarkText} data-mark={badge.mark} />
+          ))}
+      </span>
+      {label}
+    </span>
+  );
+}
 
 export const toneClass = (category: Parameters<typeof qualityTone>[0], prefix: 'fill' | 'text') => {
   const tone = qualityTone(category);
@@ -77,6 +119,12 @@ interface MovePanelProps {
   /** Why the last run failed, when it did. */
   failure?: Failure | null;
   onRetry(): void;
+  /**
+   * The quality card of a phone (Walnut + Forest, 2026-12-01, drawing FINAL 3): a large badge,
+   * "Re1 is Excellent", the evaluation after the move, and one line: the win chance and the move
+   * the engine preferred.
+   */
+  card?: boolean;
 }
 
 /** The move on the board: its category, the evaluation, and what was better (BRIEF-UI 6.2). */
@@ -89,6 +137,7 @@ export function MovePanel({
   stopped,
   failure = null,
   onRetry,
+  card = false,
 }: MovePanelProps) {
   const text = useMessages();
   const progress =
@@ -141,26 +190,56 @@ export function MovePanel({
   }
 
   const { line2, line3 } = shown;
+  if (card) {
+    const move = game.moves[ply - 1]!;
+    // Before and after, as the Move panel always showed (1.1.1, Fable review 1.1 B6-02).
+    const after = shown.evalText;
+    const badge = badgeFor(shown.category);
+    return (
+      <>
+        <div className={styles.cardHead}>
+          <span
+            aria-hidden="true"
+            className={`${styles.cardBadge} ${toneClass(shown.category, 'fill')}`}
+          >
+            {badge &&
+              (BADGE_ICONS.has(badge.mark) ? (
+                <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />
+              ) : (
+                <span className={styles.qmarkText} data-mark={badge.mark} />
+              ))}
+          </span>
+          <span className={`${styles.cardTitle} ${styles.ellipsis}`}>
+            {text.review.isCategory(move.san, text.category[shown.category])}
+          </span>
+          {after && <span className={`${styles.cardEval} tabular`}>{after}</span>}
+        </div>
+        <p className={`${styles.cardText} t-body`}>
+          {sentence(secondLine(text.review, line2))}
+          {line3 && (
+            <>
+              {' '}
+              {text.review.enginePreferred} <b className={styles.best}>{line3.best}</b>.
+            </>
+          )}
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <div ref={head} className={styles.moveHead}>
         <span className="t-move-title">{shown.label}</span>
-        <span className={`${styles.badge} t-caption w-600`}>
-          <span
-            aria-hidden="true"
-            className={`${styles.qdot} ${toneClass(shown.category, 'fill')}`}
-          />
-          {text.category[shown.category]}
-        </span>
+        <CategoryPill category={shown.category} label={text.category[shown.category]} />
         {shown.evalText && !hideEval && (
-          <span className={`${styles.eval} t-body w-600 c-3 tabular`}>{shown.evalText}</span>
+          <span className={`${styles.eval} t-body w-700 c-3 tabular`}>{shown.evalText}</span>
         )}
       </div>
       {/* No room beside the move (a short screen, where the panel is as narrow as the board):
           the figures take a line of their own, where "Win chance dropped" is left out (1.1.1,
           Fable review 1.1 B6-02). */}
       {shown.evalText && hideEval && (
-        <p className={`${styles.evalLine} t-body w-600 c-3 tabular`}>{shown.evalText}</p>
+        <p className={`${styles.evalLine} t-body w-700 c-3 tabular`}>{shown.evalText}</p>
       )}
       <p className={`${styles.line2} ${styles.chance} t-body`}>{secondLine(text.review, line2)}</p>
       {line3 && (
@@ -173,6 +252,9 @@ export function MovePanel({
     </>
   );
 }
+
+/** A line that ends a sentence: a full stop added when it has none. */
+const sentence = (line: string) => (/[.!?]$/.test(line) ? line : `${line}.`);
 
 /** What the Move panel says of a move of the reader's own line, in words. */
 export function tryWords(
@@ -205,31 +287,61 @@ export function tryWords(
  * "Checking" while the engine thinks, then its category, the evaluation before and after, how it
  * did against the game move (the first move of the line only) and the engine's best reply.
  */
-export function TryPanel({ shown, onRetry }: { shown: TryText; onRetry(): void }) {
+export function TryPanel({
+  shown,
+  onRetry,
+  card = false,
+}: {
+  shown: TryText;
+  onRetry(): void;
+  /** The phone's card (2026-12-01): as the Move card, "Nh6 is Best", the figures, the words. */
+  card?: boolean;
+}) {
   const text = useMessages();
   const { second, third } = tryWords(text, shown);
   const [head, hideEval] = useEvalFit(
     shown.kind === 'result' ? `${shown.label}|${shown.category}|${shown.evalText}` : shown.kind,
   );
+  if (card && shown.kind === 'result') {
+    const badge = badgeFor(shown.category);
+    const words = [second, third].filter(Boolean).map((line) => sentence(line!));
+    return (
+      <>
+        <div className={styles.cardHead}>
+          <span
+            aria-hidden="true"
+            className={`${styles.cardBadge} ${toneClass(shown.category, 'fill')}`}
+          >
+            {badge &&
+              (BADGE_ICONS.has(badge.mark) ? (
+                <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />
+              ) : (
+                <span className={styles.qmarkText} data-mark={badge.mark} />
+              ))}
+          </span>
+          <span className={`${styles.cardTitle} ${styles.ellipsis}`}>
+            {text.review.isCategory(shown.san, text.category[shown.category])}
+          </span>
+          {shown.evalText && <span className={`${styles.cardEval} tabular`}>{shown.evalText}</span>}
+        </div>
+        {words.length > 0 && <p className={`${styles.cardText} t-body`}>{words.join(' ')}</p>}
+      </>
+    );
+  }
   return (
     <>
       <div ref={head} className={styles.moveHead}>
         <span className="t-move-title">{shown.label}</span>
         {shown.kind !== 'failed' && (
-          <span className={`${styles.badge} t-caption w-600`}>
-            <span
-              aria-hidden="true"
-              className={`${styles.qdot} ${
-                shown.kind === 'result'
-                  ? toneClass(shown.category, 'fill')
-                  : styles['fill-checking']
-              }`}
-            />
-            {shown.kind === 'result' ? text.category[shown.category] : text.review.tryLine.checking}
-          </span>
+          <CategoryPill
+            category={shown.kind === 'result' ? shown.category : null}
+            label={
+              shown.kind === 'result' ? text.category[shown.category] : text.review.tryLine.checking
+            }
+          />
         )}
         {shown.kind === 'result' && shown.evalText && !hideEval && (
-          <span className={`${styles.eval} t-body w-600 c-3 tabular`}>{shown.evalText}</span>
+          <span className={`${styles.eval} t-body w-700 c-3 tabular`}>{shown.evalText}</span>
         )}
       </div>
       {shown.kind === 'failed' && <RetryLine onRetry={onRetry} />}
@@ -273,10 +385,15 @@ interface SummaryPanelProps {
   state: AnalysisState;
   moments: readonly KeyMoment[];
   onPick(ply: number): void;
+  /** The evaluation graph, under the accuracies (UI v5). */
+  graph: ReactNode;
 }
 
-/** Both accuracies and up to three turning points (BRIEF-UI 6.2, Summary). */
-export function SummaryPanel({ game, state, moments, onPick }: SummaryPanelProps) {
+/**
+ * Both accuracies, the evaluation graph under them (UI v5), then up to three turning points
+ * (BRIEF-UI 6.2, Summary). The graph takes the height the panel has to spare.
+ */
+export function SummaryPanel({ game, state, moments, onPick, graph }: SummaryPanelProps) {
   const text = useMessages();
   const row = useRef<HTMLDivElement>(null);
   const key = moments.map((m) => m.ply).join(',');
@@ -309,12 +426,13 @@ export function SummaryPanel({ game, state, moments, onPick }: SummaryPanelProps
           <p className="t-stat">{accuracy(state.black?.accuracy, 'black')}</p>
         </div>
       </div>
+      {graph}
       <div ref={row} className={styles.chips}>
         {moments.slice(0, count).map((moment) => (
           <button
             key={moment.ply}
             type="button"
-            className={`${styles.chip} t-caption w-700 pressable tap-area`}
+            className={`${styles.chip} t-caption w-600 pressable tap-area`}
             onClick={() => onPick(moment.ply)}
           >
             <span
@@ -329,15 +447,8 @@ export function SummaryPanel({ game, state, moments, onPick }: SummaryPanelProps
   );
 }
 
-interface AllMovesPanelProps {
-  game: GameRecord;
-  state: AnalysisState;
-  ply: number;
-  onGoTo(ply: number): void;
-}
-
 /** A badge in a move list: the circle with its mark, hidden from screen readers. */
-function ListBadge({ badge, className = '' }: { badge: Badge; className?: string }) {
+export function ListBadge({ badge, className = '' }: { badge: Badge; className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -348,71 +459,51 @@ function ListBadge({ badge, className = '' }: { badge: Badge; className?: string
   );
 }
 
-/**
- * Every move, coloured by category; the one on the board stands out (BRIEF-UI 6.2). The notable
- * moves carry their badge in front instead of a mark after (owner, 2026-11-15).
- */
-export function AllMovesPanel({ game, state, ply, onGoTo }: AllMovesPanelProps) {
-  const text = useMessages();
-  const list = useRef<HTMLDivElement>(null);
-  const book = bookRange(state.reviews.map((review) => review?.category));
-
-  useEffect(() => {
-    const current = list.current?.querySelector('[aria-current="true"]');
-    current?.scrollIntoView({ block: 'nearest' });
-  }, [ply]);
-
-  return (
-    <div ref={list} className={`${styles.allMoves} t-body tabular`}>
-      {game.moves.map((move) => {
-        const review = state.reviews[move.ply - 1];
-        const badge = review ? listBadge(review.category, move.ply, book) : null;
-        const on = move.ply === ply;
-        return (
-          <Fragment key={move.ply}>
-            {move.color === 'white' && (
-              <span className={`${styles.moveNumber} c-3`}>{move.moveNumber}.</span>
-            )}
-            <button
-              type="button"
-              aria-current={on ? 'true' : undefined}
-              className={`${styles.moveItem} ${on ? styles.moveOn : ''} ${review ? toneClass(review.category, 'text') : ''}`}
-              onClick={() => onGoTo(move.ply)}
-            >
-              {badge && <ListBadge badge={badge} className={styles.movesBadge} />}
-              {move.san}
-              {badge && review && (
-                <span className="visually-hidden">, {text.category[review.category]}</span>
-              )}
-            </button>
-          </Fragment>
-        );
-      })}
-    </div>
-  );
-}
-
 interface MoveTableProps {
   game: GameRecord;
   state: AnalysisState;
   ply: number;
   onGoTo(ply: number): void;
+  /** All Moves in the sheet of a phone or an upright iPad: 32px rows, no box (UI v5). */
+  compact?: boolean;
 }
 
 /**
- * Every move as a table, one full move per row (owner, 2026-11-15): iPad in landscape only, under
- * the Move / Summary panel, always shown. The move on the board stands out and stays in view.
+ * Every move as a table, one full move per row: number, White, Black (owner, 2026-11-15). On an
+ * iPad in landscape it sits under the Move / Summary panel, always shown; elsewhere it is the All
+ * Moves tab (`compact`, UI v5). The move on the board stands out and stays in view; the compact
+ * table scrolls to whole rows, never half a row at its top (owner, 2026-11-30).
  */
-export function MoveTable({ game, state, ply, onGoTo }: MoveTableProps) {
+export function MoveTable({ game, state, ply, onGoTo, compact = false }: MoveTableProps) {
   const text = useMessages();
   const list = useRef<HTMLOListElement>(null);
   const rows = useMemo(() => moveRows(game), [game]);
   const book = bookRange(state.reviews.map((review) => review?.category));
 
   useEffect(() => {
-    const current = list.current?.querySelector('[aria-current="true"]');
-    current?.scrollIntoView({ block: 'nearest' });
-  }, [ply]);
+    const element = list.current;
+    if (!element) return;
+    const current = element.querySelector('[aria-current="true"]');
+    // At the start position no move is on the board: back to the first row.
+    if (!current) {
+      if (compact && ply <= 0) element.scrollTop = 0;
+      return;
+    }
+    const row = current.closest('li');
+    if (!compact || !row) {
+      current.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    const rowHeight = row.getBoundingClientRect().height;
+    const index = [...element.children].indexOf(row);
+    if (rowHeight <= 0 || index < 0) return;
+    element.scrollTop = rowScrollTop({
+      top: element.scrollTop,
+      view: element.clientHeight,
+      index,
+      rowHeight,
+    });
+  }, [ply, compact]);
 
   const cell = (at: number | null) => {
     if (at === null) return <span />;
@@ -440,7 +531,7 @@ export function MoveTable({ game, state, ply, onGoTo }: MoveTableProps) {
     <ol
       ref={list}
       aria-label={text.review.tabs.moves}
-      className={`${styles.moveTable} squircle t-body-lg tabular`}
+      className={`${styles.moveTable}${compact ? ` ${styles.compactTable}` : ''} ${compact ? 't-body' : 't-body-lg'} tabular`}
     >
       {rows.map((row) => (
         <li key={row.number} className={styles.tableRow}>

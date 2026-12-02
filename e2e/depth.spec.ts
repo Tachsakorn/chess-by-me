@@ -56,8 +56,7 @@ test('depth - a new game is analysed at the depth picked, an analysed one is lef
 
   // A new game, pasted in: analysed at 14.
   await page.goto('/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *');
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);
@@ -77,7 +76,8 @@ test('depth - a new game is analysed at the depth picked, an analysed one is lef
   await page.goto(`/review/${encodeURIComponent(OLD_GAME)}`);
   // Where the reader left it (move 16), labelled as saved at depth 18 (an Inaccuracy since the
   // 0.05 line of 1.1 round 4; it was Good before).
-  await expect(panel(page)).toContainText('8... d5?!Inaccuracy');
+  // A wide screen's Move panel, or a phone's quality card (Walnut + Forest, 2026-12-01).
+  await expect(panel(page)).toContainText(/8\.\.\. d5\?!Inaccuracy|d5 is Inaccuracy/);
   await page.waitForTimeout(2_000);
   await expect(page.getByText(/Analyzing/)).toHaveCount(0);
   const after = await savedAnalysis(page, OLD_GAME);

@@ -20,7 +20,7 @@ interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-/** The grey segmented control; the white thumb slides to the chosen segment. */
+/** The outlined segmented control (UI v5); the chosen segment is filled ink. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -49,16 +49,15 @@ export function Segmented<T extends string>({
     refs.current[next]?.focus();
   };
 
-  const style = { '--count': options.length, '--index': index } as CSSProperties;
+  const style = { '--count': options.length } as CSSProperties;
   return (
     <div
       role={kind === 'tabs' ? 'tablist' : 'radiogroup'}
       aria-label={label}
-      className={`${styles.track} ${styles[size]} squircle${className ? ` ${className}` : ''}`}
+      className={`${styles.track} ${styles[size]}${className ? ` ${className}` : ''}`}
       style={style}
       onKeyDown={onKeyDown}
     >
-      <span aria-hidden="true" className={styles.thumb} />
       {options.map((option, i) => {
         const on = i === index;
         return (
@@ -73,7 +72,7 @@ export function Segmented<T extends string>({
             aria-checked={kind === 'radio' ? on : undefined}
             aria-controls={option.controls}
             tabIndex={on ? 0 : -1}
-            className={`${styles.segment} t-caption w-600`}
+            className={`${styles.segment} t-label w-600`}
             onClick={() => onChange(option.value)}
           >
             <span className={styles.label}>{option.label}</span>

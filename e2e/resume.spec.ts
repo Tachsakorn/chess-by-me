@@ -56,8 +56,7 @@ test('resume - an analysis cut short by a reload does not search again what it h
 }) => {
   await countSearches(page);
   await page.goto('/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill(PGN);
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);

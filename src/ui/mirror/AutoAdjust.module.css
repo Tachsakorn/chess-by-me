@@ -1,30 +1,28 @@
-/* M6 in the Mirror's grey box (docs/mirror-m6-plan.md section 10): under the facts, above Analyse
-   games, set off by a hairline as Analyse games is. Tokens only (DESIGN.md). */
+/* M6 (docs/mirror-m6-plan.md section 10): first in the Mirror card (U5), above Analyse games.
+   Tokens only (DESIGN.md). */
 .adjust {
-  margin-top: 14px;
-  border-top: var(--hairline);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
 }
 
-/* The Settings switch row, its label in line with the box's text. */
+/* The switch row of a card group (GroupedList.module.css), as wide as the card's text. */
 .switch {
   align-self: stretch;
-  margin: 0 -16px;
 }
 
 .caption {
   margin-top: 2px;
 }
 
-/* As Cancel in Analyse games: 32 high on the box's grey, a 44 target. */
+/* As Cancel in Analyse games: 32 high and outlined on the white card (U5), a 44 target. */
 .reset {
   margin-top: 8px;
   height: 32px;
   padding: 0 14px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-control);
+  border: var(--border-width) solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   position: relative;
@@ -37,6 +35,6 @@
 
 @media (hover: hover) {
   .reset:hover {
-    background: var(--eval-fill);
+    background: var(--hover-fill);
   }
 }

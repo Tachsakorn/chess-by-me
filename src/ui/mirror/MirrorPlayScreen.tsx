@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useBlocker, useLocation, useNavigate } from 'react-router';
 import type { Color } from '@/contract';
 import { emptyAdjustment, stepFor, type BaseSnapshot } from '@/analysis/mirror/adjust';
 import type { Behaviour } from '@/analysis/mirror/behaviour';
@@ -10,7 +10,11 @@ import prior from '@/analysis/mirror/prior.json';
 import { useAnalysisQueue } from '@/ui/app/analysisQueue';
 import { BackButton } from '@/ui/components/BackButton';
 import { ConfirmSheet } from '@/ui/components/ConfirmSheet';
+import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
+import { material } from '@/ui/board/material';
+import { PlayerRow } from '@/ui/review/PlayerRow';
+import { useWide } from '@/ui/review/useWide';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';
 import { moveSoundKind } from '@/ui/sound/moveSound';
@@ -42,6 +46,7 @@ import { useMirrorBot } from './useMirrorBot';
 import { useSharePgn } from './useSharePgn';
 import { useMirrorProfile, type MirrorSource } from './useMirrorProfile';
 import styles from './MirrorPlayScreen.module.css';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
 
 /** "2:41", and tenths under ten seconds ("0:07.4"). */
 export function formatClock(ms: number): string {
@@ -63,11 +68,15 @@ function MoveList({ moves }: { moves: readonly PlayedMove[] }) {
     end.current?.scrollIntoView({ block: 'nearest', inline: 'end' });
   }, [moves.length]);
   return (
-    <ol className={`${styles.moves} ${styles.inset}`} aria-label={t.movesLabel}>
+    <ol className={styles.moves} aria-label={t.movesLabel}>
       {moves.map((move, i) => (
-        <li key={i} ref={i === moves.length - 1 ? end : undefined} className="t-body tabular">
-          {move.color === 'white' && <span className="c-3">{i / 2 + 1}.</span>}
-          <span className="w-600">{move.san}</span>
+        <li
+          key={i}
+          ref={i === moves.length - 1 ? end : undefined}
+          className={`t-label tabular ${i === moves.length - 1 ? 'w-700' : 'c-2'}`}
+        >
+          {move.color === 'white' && <span>{i / 2 + 1}.</span>}
+          <span>{move.san}</span>
           {move.fromBook && (
             <span className={styles.book} role="img" aria-label={t.bookMove} title={t.bookMove} />
           )}
@@ -77,27 +86,54 @@ function MoveList({ moves }: { moves: readonly PlayedMove[] }) {
   );
 }
 
-function Clock({
-  game,
-  color,
-  now,
-  who,
-}: {
-  game: MirrorGame;
-  color: Color;
-  now: number;
-  who: string;
-}) {
+/**
+ * Two columns: the moves as a table, one full move per row (number, White, Black), as the
+ * analysis board's, filling the column above the actions. The newest move stands out and stays
+ * in view. Not shown before the first move.
+ */
+function MoveColumn({ moves, ended }: { moves: readonly PlayedMove[]; ended: boolean }) {
   const t = useMessages().mirror;
-  const left = formatClock(remaining(game, color, now));
-  const active = !game.result && turnOf(game) === color && game.moves.length >= 2;
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    // again when the game ends: the end of the game below makes the table shorter
+  }, [moves.length, ended]);
+  const rows: { number: number; white: number | null; black: number | null }[] = [];
+  moves.forEach((move, i) => {
+    if (move.color === 'white' || rows.length === 0) {
+      rows.push({
+        number: rows.length + 1,
+        white: move.color === 'white' ? i : null,
+        black: move.color === 'black' ? i : null,
+      });
+    } else rows[rows.length - 1]!.black = i;
+  });
+  const cell = (at: number | null) => {
+    if (at === null) return <span />;
+    const move = moves[at]!;
+    const on = at === moves.length - 1;
+    return (
+      <span
+        aria-current={on ? 'true' : undefined}
+        className={`${styles.tableMove} ${on ? styles.tableOn : ''}`}
+      >
+        {move.san}
+        {move.fromBook && (
+          <span className={styles.book} role="img" aria-label={t.bookMove} title={t.bookMove} />
+        )}
+      </span>
+    );
+  };
   return (
-    <span
-      className={`${styles.clock}${active ? ` ${styles.clockActive}` : ''} t-headline tabular`}
-      aria-label={t.clockLabel(who, left)}
-    >
-      {left}
-    </span>
+    <ol ref={list} className={`${styles.moveTable} t-body-lg tabular`} aria-label={t.movesLabel}>
+      {rows.map((row) => (
+        <li key={row.number} className={styles.tableRow}>
+          <span className="c-3">{row.number}.</span>
+          {cell(row.white)}
+          {cell(row.black)}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -132,6 +168,15 @@ function PlayBoard({
   const [now, setNow] = useState(() => Date.now());
   const [confirm, setConfirm] = useState<'resign' | 'leave' | null>(null);
   const [declined, setDeclined] = useState(false);
+  // A link of the side rail (U7, a big screen) leaves a game that goes on: it asks first, as Back
+  // does, and leaving resigns. The browser's own back stays as it was (a POP is let through).
+  const playing = !game.result && game.moves.length > 0;
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation, historyAction }) =>
+      playing && historyAction !== 'POP' && currentLocation.pathname !== nextLocation.pathname,
+  );
+  /** What the sheet asks: a stopped rail link asks to leave. */
+  const asking = blocker.state === 'blocked' ? 'leave' : confirm;
   // The step is the one this game started at: a step moved by the game just saved applies from
   // the next one (Play again).
   const [step, setStep] = useState(currentStep);
@@ -146,6 +191,7 @@ function PlayBoard({
   );
   const savedGame = useRef<MirrorGame | null>(null);
   const sharing = useSharePgn();
+  const wide = useWide();
 
   // Saved as soon as it ends, once per game.
   useEffect(() => {
@@ -214,6 +260,25 @@ function PlayBoard({
   const canTakeBack =
     state.mode === 'practice' && !game.result && game.moves.some((m) => m.color === state.color);
 
+  const taken = material(fen);
+  /** A side's strip (U5): name, the pieces it has taken, the clock (accent while it runs). */
+  const strip = (color: Color, name: string, note: string | null) => {
+    const left = formatClock(remaining(game, color, now));
+    return (
+      <PlayerRow
+        side={color}
+        player={{ name, rating: null, title: null }}
+        clock={left}
+        material={taken[color]}
+        live={{
+          clockActive: !game.result && turnOf(game) === color && game.moves.length >= 2,
+          clockLabel: t.clockLabel(name, left),
+          note,
+        }}
+      />
+    );
+  };
+
   const offerDraw = () => {
     if (bot.lastWin !== null && acceptsDraw(bot.lastWin)) setGame((g) => agreeDraw(g, Date.now()));
     else setDeclined(true);
@@ -237,28 +302,47 @@ function PlayBoard({
         ? '1-0'
         : '0-1';
 
-  return (
-    <Page mode={result ? 'scroll' : 'fixed'} className={styles.page}>
-      <header className={styles.header}>
-        <BackButton
-          onBack={game.result || game.moves.length === 0 ? undefined : () => setConfirm('leave')}
-        />
-        <h1 className="t-nav-title">{title}</h1>
-        <span />
-      </header>
-      <div className={styles.column}>
-        <div className={`${styles.player} ${styles.inset}`}>
-          <span className={`${styles.name} t-row w-600`}>
-            {botName}
-            {bot.thinking && <span className="t-caption c-3"> · {t.thinking}</span>}
+  const header = (
+    <header className={styles.header}>
+      <BackButton
+        onBack={game.result || game.moves.length === 0 ? undefined : () => setConfirm('leave')}
+      />
+      {wide ? (
+        <>
+          <h1 className="t-nav-title">{title}</h1>
+          <span />
+        </>
+      ) : (
+        <>
+          <h1 className="t-nav-title">{t.playTitle}</h1>
+          <span className={`${styles.timeChip} tabular`}>
+            <span aria-hidden="true">{t.chip(state.time, t.modes[state.mode])}</span>
+            <span className="visually-hidden">{title}</span>
           </span>
-          <Clock game={game} color={botColor} now={now} who={botName} />
+        </>
+      )}
+    </header>
+  );
+  const boardBlock = (
+    <>
+      {wide ? (
+        strip(botColor, botName, bot.thinking ? t.thinking : null)
+      ) : (
+        // A phone (owner, 2026-12-01): the moves above the top strip, in the room the review
+        // keeps above its board, so the board sits where the review's does.
+        <div className="above-board">
+          <MoveList moves={game.moves} />
+          {strip(botColor, botName, null)}
         </div>
+      )}
+      <div className={styles.boardRow}>
+        {/* the room of the evaluation bar, kept empty: the board sits where the review's does */}
+        <span className={styles.noBar} />
         <ReviewBoard
           fen={fen}
           lastMove={last?.uci ?? null}
           orientation={state.color}
-          palette="blue"
+          palette={DEFAULT_PALETTE}
           label={
             last
               ? text.review.boardAfter(
@@ -279,22 +363,27 @@ function PlayBoard({
           }}
           checking={false}
         />
-        <div className={`${styles.player} ${styles.inset}`}>
-          <span className={`${styles.name} t-row w-600`}>{t.you}</span>
-          <Clock game={game} color={state.color} now={now} who={t.you} />
-        </div>
-
-        <div aria-live="polite" className={`${styles.status} ${styles.inset}`}>
-          {bot.engine === 'loading' && <p className="t-caption c-3">{t.engineLoading}</p>}
-          {bot.engine === 'failed' && (
-            <p className={`${styles.error} t-caption`}>{t.engineFailed}</p>
-          )}
-          {declined && <p className="t-caption c-3">{t.drawDeclined}</p>}
-        </div>
-        <MoveList moves={game.moves} />
-
+      </div>
+      {strip(state.color, t.you, null)}
+    </>
+  );
+  const rest = (
+    <>
+      {/* Two columns: the moves as a table above the actions, which keep their place at the foot
+          (none before the first move). A phone keeps the band, so its sheet never jumps. */}
+      {!wide && !result && (
+        <p className={styles.banner} data-tone={userTurn ? 'move' : 'wait'} role="status">
+          <span aria-hidden="true" className={styles.bannerDot} />
+          {userTurn ? t.yourMove : state.level === null ? t.mirrorThinking : t.botThinking(botName)}
+        </p>
+      )}
+      {wide && game.moves.length > 0 && <MoveColumn moves={game.moves} ended={Boolean(result)} />}
+      {!wide && !result && state.level === null && (
+        <p className={`${styles.caption} c-3`}>{t.caption}</p>
+      )}
+      <div className={styles.sheet}>
         {result ? (
-          <section className={`${styles.end} ${styles.inset}`} aria-live="polite">
+          <section className={styles.end} aria-live="polite">
             <h2 className="t-section">{t[outcome!]}</h2>
             <p className="t-body c-3">
               {t.resultLine(score, t.reasons[result.reason], Math.ceil(game.moves.length / 2))}
@@ -335,7 +424,7 @@ function PlayBoard({
               {savedId && (
                 <button
                   type="button"
-                  className={`${styles.primary} t-nav-title pressable`}
+                  className={`${styles.primary} btn-primary`}
                   onClick={() => void navigate(reviewPath(savedId))}
                 >
                   {t.review}
@@ -345,7 +434,7 @@ function PlayBoard({
                 <button
                   type="button"
                   aria-label={t.shareLabel}
-                  className={`${styles.secondary} t-nav-title pressable`}
+                  className={`${styles.secondary} btn-secondary`}
                   onClick={() => sharing.share(record.pgn)}
                 >
                   {t.share}
@@ -353,7 +442,9 @@ function PlayBoard({
               )}
               <button
                 type="button"
-                className={`${savedId ? styles.secondary : styles.primary} t-nav-title pressable`}
+                className={
+                  savedId ? `${styles.secondary} btn-secondary` : `${styles.primary} btn-primary`
+                }
                 onClick={() => {
                   lastSounded.current = 0;
                   setNow(Date.now());
@@ -369,50 +460,89 @@ function PlayBoard({
             </p>
           </section>
         ) : (
-          <div className={`${styles.actions} ${styles.inset}`}>
-            <button
-              type="button"
-              className={`${styles.action} t-row w-600 pressable`}
-              disabled={game.moves.length === 0}
-              onClick={() => setConfirm('resign')}
-            >
-              {t.resign}
-            </button>
-            <button
-              type="button"
-              className={`${styles.action} t-row w-600 pressable`}
-              disabled={!userTurn || game.moves.length < 2}
-              onClick={offerDraw}
-            >
-              {t.offerDraw}
-            </button>
+          <div className={styles.actions} data-count={state.mode === 'practice' ? 3 : 2}>
             {state.mode === 'practice' && (
               <button
                 type="button"
-                className={`${styles.action} t-row w-600 pressable`}
+                className={`${styles.action} btn-secondary`}
                 disabled={!canTakeBack}
                 onClick={() => setGame((g) => takeBack(g, Date.now()))}
               >
+                <Icon name="undo" size={20} stroke={2.2} className={styles.actionIcon} />
                 {t.takeBack}
               </button>
             )}
+            <button
+              type="button"
+              className={`${styles.action} btn-secondary`}
+              disabled={!userTurn || game.moves.length < 2}
+              onClick={offerDraw}
+            >
+              <Icon name="draw" size={20} stroke={2.2} className={styles.actionIcon} />
+              {t.offerDraw}
+            </button>
+            <button
+              type="button"
+              className={`${styles.action} ${styles.resign} btn-secondary`}
+              disabled={game.moves.length === 0}
+              onClick={() => setConfirm('resign')}
+            >
+              <Icon name="flag" size={20} stroke={2.2} className={styles.actionIcon} />
+              {t.resign}
+            </button>
           </div>
         )}
+        <div aria-live="polite" className={styles.status}>
+          {bot.engine === 'loading' && <p className="t-caption c-2">{t.engineLoading}</p>}
+          {bot.engine === 'failed' && (
+            <p className={`${styles.error} t-caption`}>{t.engineFailed}</p>
+          )}
+          {declined && <p className="t-caption c-2">{t.drawDeclined}</p>}
+        </div>
       </div>
-      <ConfirmSheet
-        open={confirm !== null}
-        title={confirm === 'leave' ? t.leaveTitle : t.resignTitle}
-        body={confirm === 'leave' ? t.leaveBody : ''}
-        confirmLabel={confirm === 'leave' ? t.leaveConfirm : t.resignConfirm}
-        cancelLabel={t.cancel}
-        onCancel={() => setConfirm(null)}
-        onConfirm={() => {
-          const leaving = confirm === 'leave';
-          setConfirm(null);
-          setGame((g) => resign(g, state.color, Date.now()));
-          if (leaving) void navigate(-1);
-        }}
-      />
+    </>
+  );
+  const confirmSheet = (
+    <ConfirmSheet
+      open={asking !== null}
+      title={asking === 'leave' ? t.leaveTitle : t.resignTitle}
+      body={asking === 'leave' ? t.leaveBody : ''}
+      confirmLabel={asking === 'leave' ? t.leaveConfirm : t.resignConfirm}
+      cancelLabel={t.cancel}
+      onCancel={() => {
+        setConfirm(null);
+        if (blocker.state === 'blocked') blocker.reset();
+      }}
+      onConfirm={() => {
+        const leaving = asking === 'leave';
+        setConfirm(null);
+        setGame((g) => resign(g, state.color, Date.now()));
+        if (!leaving) return;
+        // Where the rail was going, or back where Back goes.
+        if (blocker.state === 'blocked') blocker.proceed();
+        else void navigate(-1);
+      }}
+    />
+  );
+
+  if (wide) {
+    return (
+      <Page mode="fixed" className={`${styles.page} ${styles.wide}`}>
+        <div className={styles.wideBoard}>{boardBlock}</div>
+        <div className={styles.wideSide}>
+          {header}
+          {rest}
+        </div>
+        {confirmSheet}
+      </Page>
+    );
+  }
+  return (
+    <Page mode={result ? 'scroll' : 'fixed'} className={styles.page}>
+      {header}
+      <div className={styles.column}>{boardBlock}</div>
+      {rest}
+      {confirmSheet}
     </Page>
   );
 }

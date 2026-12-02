@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GRAPH_INSET, graphHeight, graphX } from '../src/ui/review/graph';
+import { GRAPH_INSET, graphX } from '../src/ui/review/graph';
 import { seed } from './support';
 
 /**
- * The evaluation graph of the review screen (owner, 1.1 round 3): its height follows the room the
- * board leaves, a dot on a won position shows whole, and a tap or a drag still goes to a move.
+ * The evaluation graph of the review screen: since U3 (UI v5) it sits in Summary, under the
+ * accuracies, and takes the height the panel has to spare (24 to 96px; 72 in the side column of a
+ * landscape iPad). A dot on a won position shows whole, and a tap or a drag still goes to a move.
  * LAGvRNey is left at ply 84, a blunder by Black after which White is winning outright: the dot
  * of the move on the board sits at the very top of the graph.
  */
@@ -19,6 +20,24 @@ const SIZES = [
 
 const graph = (page: Page) => page.getByRole('img', { name: /Evaluation across the game/ });
 const title = (page: Page) => page.getByRole('tabpanel').locator('.t-move-title');
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
+
+/**
+ * The move on the board, read from the Move panel (a wide screen) or the move strip (a phone,
+ * Walnut + Forest 2026-12-01); then back to Summary and its graph.
+ */
+async function moveShown(page: Page): Promise<string> {
+  await tab(page, 'Move').click();
+  const strip = page
+    .getByRole('list', { name: 'Moves', exact: true })
+    .locator('[aria-current="true"]');
+  const text =
+    (page.viewportSize()?.width ?? 0) < 900
+      ? ((await strip.getAttribute('aria-label')) ?? '')
+      : ((await title(page).textContent()) ?? '');
+  await tab(page, 'Summary').click();
+  return text;
+}
 
 for (const size of SIZES) {
   test(`graph - height, whole dots and tap or drag at ${size.width}x${size.height}`, async ({
@@ -26,20 +45,22 @@ for (const size of SIZES) {
   }) => {
     await page.setViewportSize(size);
     await seed(page, `/review/${encodeURIComponent('lichess:LAGvRNey')}`, 'LAGvRNey', 84);
+    // Not on the Move panel: the graph is in Summary.
+    await expect(graph(page)).toHaveCount(0);
+    await tab(page, 'Summary').click();
     const box = (await graph(page).boundingBox())!;
-
-    // What the board may take across and down, as ReviewScreen.module.css works it out with no
-    // safe areas (5px above the header, the step bar 12px off the bottom, 418px of fixed rows).
-    const evalBar = size.width >= 700 ? 26 : 20;
-    const byWidth = Math.min(size.width - 40 - evalBar, 640 - 40 - evalBar);
-    const byHeight = size.height - 5 - 418 - 12;
-    const expected = graphHeight({
-      byWidth,
-      byHeight,
-      short: size.height < 760,
-      wide: size.width >= 900,
-    });
-    expect(box.height).toBeCloseTo(expected, 0);
+    if (size.width >= 900) expect(box.height).toBeCloseTo(72, 0);
+    else {
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeLessThanOrEqual(96);
+    }
+    // Whole, inside the panel and above the step bar.
+    const panel = (await page.locator('#review-panel').boundingBox())!;
+    const stepper = (await page
+      .getByRole('navigation', { name: 'Step through the game' })
+      .boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(panel.y + panel.height + 0.5);
+    expect(box.y + box.height).toBeLessThanOrEqual(stepper.y);
 
     // The page still fits the screen.
     expect(
@@ -76,39 +97,36 @@ for (const size of SIZES) {
     // A tap on the place of the first move and of the move before last, near both edges, goes
     // to that move.
     await page.mouse.click(box.x + graphX(1 / 85, box.width), box.y + box.height / 2);
-    await expect(title(page)).toHaveText(/^1\. /);
+    expect(await moveShown(page)).toMatch(/^1\. /);
     await page.mouse.click(box.x + graphX(84 / 85, box.width), box.y + box.height / 2);
-    await expect(title(page)).toHaveText(/^42\.\.\. /);
+    expect(await moveShown(page)).toMatch(/^42\.\.\. /);
 
     // A tap over ply 43 (22. White) goes there, a drag to the right edge to the last move.
     await page.mouse.click(box.x + (box.width * 43) / 85, box.y + box.height / 2);
-    await expect(title(page)).toHaveText(/^22\. /);
+    expect(await moveShown(page)).toMatch(/^22\. /);
     await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.6, box.y + 4, { steps: 5 });
     await page.mouse.move(box.x + box.width - 1, box.y + box.height - 2, { steps: 5 });
     await page.mouse.up();
-    await expect(title(page)).toHaveText(/^43\. /);
+    expect(await moveShown(page)).toMatch(/^43\. /);
   });
 }
 
 test.describe('with a finger', () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 
-  test('graph - a tap near its foot goes to the move, not to the control below', async ({
-    page,
-  }) => {
+  test('graph - a tap near its foot goes to the move, not to the chips below', async ({ page }) => {
     await seed(page, `/review/${encodeURIComponent('lichess:LAGvRNey')}`, 'LAGvRNey', 84);
+    await tab(page, 'Summary').click();
     const box = (await graph(page).boundingBox())!;
     // Where ply 21 (11. White) is drawn, 3px above the graph's foot.
     await page.touchscreen.tap(box.x + graphX(21 / 85, box.width), box.y + box.height - 3);
-    await expect(title(page)).toHaveText(/^11\. /);
+    // Still on Summary (a chip would have opened the Move panel).
+    await expect(tab(page, 'Summary')).toHaveAttribute('aria-selected', 'true');
+    expect(await moveShown(page)).toMatch(/^11\. /);
     // Round 4: a finger on the place of the move before last, by the right edge.
     await page.touchscreen.tap(box.x + graphX(84 / 85, box.width), box.y + box.height / 2);
-    await expect(title(page)).toHaveText(/^42\.\.\. /);
-    await expect(page.getByRole('tab', { name: 'Move', exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(await moveShown(page)).toMatch(/^42\.\.\. /);
   });
 });

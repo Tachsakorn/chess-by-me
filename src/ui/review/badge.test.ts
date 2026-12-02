@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { badgeFor, badgeSpot, bookRange, calloutPlace, listBadge } from './badge';
+import { BADGE_ICONS, badgeFor, badgeSpot, bookRange, calloutPlace, listBadge } from './badge';
 
 describe('badgeFor', () => {
   it('gives a badge to the categories the owner chose, with their marks', () => {
-    expect(badgeFor('brilliant')).toEqual({ tone: 'brilliant', mark: '!!', callout: true });
+    expect(badgeFor('brilliant')).toEqual({ tone: 'brilliant', mark: 'sparkle', callout: true });
     expect(badgeFor('great')).toEqual({ tone: 'great', mark: '!', callout: false });
     expect(badgeFor('book')).toEqual({ tone: 'book', mark: 'book', callout: false });
     expect(badgeFor('inaccuracy')).toEqual({ tone: 'inaccuracy', mark: '?!', callout: false });
@@ -112,5 +112,21 @@ describe('bookRange', () => {
 
   it('starts the range after a first move labelled as an error', () => {
     expect(bookRange(['inaccuracy', 'book', 'book', 'best'])).toEqual({ first: 2, last: 3 });
+  });
+});
+
+// Owner, 2026-12-01: Book is an open book and Brilliant a four-pointed sparkle, drawn, not written.
+describe('Book and Brilliant are drawings, not letters', () => {
+  it('marks them with icons, as Best and the ticks are', () => {
+    for (const category of ['book', 'brilliant', 'best', 'excellent', 'good'] as const) {
+      const mark = badgeFor(category)!.mark;
+      expect(BADGE_ICONS.has(mark), category).toBe(true);
+      expect(mark).not.toMatch(/^[A-Z!?×]+$/);
+    }
+  });
+  it('still writes the other marks', () => {
+    for (const category of ['great', 'inaccuracy', 'mistake', 'miss', 'blunder'] as const) {
+      expect(BADGE_ICONS.has(badgeFor(category)!.mark), category).toBe(false);
+    }
   });
 });

@@ -41,8 +41,7 @@ function storedDates(page: Page): Promise<Record<string, string | null>> {
 
 async function paste(page: Page, text: string): Promise<void> {
   await page.goto('/search');
-  await page.getByRole('button', { name: /Paste PGN/ }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('form', { name: 'Review any game' });
   await sheet.getByRole('textbox').fill(text);
   await sheet.getByRole('button', { name: 'Review' }).click();
   await page.waitForURL(/\/review\//);

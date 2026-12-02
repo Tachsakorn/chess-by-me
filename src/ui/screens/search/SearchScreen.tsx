@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { GameRecord } from '@/contract';
-import { importGames } from '@/data';
+import { importGames, isUnsupportedPgn, previewPgn } from '@/data';
 import {
   fetchGameByLink,
-  openPasted,
   parseGameLink,
   searchPlayers,
   type GameLink,
@@ -13,17 +12,17 @@ import {
 import { reviewPath } from '@/ui/app/paths';
 import { rememberViewed, saveOpened } from '@/ui/app/viewedGames';
 import { BackButton } from '@/ui/components/BackButton';
-import { Group } from '@/ui/components/GroupedList';
 import { Icon } from '@/ui/components/Icon';
-import type { IconName } from '@/ui/components/icons';
 import { Page } from '@/ui/components/Page';
 import { SettingsButton } from '@/ui/components/SettingsButton';
 import { useApp } from '@/ui/app/appStore';
 import { TabBar } from '@/ui/components/TabBar';
 import { useMessages } from '@/ui/i18n/LanguageContext';
-import { GameRow } from '@/ui/screens/games/GamesScreen';
+import { DEFAULT_PALETTE } from '@/ui/board/board';
+import { MiniBoard } from '@/ui/board/MiniBoard';
+import { GameCard, GameRow } from '@/ui/screens/games/GamesScreen';
+import { RecentGames } from '@/ui/screens/home/HomeScreen';
 import type { SearchHandover } from '@/ui/screens/open/OpenGameScreen';
-import { PgnSheet } from './PgnSheet';
 import styles from './SearchScreen.module.css';
 
 type View =
@@ -39,7 +38,15 @@ type ChessComLink = Extract<GameLink, { source: 'chesscom' }>;
 
 /** Searches once typing has paused this long (Fable review A4-01: was 400 ms). */
 const DELAY = 800;
+/** How long typing must pause before a pasted PGN is read for the note (S-02). */
+const SETTLE_MS = 250;
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+/**
+ * Board (Walnut + Forest, 2026-12-01, drawing 8C): Review any game (one field, a link or a PGN),
+ * the analysis board, Find a player (the player search, on its own view) and the games last
+ * reviewed. Mirror is reached from the tab bar and Home.
+ */
 export function SearchScreen() {
   const text = useMessages();
   const noAccount = useApp((s) => s.loaded && s.accounts === null);
@@ -47,20 +54,41 @@ export function SearchScreen() {
   const [name, setName] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<'board' | 'find'>('board');
   // A Chess.com link handed over by a short address or a share (1.2): shown in the field, and
   // either looked up as if typed, or (`ask`) straight at the name question.
   const handover = location.state as Partial<SearchHandover> | null;
   const handed = typeof handover?.link === 'string' ? parseGameLink(handover.link) : null;
-  const [query, setQuery] = useState(handed ? handover!.link! : '');
+  // A handed link goes in the Review field; the player search starts empty.
+  const [pasted, setPasted] = useState(handed ? handover!.link! : '');
+  const [query, setQuery] = useState('');
+  /** The text the PGN note is about: `pasted` once typing has paused (S-02). */
+  const [settled, setSettled] = useState(pasted);
+  /** Why the text cannot be reviewed, once Review game was tapped. */
+  const [invalid, setInvalid] = useState<'unreadable' | 'unsupported' | 'tooLong' | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(pasted), SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [pasted]);
+  const preview = useMemo(
+    () => (settled.trim() === '' || parseGameLink(settled) ? null : previewPgn(settled)),
+    [settled],
+  );
   const [view, setView] = useState<View>(() =>
     handed?.source === 'chesscom' && typeof handover?.ask === 'string'
       ? { kind: 'chesscom-name', link: handed, text: handover.ask }
       : { kind: 'start' },
   );
-  const [sheet, setSheet] = useState(
-    () => (location.state as { pgn?: boolean } | null)?.pgn === true,
-  );
+  // Connect's "Paste a PGN" (state.pgn) lands on the Review field, ready to paste into.
+  useEffect(() => {
+    if ((location.state as { pgn?: boolean } | null)?.pgn === true) field.current?.focus();
+  }, [location.state]);
+  // The player search has its field ready as soon as it opens.
+  useEffect(() => {
+    if (mode === 'find') searchField.current?.focus();
+  }, [mode]);
   const run = useRef(0);
   /** The requests of the search on screen; a new search cancels them (Fable review A4-01). */
   const requests = useRef<AbortController | null>(null);
@@ -160,11 +188,9 @@ export function SearchScreen() {
     setView({ kind: 'players', query: term, ...result });
   };
 
-  // Searches once typing pauses. Not for the question already on screen when Search opens.
-  const askedOnOpen = useRef(view.kind === 'chesscom-name' ? query : null);
+  // Find a player searches once typing pauses (only there: the Review field is never searched).
   useEffect(() => {
-    if (view.kind === 'chesscom-name' && query === askedOnOpen.current) return;
-    if (view.kind === 'player') return;
+    if (mode !== 'find' || view.kind === 'player') return;
     const timer = window.setTimeout(() => void search(query), DELAY);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,216 +211,348 @@ export function SearchScreen() {
     });
   };
 
-  const pasteLink = async () => {
-    let clip = '';
-    try {
-      clip = await navigator.clipboard.readText();
-    } catch {
-      // reading the clipboard was refused: let the user paste into the field
-    }
-    if (clip.trim() === '') {
-      field.current?.focus();
+  /**
+   * Review game (Walnut + Forest, 2026-12-01): one field for a link or a PGN. A game link is
+   * fetched from its own site only; anything else is read on the device as a PGN and never sent
+   * anywhere, not even as a player search (Fable review A2-01).
+   */
+  const reviewGame = async () => {
+    const value = pasted.trim();
+    if (value === '') return;
+    if (await openLink(value)) return;
+    if (/^https?:\/\//i.test(value)) {
+      setView({ kind: 'message', text: text.search.notAGameLink });
       return;
     }
-    // Judged on the device first: only a game link is fetched, from its own site only, and
-    // nothing else on the clipboard ever leaves the device (Fable review A2-01).
-    const mine = ++run.current;
-    setView({ kind: 'busy' });
-    const pasted = await openPasted(clip);
-    if (mine !== run.current) return;
-    if (pasted.kind === 'chesscom-link') {
-      await openChessCom(pasted.link);
+    const now = settled === pasted && preview ? preview : previewPgn(pasted);
+    const game = now.first;
+    if (!game) {
+      if (now.tooLong) setInvalid('tooLong');
+      else setInvalid(isUnsupportedPgn(pasted) ? 'unsupported' : 'unreadable');
       return;
     }
-    if (pasted.kind === 'game') {
-      await saveOpened(pasted.game);
-      void navigate(reviewPath(pasted.game.id));
-      return;
-    }
-    const message = {
-      'not-a-game': text.search.notAGameLink,
-      failed:
-        pasted.kind === 'failed' && pasted.error.code === 'network'
-          ? text.search.offline
-          : text.search.gameNotLoaded,
-    }[pasted.kind];
-    setView({ kind: 'message', text: message });
+    await saveOpened(game);
+    void navigate(reviewPath(game.id));
   };
 
-  const actions: { icon: IconName; title: string; sub: string }[] = [
-    { icon: 'player', title: text.search.findPlayer, sub: text.search.findPlayerSub },
-    { icon: 'link', title: text.search.pasteLink, sub: text.search.pasteLinkSub },
-    { icon: 'pgn', title: text.search.pastePgn, sub: text.search.pastePgnSub },
-    // The analysis board (owner, 2026-11-26).
-    { icon: 'analysis', title: text.search.analysisBoard, sub: text.search.analysisBoardSub },
-    // Mirror mode (1.4): without an account it plays a level (owner, 2026-11-27).
-    { icon: 'mirror', title: text.mirror.entry, sub: text.mirror.entrySub },
-  ];
-  function act(icon: IconName) {
-    if (icon === 'player') field.current?.focus();
-    else if (icon === 'link') void pasteLink();
-    else if (icon === 'analysis') void navigate('/analysis');
-    else if (icon === 'mirror') void navigate('/mirror');
-    else setSheet(true);
-  }
+  // A Chess.com link handed over without a question: opened as if Review game was tapped.
+  useEffect(() => {
+    if (!handed || view.kind !== 'start') return;
+    const timer = window.setTimeout(() => void reviewGame(), 0);
+    return () => window.clearTimeout(timer);
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const progress = useApp((s) => s.progress);
+  const ownGames = useApp((s) => s.games);
+  const otherGames = useApp((s) => s.otherGames);
+  // The games last opened in the review, newest first (two, so the screen fits a phone).
+  const reviewed = useMemo(() => {
+    const byId = new Map([...ownGames, ...otherGames].map((game) => [game.id, game]));
+    return Object.entries(progress)
+      .sort(([, a], [, b]) => b.at - a.at)
+      .flatMap(([id]) => byId.get(id) ?? [])
+      .slice(0, 2);
+  }, [progress, ownGames, otherGames]);
+
+  const shownError = invalid ?? (preview?.tooLong ? 'tooLong' : null);
+  const many = preview?.first && preview.count > 1 ? preview.count : 0;
+  const finding = mode === 'find';
 
   return (
     <Page mode="fixed">
       <header className={styles.header}>
-        {view.kind === 'player' && (
+        {finding && (
           <div className={styles.back}>
-            <BackButton onBack={() => void search(query)} />
+            <BackButton
+              onBack={() => {
+                if (view.kind === 'player') {
+                  void search(query);
+                  return;
+                }
+                run.current++;
+                requests.current?.abort();
+                setMode('board');
+                setView({ kind: 'start' });
+              }}
+            />
           </div>
         )}
-        {noAccount ? (
+        {noAccount && !finding ? (
           // Without an account Home is not there: Settings is reached from here (B4-03).
           <div className={styles.titleRow}>
             <h1 className="t-large-title">{text.search.title}</h1>
             <SettingsButton label={text.settings.title} />
           </div>
         ) : (
-          <h1 className="t-large-title">{text.search.title}</h1>
+          <h1 className="t-large-title">{finding ? text.search.findPlayer : text.search.title}</h1>
         )}
       </header>
-      <form
-        role="search"
-        className={`${styles.field} squircle`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void search(query);
-        }}
-      >
-        <Icon name="search" size={18} stroke={2.4} className={styles.fieldIcon} />
-        <label htmlFor="q" className="visually-hidden">
-          {text.search.fieldLabel}
-        </label>
-        <input
-          ref={field}
-          id="q"
-          type="search"
-          value={query}
-          placeholder={text.search.placeholder}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          className={styles.input}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </form>
 
-      <div className={styles.body} aria-live="polite">
-        {view.kind === 'start' && (
-          <section className={styles.start}>
-            <h2 className={`${styles.sectionTitle} t-section`}>{text.search.reviewAny}</h2>
-            <Group note={text.search.publicNote} noteClassName={styles.publicNote}>
-              {actions.map((action) => (
+      {!finding && (
+        <div className={styles.board}>
+          {/* Review any game: one field for a link or a PGN, one primary button. */}
+          <div className={`${styles.reviewCard} ledge-card`}>
+            <form
+              aria-labelledby="review-any"
+              className={styles.reviewForm}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void reviewGame();
+              }}
+            >
+              <h2 id="review-any" className={styles.cardTitle}>
+                {text.search.reviewAny}
+              </h2>
+              <p className={`${styles.cardSub} c-3`}>{text.search.reviewAnySub}</p>
+              <div className={styles.pasteField}>
+                <Icon name="link" size={22} stroke={2.4} className={styles.fieldIcon} />
+                <label htmlFor="review-field" className="visually-hidden">
+                  {text.search.reviewField}
+                </label>
+                <textarea
+                  ref={field}
+                  id="review-field"
+                  rows={1}
+                  value={pasted}
+                  placeholder={text.search.reviewPlaceholder}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  enterKeyHint="go"
+                  aria-invalid={shownError !== null}
+                  aria-describedby={shownError ? 'review-error' : many ? 'review-note' : undefined}
+                  className={styles.paste}
+                  onChange={(event) => {
+                    setPasted(event.target.value);
+                    setInvalid(null);
+                    if (view.kind === 'message') setView({ kind: 'start' });
+                  }}
+                  onKeyDown={(event) => {
+                    // Enter reviews; Shift+Enter starts a new line of a typed PGN.
+                    if (
+                      event.key === 'Enter' &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      void reviewGame();
+                    }
+                  }}
+                />
+              </div>
+              {shownError ? (
+                <p id="review-error" role="alert" className={`${styles.error} t-caption`}>
+                  {shownError === 'unsupported'
+                    ? text.search.pgnUnsupported
+                    : shownError === 'tooLong'
+                      ? text.search.pgnTooLong
+                      : text.search.pgnInvalid}
+                </p>
+              ) : (
+                many > 0 &&
+                preview?.first && (
+                  <p id="review-note" role="status" className={`${styles.note} t-caption c-2`}>
+                    {text.search.pgnMany(
+                      many,
+                      text.game.players(preview.first.white.name, preview.first.black.name),
+                      preview.more,
+                    )}
+                  </p>
+                )
+              )}
+              <div aria-live="polite">
+                {view.kind === 'busy' && (
+                  <p className={`${styles.note} t-caption c-2`}>{text.search.searching}</p>
+                )}
+                {view.kind === 'message' && (
+                  <p className={`${styles.note} t-caption c-2`}>{view.text}</p>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={pasted.trim() === '' || view.kind === 'busy'}
+                className={`${styles.reviewButton} btn-primary`}
+              >
+                <Icon name="play" size={22} stroke={2.4} />
+                {text.search.reviewGame}
+              </button>
+            </form>
+            {view.kind === 'chesscom-name' && (
+              <form
+                className={styles.nameForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (name.trim()) void openChessCom(view.link, name);
+                }}
+              >
+                <p id="chesscom-who" className="t-body c-2">
+                  {view.text}
+                </p>
+                <div className={styles.pasteField}>
+                  <label htmlFor="chesscom-name" className="visually-hidden">
+                    {text.search.chesscomName}
+                  </label>
+                  <input
+                    id="chesscom-name"
+                    value={name}
+                    placeholder={text.search.chesscomName}
+                    aria-describedby="chesscom-who"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    enterKeyHint="search"
+                    className={styles.input}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                </div>
                 <button
-                  key={action.icon}
-                  type="button"
-                  className={`${styles.action} pressable`}
-                  onClick={() => act(action.icon)}
+                  type="submit"
+                  disabled={name.trim() === ''}
+                  className={`${styles.findButton} btn-secondary`}
                 >
-                  <span aria-hidden="true" className={styles.actionIcon}>
-                    <Icon name={action.icon} size={20} stroke={2} />
-                  </span>
-                  <span className={styles.actionText}>
-                    <span className="t-row w-600">{action.title}</span>
-                    <span className="t-caption c-3">{action.sub}</span>
-                  </span>
-                  <Icon name="chevron" size={14} stroke={3} className={styles.chevron} />
+                  {text.search.chesscomFind}
                 </button>
-              ))}
-            </Group>
-          </section>
-        )}
-        {view.kind === 'busy' && (
-          <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
-        )}
-        {view.kind === 'message' && <p className={`${styles.message} t-body c-2`}>{view.text}</p>}
-        {view.kind === 'chesscom-name' && (
-          <form
-            className={styles.nameForm}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (name.trim()) void openChessCom(view.link, name);
+              </form>
+            )}
+          </div>
+
+          {/* The analysis board (owner, 2026-11-26), with a picture of where it starts. */}
+          <button
+            type="button"
+            className={`${styles.rowCard} ledge-card pressable`}
+            onClick={() => void navigate('/analysis')}
+          >
+            <MiniBoard
+              fen={START}
+              lastMove={null}
+              palette={DEFAULT_PALETTE}
+              className={styles.thumb}
+            />
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>{text.search.analysisBoard}</span>
+              <span className={`${styles.rowSub} c-3`}>{text.search.analysisBoardSub}</span>
+            </span>
+            <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
+          </button>
+
+          {/* Find a player: the player search, on its own view. */}
+          <button
+            type="button"
+            className={`${styles.rowCard} ${styles.findCard} ledge-card pressable`}
+            onClick={() => {
+              setMode('find');
+              setView({ kind: 'start' });
             }}
           >
-            <p id="chesscom-who" className="t-body c-2">
-              {view.text}
-            </p>
-            <div className={`${styles.field} ${styles.nameField} squircle`}>
-              <label htmlFor="chesscom-name" className="visually-hidden">
-                {text.search.chesscomName}
-              </label>
-              <input
-                id="chesscom-name"
-                value={name}
-                placeholder={text.search.chesscomName}
-                aria-describedby="chesscom-who"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                enterKeyHint="search"
-                className={styles.input}
-                onChange={(event) => setName(event.target.value)}
-              />
+            <span aria-hidden="true" className="icon-chip icon-chip-lg">
+              <Icon name="player" size={25} stroke={2.3} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>{text.search.findPlayer}</span>
+              <span className={`${styles.rowSub} c-3`}>{text.search.findPlayerSub}</span>
+            </span>
+            <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
+          </button>
+
+          {reviewed.length > 0 && (
+            <div className={styles.recent}>
+              <RecentGames games={reviewed} title={text.search.recentlyReviewed} seeAll={false} />
             </div>
-            <button
-              type="submit"
-              disabled={name.trim() === ''}
-              className={`${styles.findButton} t-headline pressable`}
-            >
-              {text.search.chesscomFind}
-            </button>
+          )}
+        </div>
+      )}
+
+      {finding && (
+        <>
+          <form
+            role="search"
+            className={`${styles.field} ledge-card`}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void search(query);
+            }}
+          >
+            <Icon name="search" size={22} stroke={2.4} className={styles.fieldIcon} />
+            <label htmlFor="q" className="visually-hidden">
+              {text.search.fieldLabel}
+            </label>
+            <input
+              ref={searchField}
+              id="q"
+              type="search"
+              value={query}
+              placeholder={text.search.placeholder}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              className={styles.input}
+              onChange={(event) => setQuery(event.target.value)}
+            />
           </form>
-        )}
-        {view.kind === 'players' && (
-          <div className={styles.results}>
-            {(['lichess', 'chesscom'] as const).map((site) =>
-              view[site].length > 0 ? (
-                <section key={site} className={styles.resultGroup}>
-                  <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>{text.sites[site]}</h2>
-                  {view[site].map((player) => (
-                    <button
-                      key={player.username}
-                      type="button"
-                      className={`${styles.playerRow} pressable`}
-                      onClick={() => void showPlayer(player)}
-                    >
-                      <span className="t-row w-600">
-                        {player.title && <span className={styles.title}>{player.title} </span>}
-                        {player.username}
-                      </span>
-                      <Icon name="chevron" size={14} stroke={3} className={styles.chevron} />
-                    </button>
-                  ))}
-                </section>
-              ) : null,
+          <div className={styles.body} aria-live="polite">
+            {view.kind === 'start' && (
+              <p className={`${styles.publicNote} t-caption c-3`}>{text.search.publicNote}</p>
             )}
-          </div>
-        )}
-        {view.kind === 'player' && (
-          <div className={styles.results}>
-            <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
-              {text.games.accountLine(view.player.source, view.player.username)}
-            </h2>
-            {view.games === null ? (
+            {view.kind === 'busy' && (
               <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
-            ) : view.games.length === 0 ? (
-              <p className={`${styles.message} t-body c-2`}>
-                {view.failed ? text.search.offline : text.games.noGames}
-              </p>
-            ) : (
-              view.games.map((game) => (
-                <GameRow key={game.id} game={game} username={view.player.username} />
-              ))
+            )}
+            {view.kind === 'message' && (
+              <p className={`${styles.message} t-body c-2`}>{view.text}</p>
+            )}
+            {view.kind === 'players' && (
+              <div className={styles.results}>
+                {(['lichess', 'chesscom'] as const).map((site) =>
+                  view[site].length > 0 ? (
+                    <section key={site} className={styles.resultGroup}>
+                      <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
+                        {text.sites[site]}
+                      </h2>
+                      {view[site].map((player) => (
+                        <button
+                          key={player.username}
+                          type="button"
+                          className={`${styles.playerRow} pressable`}
+                          onClick={() => void showPlayer(player)}
+                        >
+                          <span className="t-row w-600">
+                            {player.title && <span className={styles.title}>{player.title} </span>}
+                            {player.username}
+                          </span>
+                          <Icon name="chevron" size={14} stroke={3} className={styles.chevron} />
+                        </button>
+                      ))}
+                    </section>
+                  ) : null,
+                )}
+              </div>
+            )}
+            {view.kind === 'player' && (
+              <div className={styles.results}>
+                <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
+                  {text.games.accountLine(view.player.source, view.player.username)}
+                </h2>
+                {view.games === null ? (
+                  <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
+                ) : view.games.length === 0 ? (
+                  <p className={`${styles.message} t-body c-2`}>
+                    {view.failed ? text.search.offline : text.games.noGames}
+                  </p>
+                ) : (
+                  <GameCard>
+                    {view.games.map((game) => (
+                      <GameRow key={game.id} game={game} username={view.player.username} />
+                    ))}
+                  </GameCard>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </>
+      )}
       <TabBar />
-      <PgnSheet open={sheet} onClose={() => setSheet(false)} />
     </Page>
   );
 }

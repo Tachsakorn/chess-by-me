@@ -5,18 +5,23 @@ import type { IconName } from './icons';
 import floating from './FloatingBar.module.css';
 import styles from './TabBar.module.css';
 
-const TABS: { to: string; icon: IconName; key: 'home' | 'games' | 'courses' | 'search' }[] = [
+/**
+ * U4 (owner answer 1a): Home / Games / Mirror / Board. Board is the screen that was Search (its address
+ * stays /search, so shared and saved links keep working); Courses left the menu, its screen stays.
+ */
+export const TABS: { to: string; icon: IconName; key: 'home' | 'games' | 'mirror' | 'board' }[] = [
   { to: '/', icon: 'home', key: 'home' },
-  { to: '/games', icon: 'games', key: 'games' },
-  { to: '/courses', icon: 'courses', key: 'courses' },
-  { to: '/search', icon: 'search', key: 'search' },
+  { to: '/games', icon: 'tabGames', key: 'games' },
+  { to: '/mirror', icon: 'tabMirror', key: 'mirror' },
+  { to: '/search', icon: 'tabBoard', key: 'board' },
 ];
 
-/** The floating glass menu (BRIEF-UI 5.2). Only the Home icon fills when chosen, as drawn. */
+/** The tab bar capsule (UI v6): the chosen tab is a tinted pill, its icon drawn bolder (2.4).
+ *  From 1024px wide the side rail (SideRail.tsx) takes its place. */
 export function TabBar() {
   const text = useMessages().nav;
   return (
-    <nav aria-label={text.mainMenu} className={`${floating.glass} ${styles.bar}`}>
+    <nav aria-label={text.mainMenu} className={`${floating.capsule} ${styles.bar}`}>
       {TABS.map((tab) => (
         <NavLink
           key={tab.to}
@@ -26,7 +31,7 @@ export function TabBar() {
         >
           {({ isActive }) => (
             <>
-              <Icon name={tab.icon} size={22} stroke={2} filled={isActive && tab.icon === 'home'} />
+              <Icon name={tab.icon} size={25} stroke={isActive ? 2.4 : 2} />
               <span className="t-tab">{text[tab.key]}</span>
             </>
           )}

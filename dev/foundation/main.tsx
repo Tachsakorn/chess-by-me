@@ -23,7 +23,7 @@ import dev from './dev.module.css';
 
 const params = new URLSearchParams(location.search);
 const part = params.get('part') ?? 'tabs';
-const tabPaths = ['/', '/games', '/courses', '/search'];
+const tabPaths = ['/', '/games', '/study', '/mirror', '/search'];
 const path = tabPaths[Number(params.get('tab') ?? 0)] ?? '/';
 
 const frame = { width: 390, height: 844, position: 'relative', overflow: 'hidden' } as const;

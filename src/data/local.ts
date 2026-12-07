@@ -12,7 +12,8 @@
  *   mirror profile of each account (`mirror:<owner>`, 1.4) and its M6 adjustment
  *   (`mirror-adjust:<owner>`), which saved games are Mirror games
  *   (`mirrorGames`, 1.4), the
- *   Chess.com months already stored, and how each account's games were imported (`import:<owner>`).
+ *   Chess.com months already stored, how each account's games were imported (`import:<owner>`),
+ *   and the result of each Study puzzle tried (`study:results`, R2).
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { validateGameAnalysis, type GameAnalysis, type GameRecord } from '@/contract';
@@ -41,6 +42,16 @@ export interface ReviewProgress {
   flipped: boolean;
   /** ms since 1970: when the user last left this game. */
   at: number;
+}
+
+/** How a Study puzzle went the last time it was tried (R2). Puzzle ids are `<gameId>#<ply>`. */
+export interface StudyResult {
+  result: 'solved' | 'failed' | 'shown';
+  /** When, in milliseconds since 1970. */
+  at: number;
+  tries: number;
+  /** A hint was asked for on the way (Study, owner 2026-12-07); solved still counts as solved. */
+  hint?: true;
 }
 
 export interface AnalysisSummary {
@@ -160,6 +171,10 @@ function db(): Promise<IDBPDatabase<Schema>> {
 
 /** How many ids of games dropped by `trimOwner` are remembered per account. */
 const DROPPED_KEPT = 1000;
+
+/** The results of the Study puzzles, in `kv`. Kept when an account is removed: the ids of games
+ *  no longer stored simply never come up. */
+const STUDY_RESULTS = 'study:results';
 
 /** Set in `kv` once the stored dates have been checked (1.1.1). */
 const DATES_REPAIRED = 'repaired:dates';
@@ -465,6 +480,20 @@ const store = {
       const all = ((await tx.store.get('progress')) as Record<string, ReviewProgress>) ?? {};
       all[gameId] = progress;
       await tx.store.put(all, 'progress');
+      await tx.done;
+    });
+  },
+
+  async getStudyResults(): Promise<Record<string, StudyResult>> {
+    return ((await (await db()).get('kv', STUDY_RESULTS)) as Record<string, StudyResult>) ?? {};
+  },
+  /** One puzzle's result, read and written in one transaction so another puzzle's is kept. */
+  async setStudyResult(puzzleId: string, result: StudyResult): Promise<void> {
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      const all = ((await tx.store.get(STUDY_RESULTS)) as Record<string, StudyResult>) ?? {};
+      all[puzzleId] = result;
+      await tx.store.put(all, STUDY_RESULTS);
       await tx.done;
     });
   },

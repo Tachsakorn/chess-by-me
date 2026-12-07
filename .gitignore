@@ -45,3 +45,6 @@ public/engines/
 
 # Impeccable design tool: local-only settings and notes (owner, 2026-12-01)
 .impeccable/
+
+# spike: full analyses written by scripts/scan-two-pass.script.ts
+spikes/scan-two-pass/out/

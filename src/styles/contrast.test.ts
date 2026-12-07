@@ -123,10 +123,6 @@ describe('token contrast', () => {
     ['Inaccuracy in its pill', 'q-inaccuracy-text', 'q-inaccuracy-tint', 4.5],
     ['Mistake in its pill', 'q-mistake-text', 'q-mistake-tint', 4.5],
     ['Blunder in its pill', 'q-blunder', 'q-blunder-tint', 4.5],
-    ['red cover word', 'course-red', 'fill', 3],
-    ['blue cover word', 'course-blue', 'fill', 3],
-    ['pink cover word', 'course-pink', 'fill', 3],
-    ['green cover word', 'course-green', 'fill', 3],
   ];
   it.each(pairs)('%s', (_name, fg, bg, min) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
@@ -257,10 +253,6 @@ describe('token contrast, dark', () => {
     ['q-inaccuracy-text', 'q-inaccuracy-tint', 4.5],
     ['q-mistake-text', 'q-mistake-tint', 4.5],
     ['q-blunder-text', 'q-blunder-tint', 4.5],
-    ['course-red', 'fill', 3],
-    ['course-blue', 'fill', 3],
-    ['course-pink', 'fill', 3],
-    ['course-green', 'fill', 3],
   ];
   it.each(pairs)('%s on %s (dark)', (fg, bg, min) => {
     expect(contrast(darkToken(fg), darkToken(bg))).toBeGreaterThanOrEqual(min);

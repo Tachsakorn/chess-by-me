@@ -16,6 +16,7 @@ import { createWorkerTransport, engineScriptUrl, UciEngine } from './engine';
 import { deviceEngineCount } from './engineCount';
 import { createPositionEvaluator, type PositionEvaluator } from './positionEvaluator';
 import { createLiveEvaluator, type LiveEvaluator } from './liveEvaluator';
+import { perfMark } from './perfMark';
 import { APP_ANALYSIS_OPTIONS } from './settings';
 import { searchStore } from '@/data/searchStore';
 
@@ -147,11 +148,39 @@ export function createLiveBoardEvaluator(
   );
 }
 
+/**
+ * A game-analysis engine that marks the moment it has started and each search it finishes (R1,
+ * src/analysis/perfMark.ts): a position known already (kept on the device, or searched for an
+ * earlier game) never reaches the engine, so this tells a real search from a known one.
+ */
+function markedEngine(variant: EngineVariant): UciEngine {
+  const engine = new UciEngine(createWorkerTransport(scripts[variant]));
+  const start = engine.start.bind(engine);
+  engine.start = async (options) => {
+    await start(options);
+    perfMark('cbm:engine-started');
+  };
+  const evaluate = engine.evaluate.bind(engine);
+  engine.evaluate = async (...search) => {
+    const result = await evaluate(...search);
+    perfMark('cbm:search');
+    return result;
+  };
+  return engine;
+}
+
 export const analyzeGame: BatchAnalyzeGame = createAnalyzeGame({
   engines: deviceEngineCount(),
-  prepareEngine,
-  createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
-  loadOpeningBook,
+  prepareEngine: async (variant, progress) => {
+    await prepareEngine(variant, progress);
+    perfMark('cbm:engine-file');
+  },
+  createEngine: markedEngine,
+  loadOpeningBook: async () => {
+    const book = await loadOpeningBook();
+    perfMark('cbm:book');
+    return book;
+  },
   onResume,
   // Results kept on the device between visits (speed round 1.4.1, A1).
   store: searchStore,

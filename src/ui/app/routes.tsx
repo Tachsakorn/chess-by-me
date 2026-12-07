@@ -6,7 +6,6 @@ import { MirrorPlayScreen } from '@/ui/mirror/MirrorPlayScreen';
 import { MirrorSetupScreen } from '@/ui/mirror/MirrorSetupScreen';
 import { ReviewScreen } from '@/ui/review/ReviewScreen';
 import { ConnectScreen } from '@/ui/screens/connect/ConnectScreen';
-import { CoursesScreen } from '@/ui/screens/courses/CoursesScreen';
 import { OpenGameScreen } from '@/ui/screens/open/OpenGameScreen';
 import { ShareScreen } from '@/ui/screens/open/ShareScreen';
 import { SearchScreen } from '@/ui/screens/search/SearchScreen';
@@ -15,6 +14,8 @@ import { LicensesScreen } from '@/ui/screens/settings/LicensesScreen';
 import { PrivacyScreen } from '@/ui/screens/settings/PrivacyScreen';
 import { SettingsScreen } from '@/ui/screens/settings/SettingsScreen';
 import { RailLayout } from '@/ui/components/SideRail';
+import { StudyPuzzleScreen } from '@/ui/study/StudyPuzzleScreen';
+import { StudyScreen } from '@/ui/study/StudyScreen';
 import { ErrorScreen } from './ErrorScreen';
 import { RequireAccount } from './RequireAccount';
 
@@ -39,7 +40,11 @@ const screens: RouteObject[] = [
   // Mirror mode (1.4): open without an account too, where the bot plays a level.
   { path: '/mirror', element: <MirrorSetupScreen /> },
   { path: '/mirror/play', element: <MirrorPlayScreen /> },
-  { path: '/courses', element: <CoursesScreen /> },
+  // Study (R2): puzzles from the reader's own mistakes. The Courses screen it replaced sent
+  // readers to /courses, which now opens Study.
+  { path: '/study', element: <StudyScreen /> },
+  { path: '/study/:puzzleId', element: <StudyPuzzleScreen /> },
+  { path: '/courses', element: <Navigate to="/study" replace /> },
   { path: '/search', element: <SearchScreen /> },
   { path: '/settings', element: <SettingsScreen /> },
   { path: '/settings/licenses', element: <LicensesScreen /> },

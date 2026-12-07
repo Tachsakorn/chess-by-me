@@ -1,0 +1,164 @@
+/* Study (R2, the hub the owner chose on 2026-12-07): the large title and one line, the Next puzzle
+   card, then the topic list as Settings rows; white groups on the grey ground (DESIGN.md). */
+
+.header {
+  flex: none;
+  padding: var(--safe-top) var(--gutter) 0;
+  min-height: calc(var(--safe-top) + 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.lede {
+  margin: 4px 0 0;
+}
+
+.section {
+  margin: 20px var(--group-side) 0;
+  min-width: 0;
+}
+.groupTitle {
+  margin: 0 4px 8px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.group {
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+  border-radius: var(--r-group);
+}
+.wide {
+  width: 100%;
+}
+
+/* The Next puzzle card: the position at 112, what to find, where it is from, Start under them. */
+.next {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.nextBoard {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--r-badge);
+}
+.nextText {
+  min-width: 0;
+}
+.nextText p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.nextTitle {
+  margin: 4px 0 !important;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.nextButton {
+  grid-column: 1 / -1;
+}
+
+.foot {
+  margin: 16px calc(var(--group-side) + 4px) 0;
+}
+
+/* Nothing to practise yet, all solved, or the device could not be read. */
+.message {
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.message p {
+  margin: 0;
+  max-width: 320px;
+}
+/* the 48px chip over the message, its corners the larger chip radius */
+.messageChip {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: var(--r-chip-lg);
+}
+.messageTitle {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.message .wide {
+  margin-top: 12px;
+}
+
+/* Loading: placeholders that breathe, as on My Games; still with reduced motion. */
+.skel {
+  display: block;
+  height: 14px;
+  width: 60%;
+  border-radius: var(--r-badge);
+  background: var(--result-draw-bg);
+  animation: skel-pulse 1.4s ease-in-out infinite;
+}
+.skelShort {
+  width: 40%;
+}
+.skelBoard {
+  width: 112px;
+  height: 112px;
+}
+.skelChip {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--r-chip);
+}
+.skelLines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skelList {
+  padding: 0 16px;
+}
+.skelRow {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.skelRow + .skelRow {
+  border-top: var(--hairline);
+}
+@keyframes skel-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}
+
+/* Wide screens (1024 and up), as Home and Settings: card | list under the one large title. */
+@media (min-width: 1024px) {
+  .twoColumn {
+    --content-max: 1040px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  /* All solved: the card has no title over it, so it starts level with the Topics list, under the
+     height of that list's title (24 + 8, the section gap). */
+  .columns > .done {
+    padding-top: var(--section-gap);
+  }
+}

@@ -29,6 +29,7 @@ export { buildAnalysis, reviewMove, type BuildAnalysisInput } from './buildAnaly
 export { rebuildAnalysis } from './rebuild';
 export { APP_ANALYSIS_OPTIONS } from './settings';
 export { ENGINE_VERSION } from './engine/engineFiles';
+export * from './study';
 import { RULES_VERSION } from './classify';
 export { RULES_VERSION };
 

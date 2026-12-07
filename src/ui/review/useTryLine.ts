@@ -105,9 +105,21 @@ export interface TryResult {
   /** The engine or the opening book could not be used. */
   failed: boolean;
   retry(): void;
+  /**
+   * The opening book the labels are made with, once loaded (a Study puzzle labels the engine's
+   * own move with it too); null until then, and after a failed load until `retry` loads it.
+   */
+  book: OpeningBook | null;
 }
 
-const NOTHING: TryResult = { evals: [], reviews: [], compare: null, failed: false, retry() {} };
+const NOTHING: TryResult = {
+  evals: [],
+  reviews: [],
+  compare: null,
+  failed: false,
+  retry() {},
+  book: null,
+};
 
 /** `state` is the finished analysis of `game`; `line` is null while the reader is in the game. */
 export function useTryLine(
@@ -185,6 +197,7 @@ export function useTryLine(
       compare: compareWithGameMove(tried),
       failed: store.failed(),
       retry: store.retry,
+      book,
     };
   }, [game, state, line, store, version]);
 }

@@ -1,4 +1,4 @@
-/* The tab bar capsule (UI v6): 70 high, four 58px items 2px apart. TabBar.tsx adds the capsule
+/* The tab bar capsule (UI v6): 70 high, five items 2px apart (Study joined in R2). TabBar.tsx adds the capsule
    class of FloatingBar.module.css (not `composes ... from`, which makes Vite warn at build).
    Direction C (2026-12-05), after iOS 26: the bar floats on frosted glass, so the page shows
    faintly through it, with a soft shadow under it; solid white when the device asks for less
@@ -8,7 +8,7 @@
   right: var(--tabbar-side);
   height: var(--tabbar-height);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   align-items: center;
   background: var(--glass-bg);

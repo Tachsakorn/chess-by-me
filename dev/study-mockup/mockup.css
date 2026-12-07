@@ -1,0 +1,352 @@
+/* Study mockups (dev only): the app's tokens and shared classes; no colour, radius or size of its
+   own beyond layout. */
+
+body {
+  margin: 0;
+  background: var(--ground);
+}
+
+/* --- the five-item tab bar (proposed) --- */
+.mock-tabbar {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* --- hub --- */
+.mock-hub {
+  min-height: 100dvh;
+  padding-bottom: var(--float-clearance);
+}
+.mock-header {
+  padding: var(--safe-top) var(--gutter) 0;
+  min-height: calc(var(--safe-top) + 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.mock-lede {
+  margin: 4px 0 0;
+}
+.mock-hub-body {
+  display: flex;
+  flex-direction: column;
+}
+.mock-section {
+  margin: 20px var(--group-side) 0;
+}
+.mock-group-title {
+  margin: 0 4px 8px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.mock-group {
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+  border-radius: var(--r-group);
+}
+.mock-pad {
+  margin: 20px var(--group-side) 0;
+  padding: 0 16px;
+}
+.mock-wide {
+  width: 100%;
+}
+
+/* A: the start line and its button */
+.mock-start {
+  margin: 20px var(--group-side) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mock-start p {
+  margin: 0 4px;
+}
+.mock-topic-row {
+  min-height: 64px;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mock-topic-row + .mock-topic-row {
+  border-top: var(--hairline);
+}
+.mock-topic-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mock-chevron {
+  color: var(--chevron);
+}
+
+/* B: the next puzzle card and the four tiles */
+.mock-next {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 14px 14px;
+  align-items: center;
+}
+.mock-next-board {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--r-badge);
+}
+.mock-next-text p {
+  margin: 0;
+}
+.mock-next-title {
+  margin: 4px 0 !important;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.mock-next-button {
+  grid-column: 1 / -1;
+}
+.mock-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mock-tile {
+  border: 0;
+  min-height: 112px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+}
+.mock-tile .icon-chip {
+  margin-bottom: 6px;
+}
+.mock-tile:disabled {
+  color: var(--text-3);
+}
+.mock-foot {
+  margin: 16px calc(var(--group-side) + 4px) 0;
+}
+
+/* states: empty and loading */
+.mock-empty {
+  margin: 20px var(--group-side) 0;
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.mock-empty p {
+  margin: 0;
+  max-width: 300px;
+}
+.mock-empty-title {
+  color: var(--text);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.mock-empty .btn-primary {
+  margin-top: 12px;
+}
+.mock-skel-row {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mock-skel-row + .mock-skel-row {
+  border-top: var(--hairline);
+}
+.mock-skel-chip,
+.mock-skel-board,
+.mock-skel-line,
+.mock-skel-tile {
+  display: block;
+  background: var(--result-draw-bg);
+  animation: mock-pulse 1.4s ease-in-out infinite;
+}
+.mock-skel-tile {
+  background: var(--bg);
+}
+.mock-skel-chip {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-chip);
+}
+.mock-skel-board {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--r-badge);
+}
+.mock-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mock-skel-line {
+  height: 14px;
+  width: 60%;
+  border-radius: var(--r-badge);
+}
+.mock-skel-short {
+  width: 40%;
+}
+@keyframes mock-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mock-skel-chip,
+  .mock-skel-board,
+  .mock-skel-line,
+  .mock-skel-tile {
+    animation: none;
+  }
+}
+
+/* --- puzzle: the board where the review has it --- */
+.mock-puzzle {
+  min-height: 100dvh;
+  padding-top: var(--pad-top-52);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 44px var(--above-board) var(--board-size) auto;
+  grid-template-areas: 'nav' 'card' 'board' 'actions';
+}
+.mock-sidebg {
+  display: none;
+}
+.mock-nav {
+  grid-area: nav;
+  padding: 0 var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mock-nav h1 {
+  margin: 0;
+}
+.mock-result {
+  grid-area: card;
+  align-self: center;
+  margin: 0 var(--group-side);
+  padding: 12px 16px;
+}
+.mock-result-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mock-result-title {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.mock-result-line {
+  margin: 2px 0 0;
+}
+.mock-boardwrap {
+  grid-area: board;
+  display: flex;
+  justify-content: center;
+  padding-left: var(--board-eval-w);
+}
+.mock-board {
+  width: var(--board-size);
+  height: var(--board-size);
+  border-radius: var(--r-board);
+}
+.mock-actions {
+  grid-area: actions;
+  margin: 16px var(--group-side) 0;
+  display: flex;
+  gap: 12px;
+}
+.mock-actions > * {
+  flex: 1;
+}
+@media (max-height: 759.98px) {
+  .mock-result {
+    padding: 8px 14px;
+  }
+  .mock-result-line {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* Two columns (as the review): the board on the left, the column on the right. */
+@media (min-width: 900px) {
+  .mock-puzzle {
+    padding-top: 0;
+    grid-template-columns: 1fr var(--board-side);
+    grid-template-rows: calc(var(--pad-top-52) + 44px) auto auto 1fr;
+    grid-template-areas: 'board nav' 'board card' 'board actions' 'board .';
+  }
+  .mock-nav {
+    align-items: flex-end;
+    padding-bottom: 4px;
+  }
+  .mock-boardwrap {
+    align-items: center;
+  }
+  .mock-result {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  .mock-sidebg {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    background: var(--bg);
+    border-left: var(--hairline);
+  }
+  .mock-result {
+    box-shadow: none;
+    background: var(--ground);
+  }
+}
+
+/* --- wide hubs: two columns under one title --- */
+@media (min-width: 1024px) {
+  .mock-hub {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .mock-hub-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+    align-items: start;
+  }
+  .mock-hub-body > .mock-empty,
+  .mock-hub-body > .mock-foot {
+    grid-column: 1 / -1;
+  }
+}
+
+/* the combined hub (owner, 2026-12-07): a tappable topic row is a button spanning the row */
+.mock-topic-button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}

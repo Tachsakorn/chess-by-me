@@ -1,0 +1,342 @@
+/* A Study puzzle (R2, drawn in dev/study-mockup and approved 2026-12-07): the header, the result
+   card in the room the review keeps above its board (--above-board), the app's one board, then the
+   toolbar. The board sits where Mirror play's does (MirrorPlayScreen.module.css). */
+.page.page {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  --board: var(--board-size);
+  --eval-w: var(--board-eval-w);
+  --row-h: var(--board-row);
+}
+/* A phone or an upright iPad: no room for a bar beside the board, as Mirror play. */
+.page:not(.wide) {
+  --eval-w: 0px;
+}
+
+.header {
+  flex: none;
+  padding: var(--pad-top-52) var(--gutter) 0;
+  height: calc(var(--pad-top-52) + 44px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header h1 {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The card: what to do, or what the move was, with its quality badge. */
+.card {
+  flex: none;
+  /* holds the game move's tap target (.moveButton), which its line's clamp would cut off */
+  position: relative;
+  margin: 0 var(--group-side) 8px;
+  padding: 12px 16px;
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+  border-radius: var(--r-group);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cardBadge {
+  flex: none;
+}
+.cardTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.cardLine {
+  margin: 2px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The game move in "You played Bh4 here" (owner, 2026-12-07): the move in notation in a small
+   light-grey box, no icon, so it reads as something to tap; a tap replays it on the board. Its
+   target is at least --tap each way without changing the look: an invisible area placed by the
+   card (.card), at the move's own place in the line, so the line's two-line clamp never clips it.
+   The box itself takes presses too, so a long move is covered end to end. */
+.moveButton.moveButton {
+  position: static;
+  display: inline;
+  margin: 0 1px;
+  padding: 1px 5px;
+  border-radius: var(--r-badge);
+  background: var(--button-2-bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  font-weight: 600;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.moveButton.moveButton::before {
+  content: '';
+  position: absolute;
+  width: var(--tap);
+  height: var(--tap);
+  /* the box starts 5px before the move: reach a little further, centred on the line */
+  transform: translate(-12px, calc((1lh - var(--tap)) / 2));
+}
+@media (hover: hover) {
+  .moveButton:hover {
+    background: var(--button-2-pressed);
+  }
+}
+
+.column {
+  flex: none;
+  width: calc(var(--board) + var(--eval-w));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.boardRow {
+  flex: none;
+  display: flex;
+}
+/* The progress row under the board (owner, 2026-12-07): the set and where this puzzle is in it,
+   how many are solved, and a thin bar of the solved part in the accent's mark colour. */
+.progress {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+}
+.progressText {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+.progressText > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.progressBar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--chip-neutral);
+  overflow: hidden;
+}
+.progressBar > span {
+  display: block;
+  height: 100%;
+  width: calc(var(--done) * 100%);
+  background: var(--accent);
+}
+.noBar {
+  width: var(--eval-w);
+  flex: none;
+}
+
+/* The toolbar (owner, 2026-12-07): at most three round buttons with a short label under each,
+   at the foot of the screen where the review's step bar floats (its height, its distance from the
+   bottom edge and the safe area), so the free room is between the board and the bar. Where there
+   is none (a short phone), it sits right under the board. No edge, no shadow: the main action of
+   the moment is the one circle filled with the accent, the rest are the quiet grey of a secondary
+   button. */
+.toolbar {
+  flex: none;
+  align-self: center;
+  width: min(440px, calc(100% - 2 * var(--gutter)));
+  height: var(--stepper-height);
+  margin: auto 0 var(--float-bottom);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+.tool {
+  min-width: 72px;
+  min-height: var(--tap);
+  padding: 2px 4px;
+  border-radius: var(--r-control);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.toolCircle {
+  width: var(--button-height-2);
+  height: var(--button-height-2);
+  border-radius: 50%;
+  background: var(--button-2-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.toolMain {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.tool:active:not(:disabled) .toolMain {
+  background: var(--primary-pressed);
+}
+.toolLabel {
+  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .tool:hover .toolCircle:not(.toolMain) {
+    background: var(--button-2-pressed);
+  }
+}
+
+/* Loading (a reload, a link, a moment on each Next): placeholders where the card and the board
+   will be, as the hub's (StudyScreen.module.css). They come in only after a moment, so a quick
+   read shows none; they breathe, and are still with reduced motion. */
+.skel {
+  display: block;
+  height: 14px;
+  width: 60%;
+  border-radius: var(--r-badge);
+  background: var(--result-draw-bg);
+  animation:
+    skel-in var(--motion-appear) var(--ease-out) 240ms backwards,
+    skel-pulse 1.4s ease-in-out 240ms infinite;
+}
+.skelShort {
+  width: 40%;
+}
+.skelCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 16px;
+  animation: skel-in var(--motion-appear) var(--ease-out) 240ms backwards;
+}
+.skelBoard {
+  flex: none;
+  width: var(--board);
+  height: var(--board);
+  border-radius: var(--r-board);
+}
+@keyframes skel-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skel-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: skel-in var(--motion-appear) linear 240ms backwards;
+  }
+}
+
+/* A short phone: the card keeps to the smaller room; never the board. */
+@media (max-height: 759.98px) {
+  .card {
+    padding: 8px 14px;
+  }
+  .cardLine {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* ---- two columns (iPad in landscape, desktop, a phone on its side), as Mirror play ---- */
+.page.page.wide {
+  max-width: none;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  padding: var(--pad-top-52) 0 var(--pad-bottom-34);
+}
+.wideBoard {
+  flex: none;
+  width: calc(var(--board) + var(--eval-w));
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  flex: none;
+  height: var(--row-h);
+}
+.wideSide {
+  flex: none;
+  width: var(--board-side);
+  height: calc(var(--board) + 2 * var(--row-h));
+  display: flex;
+  flex-direction: column;
+}
+.wide .header {
+  padding: 0;
+  height: 44px;
+}
+.wide .card {
+  margin: 16px 0 0;
+}
+/* beside the board, in the row the board keeps under it */
+.wide .progress {
+  height: var(--row-h);
+  gap: 4px;
+  padding-top: 6px;
+}
+/* the toolbar at the foot of the side column, level with the board's foot */
+.wide .toolbar {
+  width: 100%;
+  margin: auto 0 0;
+}
+
+/* ---- a big screen, 1024px wide and more: the white column as tall as the screen ---- */
+@media (min-width: 1024px) {
+  .page.page.wide {
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .wide .wideBoard {
+    margin: auto;
+  }
+  .wide .wideSide {
+    height: 100dvh;
+    background: var(--bg);
+    border-left: var(--hairline);
+  }
+  .wide .header {
+    height: 56px;
+    padding: 0 16px;
+    border-bottom: var(--hairline);
+  }
+  .wide .card {
+    margin: 16px 16px 0;
+    box-shadow: none;
+    background: var(--ground);
+  }
+  .wide .toolbar {
+    width: auto;
+    margin: auto 16px var(--float-bottom);
+  }
+}

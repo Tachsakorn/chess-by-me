@@ -123,22 +123,12 @@ button {
 }
 
 /* ---- type scale ----------------------------------------------------------------------------- */
-/* screen title (Settings and the pages under it, Connect, Courses): Fraunces 600 at 28/34 since
+/* screen title (Settings and the pages under it, Connect): Fraunces 600 at 28/34 since
    2026-12-05, as the tab screens' animated titles (LargeTitle.tsx) */
 .t-large-title {
   font-family: var(--font-display);
   font-size: 28px;
   line-height: 34px;
-  font-weight: 600;
-}
-.t-course-hero {
-  font-size: 52px;
-  line-height: 1;
-  font-weight: 600;
-}
-.t-course-title {
-  font-size: 36px;
-  line-height: 1.05;
   font-weight: 600;
 }
 /* page and section title */

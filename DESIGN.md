@@ -79,7 +79,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 | Used for | Size/line, weight |
 |---|---|
 | Hub title (`LargeTitle`: Home, My Games, Mirror, Board) | Fraunces 34/40 600, letters rise in one by one |
-| Other screen titles (`.t-large-title`: Settings, Connect, Courses, Licenses, Privacy, full-screen messages) | Fraunces 28/34 600, no animation |
+| Other screen titles (`.t-large-title`: Settings, Connect, Licenses, Privacy, full-screen messages) | Fraunces 28/34 600, no animation |
 | Title of a screen with Back (`.t-nav-title`: Game Review, Analysis, Mirror play) | 17/24 600 |
 | Section title (Home: Continue, Your ratings, Recent games) | 20/24 500 |
 | Group title (Settings, Mirror, My Games by month, text pages) | 17/24 600, sentence case |
@@ -137,7 +137,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
   target that reaches up and down only.
 - **Tabs** (`Tabs`): text tabs 15/500, the chosen one 600 with its pill or underline · `pills`
   variant (My Games filter) as flat pills · arrow keys, Home and End move between tabs.
-- **Tab bar** (`TabBar`, under 1024 wide): Home / Games / Mirror / Board on frosted glass
+- **Tab bar** (`TabBar`, under 1024 wide): Home / Games / Study / Mirror / Board on frosted glass
   (`--glass-bg`), 70 high; the chosen tab a pale blue pill (`--accent-tint`), icon and word in `--accent-deep` (the rail
   the same); solid when less
   transparency is asked for. **Side rail** (`SideRail`, 1024 and up) replaces it.
@@ -211,18 +211,18 @@ changes in place does so as a jump.
 
 ## 7. Layout and screen sizes
 
-- Designed at 390×844. **Every phone screen fits without scrolling as a whole**, except Courses,
-  Settings and the text pages under Settings; My Games scrolls its list only; Home scrolls when it
+- Designed at 390×844. **Every phone screen fits without scrolling as a whole**, except the Study
+  hub, Settings and the text pages under Settings; My Games scrolls its list only; Home scrolls when it
   does not fit; Mirror scrolls, and on phones under 760 tall Play Mirror sits at the end of the
   page instead of floating over the choices. Test sizes: 390×844, 375×667, 375×812, 430×932, 820×1180, 320×568 and 1280×820.
 - **Short phones (under 760 tall):** a lower header, closer section titles, Home's graph 84, the
   step bar 66; Board leaves out Recently reviewed on a phone; Analysis shows two suggestions.
-- **Hub screens** (the menu, no Back): Home, My Games, Mirror, Board. **Task screens** (Back, no
-  menu): the review, Analysis, Mirror play, Settings.
+- **Hub screens** (the menu, no Back): Home, My Games, Study, Mirror, Board. **Task screens** (Back,
+  no menu): the review, Analysis, Mirror play, a Study puzzle, Settings.
 - **Wide screens, 1024 and up** (iPad landscape, desktop): the side rail replaces the tab bar;
   content up to 1040 wide in **two columns under one title**: Home (Continue | ratings + recent
   games) · My Games (Last 20 games, 340 | filter + list) · Board (Review any game + rows | Recently
-  reviewed) · Mirror (status + Play | Game + Mirror groups) · Settings (Accounts + General |
+  reviewed) · Study (Next puzzle | topic list) · Mirror (status + Play | Game + Mirror groups) · Settings (Accounts + General |
   Analysis + About). Focus order follows the phone order. Other screens stay at most 560 wide.
 - **Board screens in two columns** (900 wide and up, or a phone on its side): the board on the
   left, a right column with the header, panel, move table and step bar; from 1024 the right column
@@ -276,8 +276,11 @@ changes in place does so as a jump.
   chip), Take back / Offer draw / Resign.
 - **Settings:** Accounts · General (Appearance, Sound) · Analysis (Engine, Depth) · About (Add to
   Home Screen, Version, Contact, Privacy, Licenses). **Connect:** board picture, large title, the
-  site as a segmented control, the username field, Continue at the foot. **Courses** (not in the
-  menu): white covers, the course word in Fraunces in its colour, "Coming soon".
+  site as a segmented control, the username field, Continue at the foot.
+- **Study:** the Next puzzle card on top (small board, topic · date, "Find a better move for
+  White", the game it came from, Start), then the topic list as Settings rows (icon, name, short
+  line, count, chevron; a topic with "None yet" is not tappable). **A puzzle:** the result card
+  above the board, the board at the review's size, Show answer / Try again / Next puzzle.
 
 ## 10. Accessibility
 

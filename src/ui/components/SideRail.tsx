@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { Icon } from './Icon';
+import { sectionOf } from './menuSection';
 import { TABS } from './TabBar';
 import styles from './SideRail.module.css';
 
@@ -8,19 +9,9 @@ import styles from './SideRail.module.css';
  *  that only open a link and move on. */
 const NO_RAIL = /^\/(connect|share|lichess\/|chesscom\/)/;
 
-/** Which menu item a screen belongs to: the review and the analysis board are opened from Games
- *  and Board, Mirror play from Mirror, Settings and Courses from Home (the v5 desktop drawing shows
- *  Games chosen on the review). */
-function sectionOf(path: string): string {
-  if (path.startsWith('/review/') || path === '/games') return '/games';
-  if (path.startsWith('/mirror')) return '/mirror';
-  if (path === '/search' || path === '/analysis') return '/search';
-  return '/';
-}
-
 /**
  * The menu of a big screen (U7, 1024px wide and more): an 88px white rail on the left with the
- * short wordmark and the four places of the tab bar, on every screen (the review too, as drawn).
+ * short wordmark and the five places of the tab bar, on every screen (the review too, as drawn).
  * Hidden by CSS below 1024px, where the tab bar capsule is the menu.
  */
 export function SideRail() {

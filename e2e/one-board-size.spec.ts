@@ -29,7 +29,7 @@ for (const [width, height, side, phone] of [
   test.describe(`${width}x${height}`, () => {
     test.use({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
 
-    test(`one board size - ${width}x${height}: review, analysis and Mirror play all ${side}px, in one place`, async ({
+    test(`one board size - ${width}x${height}: review, analysis, Mirror play and a Study puzzle all ${side}px, in one place`, async ({
       page,
     }) => {
       // Mirror play against a level first (no account yet, so no Mirror to build).
@@ -39,8 +39,10 @@ for (const [width, height, side, phone] of [
       await expect(page).toHaveURL(/\/mirror\/play$/);
       const mirror = await board(page);
 
-      await seed(page, REVIEW);
+      await seed(page, REVIEW, 'LAGvRNey,HKl8S22m,f6WkG3uO');
       const review = await board(page);
+      await page.goto(`/study/${encodeURIComponent('lichess:f6WkG3uO#15')}`);
+      const study = await board(page);
       await page.goto('/analysis');
       const analysis = await board(page);
 
@@ -49,6 +51,7 @@ for (const [width, height, side, phone] of [
       // analysis board and Mirror play keep the review's room above the board).
       expect(analysis).toEqual(review);
       expect(mirror).toEqual(review);
+      expect(study).toEqual(review);
     });
   });
 }

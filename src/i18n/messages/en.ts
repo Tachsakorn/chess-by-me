@@ -13,8 +13,6 @@ const siteNames: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.c
 export const en = {
   app: {
     name: 'Chess by me',
-    /** The signature on the course covers, never translated: "chessby" + ".me". */
-    signature: { name: 'chessby', domain: '.me' },
   },
   sites: siteNames,
   /** Never translated. */
@@ -61,8 +59,9 @@ export const en = {
   nav: {
     mainMenu: 'Main menu',
     home: 'Home',
-    /** U4 (owner answer 1a): Home / Games / Mirror / Board; Courses left the menu. */
+    /** Home / Games / Study / Mirror / Board (U4; Study joined in R2, owner 2026-12-07). */
     games: 'Games',
+    study: 'Study',
     mirror: 'Mirror',
     board: 'Board',
     back: 'Back',
@@ -387,19 +386,125 @@ export const en = {
       pieces: { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' },
     },
   },
-  courses: {
-    title: 'Courses',
-    intro: "Short, hands-on lessons. We're building them now.",
-    startHere: 'Start here',
-    comingSoon: 'Coming soon',
-    byPhase: 'By Phase',
-    names: {
-      basics: 'Basics',
-      openings: 'Openings',
-      tactics: 'Tactics',
+  /** Study (R2): puzzles from the reader's own mistakes. */
+  study: {
+    title: 'Study',
+    lede: 'Puzzles from the mistakes in your own games.',
+    nextPuzzle: 'Next puzzle',
+    topics: 'Topics',
+    start: 'Start',
+    /** "Find a better move for White". */
+    findMove: (side: 'white' | 'black') =>
+      `Find a better move for ${side === 'white' ? 'White' : 'Black'}`,
+    /** "From your blitz game vs HlalVLSI"; the time class in lower case, left out when unknown. */
+    fromGame: (timeClass: string | null, opponent: string) =>
+      `From your ${timeClass ? `${timeClass} ` : ''}game vs ${opponent}`,
+    /** Spoken name of the Next puzzle card's Start button. */
+    startLabel: (side: 'white' | 'black', from: string) =>
+      `Start: find a better move for ${side === 'white' ? 'White' : 'Black'}. ${from}`,
+    topicNames: {
+      opening: 'Opening',
       middlegame: 'Middlegame',
       endgame: 'Endgame',
-      mates: 'Checkmate Patterns',
+      tactics: 'Tactics',
+    },
+    topicNotes: {
+      opening: 'Mistakes in the first moves',
+      middlegame: 'Plans and pieces in the middle',
+      endgame: 'Few pieces left',
+      tactics: 'A shot you missed',
+    },
+    noneYet: 'None yet',
+    allSolved: 'All solved',
+    /** Spoken count after a topic's name: "Opening 3 puzzles left". */
+    left: (n: number) => `${n} ${n === 1 ? 'puzzle' : 'puzzles'} left`,
+    /** Under the lists: "5 puzzles from 3 analysed games". */
+    summary: (puzzles: number, games: number) =>
+      `${puzzles} ${puzzles === 1 ? 'puzzle' : 'puzzles'} from ${games} analysed ${games === 1 ? 'game' : 'games'}`,
+    noGamesTitle: 'Your course starts here',
+    noGamesHint: 'Analyze a few of your games and the moves you can improve become puzzles.',
+    /** Only analyses made by an older version of the app: Game Review updates them. */
+    outdatedTitle: 'Your analyses need updating',
+    outdatedHint:
+      'They were made by an older version of the app. Open a game in Game Review to update it, and its puzzles appear here.',
+    /** Under the lists, when some analysed games still need updating. */
+    outdatedCount: (n: number) =>
+      `${n} analysed ${n === 1 ? 'game needs' : 'games need'} updating: open ${n === 1 ? 'it' : 'them'} in Game Review.`,
+    noPuzzlesTitle: 'No clear mistakes yet',
+    noPuzzlesHint:
+      'No clear mistakes in your analysed games yet. Analyze more games to add puzzles.',
+    doneTitle: 'Every puzzle solved',
+    doneHint: 'Analyze more games to add puzzles.',
+    goToGames: 'Go to My Games',
+    loading: 'Finding your puzzles',
+    failed: "Your puzzles couldn't be read",
+    failedHint: 'Something went wrong reading this device. Try again.',
+    retry: 'Try again',
+    /** A puzzle (R2, the screen the owner approved on 2026-12-07). */
+    puzzle: {
+      /** The header after the topic: "Opening · 1 of 3". */
+      of: (n: number, total: number) => `· ${n} of ${total}`,
+      /** Spoken name of the toolbar under the board. */
+      toolbar: 'Puzzle actions',
+      /** Spoken name of the toolbar button labelled with the game move: it replays that move. */
+      replayMove: (san: string) => `Show the move you played, ${san}`,
+      /** "You played Bh4 here. From …" around the game move, a button that replays it on the board. */
+      youPlayedAround: (from: string) => ({ before: 'You played ', after: ` here. ${from}` }),
+      /** The progress row under the board: "Opening · 3 of 12" (or "All · …") and "5 solved". */
+      progress: (set: string, n: number, total: number) => `${set} · ${n} of ${total}`,
+      solved: (k: number) => `${k} solved`,
+      /** The set of puzzles when not opened from a topic row. */
+      allTopics: 'All',
+      checking: (san: string) => `Checking ${san}`,
+      checkingLine: 'The engine is looking at your move.',
+      sameAsGame: 'The same move as in your game. Look again.',
+      lookAgain: 'Look again: one move here is much stronger.',
+      goodTitle: 'Playable, but there is better',
+      goodLine: (san: string) => `${san} is good. One move here is clearly stronger.`,
+      betterLine: 'There is an even better move. Look again, or play on to prove yours.',
+      playingLine: 'Now keep the advantage against the best replies.',
+      replying: 'The engine is choosing its reply.',
+      /** "Move 1 of 3" while playing on. */
+      counter: (n: number, total: number) => `Move ${n} of ${total}`,
+      provedTitle: 'Proved',
+      provedLine: (san: string, moves: number) =>
+        `You found ${san} and kept the advantage for ${moves} moves.`,
+      provedMate: (san: string) => `You found ${san} and gave checkmate.`,
+      /** The game ended in a draw by the rules (stalemate, too little material), the result kept. */
+      provedDraw: (san: string) => `You found ${san} and held the draw.`,
+      slippedTitle: 'The advantage slipped',
+      /** Under "Qxf6 is a blunder": the reader's first, found move. */
+      slippedLine: (san: string) => `The advantage slipped after ${san}.`,
+      shownTitle: (san: string) => `The answer: ${san}`,
+      /** After a slip, the answer for the move that slipped: "Qd1 kept the advantage. You played Qxf6." */
+      slipAnswerLine: (best: string, played: string) =>
+        `${best} kept the advantage. You played ${played}.`,
+      shownLine: (best: string, played: string) =>
+        `${best} was the move to find. In your game you played ${played}.`,
+      failedTitle: "Couldn't check this move",
+      failedLine: 'The engine stopped. Try again.',
+      showAnswer: 'Show answer',
+      /** The toolbar's label for Show answer (its spoken name is the whole of it). */
+      answer: 'Answer',
+      /** Before the first try: on to the next puzzle, nothing saved (owner, 2026-12-07). */
+      skip: 'Skip',
+      /** Picks up the piece to move, its squares marked; not where it goes (owner, 2026-12-07). */
+      hint: 'Hint',
+      /** Once the puzzle is over: its game on the review screen, at the move (owner, 2026-12-07). */
+      openInReview: 'Open in Game Review',
+      /** The toolbar's label for Open in Game Review. */
+      gameReview: 'Game review',
+      tryAgain: 'Try again',
+      /** Play on from a right move when a better one exists, to prove it. */
+      playOn: 'Play on',
+      nextPuzzle: 'Next puzzle',
+      retry: 'Retry',
+      backToStudy: 'Back to Study',
+      /** Spoken while the puzzle is read (its screen's placeholders show). */
+      loading: 'Loading the puzzle',
+      missingTitle: "This puzzle isn't here",
+      missingBody:
+        'It may come from a game that is no longer on this device, or from a move made on low time.',
     },
   },
   search: {

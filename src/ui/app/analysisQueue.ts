@@ -24,6 +24,7 @@ import {
   type AnalysisState,
 } from '@/ui/review/analysisState';
 import { deviceEngineCount } from '@/analysis/engineCount';
+import { perfMark } from '@/analysis/perfMark';
 import { analysisOptions } from './analysisDepth';
 import { recordRate } from './analysisRate';
 import { useApp } from './appStore';
@@ -82,6 +83,14 @@ export function lastAnalysisFailure(): Failure | null {
 /** The shortest gap between two progress updates of the screen (A6: at most four a second). */
 export const UPDATE_MS = 250;
 
+/** The mark set by the first event of each of these kinds in a run (src/analysis/perfMark.ts). */
+const FIRST_MARKS: Partial<Record<AnalysisEvent['type'], string>> = {
+  started: 'cbm:started',
+  opening: 'cbm:opening',
+  position: 'cbm:first-position',
+  move: 'cbm:first-move',
+};
+
 /** See `QueueState.download`. */
 export type EngineLoad = number | 'device' | null;
 
@@ -114,6 +123,9 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     // keeps the depth it started with (owner, 1.1 round 1).
     const options = analysisOptions();
     const startedAt = Date.now();
+    // Where the first result spends its time (R1): the first event of each kind of this run.
+    perfMark('cbm:enqueue');
+    const marked = new Set<string>();
     // Progress reaches the screen at most every UPDATE_MS (speed round 1.4.1, A6): an analysis
     // sends several events a second per engine, and each update draws the screen again. The
     // events of the gap are applied together, in order, so nothing is lost; a new stage (download,
@@ -146,6 +158,11 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     let stage: string | null = null;
     handle = analyzeGame(game, options, (event) => {
       if (token !== mine) return;
+      const first = FIRST_MARKS[event.type];
+      if (first && !marked.has(first)) {
+        marked.add(first);
+        perfMark(first);
+      }
       pending.push(event);
       const last = event.type === 'completed' || event.type === 'failed';
       const now = event.type === 'move' ? 'position' : event.type;

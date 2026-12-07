@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>First result (dev)</title>
+    <style>
+      body {
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+        margin: 0;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        height: 100dvh;
+      }
+      header {
+        padding: 8px 12px;
+        background: #1d1d1f;
+        color: #fff;
+      }
+      button {
+        font: 600 15px system-ui;
+        padding: 8px 14px;
+        margin: 2px 4px 2px 0;
+        border-radius: 18px;
+        border: 0;
+        background: #fff;
+        color: #1d1d1f;
+      }
+      pre {
+        white-space: pre-wrap;
+        font-size: 13px;
+        margin: 6px 0 0;
+        max-height: 30dvh;
+        overflow: auto;
+      }
+      iframe {
+        border: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="prepare">1. Prepare games</button>
+      <button id="fresh">2. New visit</button>
+      <button id="clear">Clear kept searches</button>
+      <pre id="out">Press "1. Prepare games" once.</pre>
+    </header>
+    <iframe id="app" title="Chess by me"></iframe>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

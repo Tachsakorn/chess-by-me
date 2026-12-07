@@ -6,12 +6,18 @@ import floating from './FloatingBar.module.css';
 import styles from './TabBar.module.css';
 
 /**
- * U4 (owner answer 1a): Home / Games / Mirror / Board. Board is the screen that was Search (its address
- * stays /search, so shared and saved links keep working); Courses left the menu, its screen stays.
+ * Home / Games / Study / Mirror / Board (U4, owner answer 1a; Study joined in R2, owner 2026-12-07).
+ * Board is the screen that was Search (its address stays /search, so shared and saved links keep
+ * working). The Courses screen is gone: /courses opens Study.
  */
-export const TABS: { to: string; icon: IconName; key: 'home' | 'games' | 'mirror' | 'board' }[] = [
+export const TABS: {
+  to: string;
+  icon: IconName;
+  key: 'home' | 'games' | 'study' | 'mirror' | 'board';
+}[] = [
   { to: '/', icon: 'home', key: 'home' },
   { to: '/games', icon: 'tabGames', key: 'games' },
+  { to: '/study', icon: 'tabStudy', key: 'study' },
   { to: '/mirror', icon: 'tabMirror', key: 'mirror' },
   { to: '/search', icon: 'tabBoard', key: 'board' },
 ];

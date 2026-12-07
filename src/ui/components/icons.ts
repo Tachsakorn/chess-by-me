@@ -2,7 +2,6 @@
 export const ICON = {
   home: 'M4 11l8-7 8 7v9H4z',
   games: 'M4 4h16v16H4zM4 12h16M12 4v16',
-  courses: 'M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   back: 'M15 5l-7 7 7 7',
   chevron: 'M9 5l7 7-7 7',
@@ -23,6 +22,8 @@ export const ICON = {
   warning: 'M12 4L2.8 19.5h18.4zM12 10v4.2M12 17v.01',
   /** Show the best move (Walnut + Forest, 2026-12-01). */
   hint: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',
+  /** A lightbulb: Hint on a Study puzzle (owner, 2026-12-07; our own path). */
+  bulb: 'M9 15.5c0-1.6-.7-2.4-1.7-3.4A6 6 0 1 1 16.7 12.1c-1 1-1.7 1.8-1.7 3.4zM9.5 19h5M11 22h2',
   /** A board with an arrow on it: the way into the analysis board from Search. */
   analysis: 'M4 4h16v16H4zM8 16l8-8M11 8h5v5',
   /** A tray with an arrow up out of it: Share (2026-11-27). */
@@ -36,6 +37,14 @@ export const ICON = {
   /** U4 tab bar (v6 drawing): Games = three lines, Mirror = two rings, Board = a 2×2 board. */
   tabGames: 'M5 6h14M5 12h14M5 18h14',
   tabMirror: 'M14 12a5 5 0 1 0-10 0a5 5 0 1 0 10 0zM20 12a5 5 0 1 0-10 0a5 5 0 1 0 10 0z',
+  /** A graduation cap: Study (R2, owner 2026-12-07). */
+  tabStudy: 'M2.5 9.5L12 5l9.5 4.5L12 14zM6.5 11.5v4.5c3 2.4 8 2.4 11 0v-4.5M21.5 9.5v5',
+  /** Study topics (R2): an open book, a crosshair, a king, a bolt. */
+  studyOpening:
+    'M3 6.5c3-1.6 6-1.6 9 0v12.5c-3-1.6-6-1.6-9 0zM12 6.5c3-1.6 6-1.6 9 0v12.5c-3-1.6-6-1.6-9 0z',
+  studyMiddlegame: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
+  studyEndgame: 'M8 20h8M9 20l1-7h4l1 7M10 13l-2-3h8l-2 3M12 4v4M10 6h4',
+  studyTactics: 'M13 3L5 14h6l-1 7 8-11h-6z',
   tabBoard:
     'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 4v16M4 12h16',
   /** U5 Mirror play actions: Take back (an arrow turning back, as drawn), Offer draw (= in a

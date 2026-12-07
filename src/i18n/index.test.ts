@@ -219,3 +219,22 @@ describe('Privacy page', () => {
     expect(text).not.toMatch(/never sent to us/);
   });
 });
+
+describe('Study: the side to find a move for', () => {
+  it('names the side from its colour, here and not in the screens', () => {
+    const en = getMessages().study;
+    expect(en.findMove('white')).toBe('Find a better move for White');
+    expect(en.findMove('black')).toBe('Find a better move for Black');
+    expect(en.startLabel('black', 'From your blitz game vs x')).toBe(
+      'Start: find a better move for Black. From your blitz game vs x',
+    );
+  });
+});
+
+describe('Study: analyses of an older version', () => {
+  it('counts the games that need updating, in the singular and the plural', () => {
+    const en = getMessages().study;
+    expect(en.outdatedCount(1)).toBe('1 analysed game needs updating: open it in Game Review.');
+    expect(en.outdatedCount(3)).toBe('3 analysed games need updating: open them in Game Review.');
+  });
+});

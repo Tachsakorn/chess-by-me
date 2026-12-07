@@ -38,6 +38,11 @@ interface ReviewBoardProps {
   checking: boolean;
   /** Arrows to draw (the analysis board); none on the review screen. */
   arrows?: readonly BoardArrow[];
+  /**
+   * A square to pick up, as a tap would, so its piece's moves are marked (a Study puzzle's hint,
+   * owner 2026-12-07). A new `at` picks it up again. Not used by the review screen.
+   */
+  pick?: { square: string; at: number } | null;
 }
 
 const FILES = 'abcdefgh';
@@ -89,6 +94,7 @@ export function ReviewBoard({
   onMove,
   checking,
   arrows,
+  pick,
 }: ReviewBoardProps) {
   const element = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
@@ -193,6 +199,15 @@ export function ReviewBoard({
     // A new position, or a pawn sent back: nothing is picked up any more.
     api.current?.selectSquare(null);
   }, [fen, orientation, movable, pending]);
+
+  // Picked up from outside (a hint): nothing picked first, so the square is only picked up, never
+  // taken as the destination of a piece picked before.
+  useEffect(() => {
+    if (!pick || !api.current) return;
+    api.current.selectSquare(null);
+    api.current.selectSquare(pick.square as Key);
+    setPicked(api.current.state.selected ? { fen: latest.current.fen, square: pick.square } : null);
+  }, [pick]);
 
   useEffect(() => {
     api.current?.set({ highlight: { custom: highlights(lastMove, selected) } });

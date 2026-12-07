@@ -14,7 +14,22 @@ const sizes = [
 ] as const;
 
 const screens: { name: string; open: (page: Page) => Promise<void> }[] = [
-  { name: 'Home', open: (page) => seed(page, '/') },
+  {
+    name: 'Home',
+    open: async (page) => {
+      // Home starts an update from Lichess on opening; on the real network it failed (or not) at
+      // any moment, and a banner that faded in late was read half faded (2026-12-07). The update
+      // is made to fail, so the sync banner is always there and always checked, and the check
+      // waits for the banner to be in and its fade to have finished.
+      await page.route('https://lichess.org/**', (route) => route.abort());
+      await seed(page, '/');
+      const banner = page.getByRole('status').filter({ hasText: "Couldn't update" });
+      await expect(banner).toBeVisible({ timeout: 30_000 });
+      await banner.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
+    },
+  },
   { name: 'My Games', open: (page) => seed(page, '/games') },
   { name: 'Review, Move', open: (page) => seed(page, '/review/lichess%3ALAGvRNey') },
   {
@@ -57,7 +72,17 @@ const screens: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   { name: 'Board (Search)', open: (page) => seed(page, '/search') },
-  { name: 'Courses', open: (page) => seed(page, '/courses') },
+  { name: 'Study', open: (page) => seed(page, '/study', 'LAGvRNey,HKl8S22m,f6WkG3uO') },
+  { name: 'Study, no puzzles', open: (page) => seed(page, '/study') },
+  {
+    name: 'Study puzzle',
+    open: (page) =>
+      seed(
+        page,
+        `/study/${encodeURIComponent('lichess:f6WkG3uO#15')}`,
+        'LAGvRNey,HKl8S22m,f6WkG3uO',
+      ),
+  },
   { name: 'Settings', open: (page) => seed(page, '/settings') },
   { name: 'Licenses', open: (page) => seed(page, '/settings/licenses') },
   { name: 'Privacy', open: (page) => seed(page, '/settings/privacy') },

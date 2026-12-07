@@ -27,8 +27,13 @@ and compatible with GPL-3.0; nothing is paid for. Exact versions are locked in
 | Lichess open database (sample) | 2026-10 | CC0-1.0 | Mirror's starting blunder rates by rating (`src/analysis/mirror/prior.json`, from a 130.7 MB sample) |
 
 Written without a library: the evaluation graph and bar (SVG), the text system, move
-classification, accuracy and the rating estimate. These are the core of the app's look and
-results, and writing them keeps every detail under control without adding licences.
+classification, accuracy, the rating estimate and the app's icons. These are the core of the app's
+look and results, and writing them keeps every detail under control without adding licences.
+
+The app's icons (`src/ui/components/icons.ts`) are the project's own paths (a 24×24 frame, round
+line ends), drawn for this app and not taken from any icon set or library, so they carry no
+outside licence (GPL-3.0, as the app). The lightbulb of the Hint button in Study puzzles is drawn
+the same way.
 
 The move sounds are the project's own: made in code with the Web Audio API (`src/ui/sound/`),
 with no sound files. No sounds from Chess.com or Lichess are used.

@@ -123,11 +123,13 @@ button {
 }
 
 /* ---- type scale ----------------------------------------------------------------------------- */
-/* screen title (hub header, Settings), v6 28/800 */
+/* screen title (Settings and the pages under it, Connect, Courses): Fraunces 600 at 28/34 since
+   2026-12-05, as the tab screens' animated titles (LargeTitle.tsx) */
 .t-large-title {
+  font-family: var(--font-display);
   font-size: 28px;
   line-height: 34px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .t-course-hero {
   font-size: 52px;
@@ -143,36 +145,29 @@ button {
 .t-section {
   font-size: 17px;
   line-height: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 /* accuracy, ratings and other figures (v6 800) */
+/* a figure (the review's accuracies): the notation face at 24/500 since 2026-12-05 */
 .t-stat {
+  font-family: var(--font-mono);
   font-size: 24px;
   line-height: 30px;
-  font-weight: 800;
+  font-weight: 500;
 }
-/* the move label ("20. Re1"), v6 27/800 */
+/* the move label ("20. Re1"): notation, so the notation face, 24/600 (2026-12-05; was 27/800),
+   on the same 32px line */
 .t-move-title {
-  font-size: 27px;
+  font-family: var(--font-mono);
+  font-size: 24px;
   line-height: 32px;
-  font-weight: 800;
+  font-weight: 600;
 }
-/* the title of a featured card (Play your Mirror), v6 21/800 */
-.t-card-title {
-  font-size: 21px;
-  line-height: 26px;
-  font-weight: 800;
-}
-.t-headline {
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 800;
-}
-/* the title of a board screen's header ("Game Review"), v6 18/800 */
+/* the title of a screen with a back button (Game Review, Analysis): 17/600 since 2026-12-05 */
 .t-nav-title {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .t-body-lg {
   font-size: 17px;
@@ -192,24 +187,16 @@ button {
   font-size: 14px;
   line-height: 20px;
 }
-/* text tabs (v6): 15, 700, the chosen one 800 */
+/* text tabs: 15/500, the chosen one 600 and in the text colour (2026-12-05) */
 .t-tabs {
   font-size: 15px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 500;
 }
 /* secondary text */
 .t-caption {
   font-size: 13px;
   line-height: 18px;
-}
-/* uppercase section label (v6 700, +0.06em) */
-.t-overline {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 /* the label of a tab bar item (v6 700) */
 .t-tab {
@@ -228,9 +215,6 @@ button {
 }
 .w-700 {
   font-weight: 700;
-}
-.w-800 {
-  font-weight: 800;
 }
 .c-2 {
   color: var(--text-2);
@@ -268,65 +252,116 @@ button {
   outline-offset: calc(-1 * var(--border-width));
 }
 
-/* Buttons. Primary: blue, one per screen, a deep blue ledge; pressed it sinks 2px onto a 2px
-   ledge. Secondary: white, the --border-strong outline, its ledge 4. Tertiary: accent text. */
+/* Buttons (2026-12-06, one system): the phone's own font, tuned for a label: 17/600 for the main
+   button, 15/600 for the secondary one, a hair tighter (--button-tracking) and figures lined up.
+   Primary: one per screen, the deep slate blue with white words, 50 high, corners 12. Secondary:
+   a quiet grey fill with ink words, 44 high, so blue stays on the one main action. Every state is
+   drawn: hover and press a step deeper (press also shrinks a little; with reduced motion only the
+   colour changes), keyboard focus the blue ring, disabled a flat grey with grey words (never a
+   faded blue, which reads as half-on), busy (aria-busy) a small spinner before the words, the
+   button's colour kept. */
 .btn-primary,
 .btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   padding: 0 20px;
+  border-radius: var(--r-button);
   text-align: center;
+  letter-spacing: var(--button-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   touch-action: manipulation;
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    background-color var(--motion-press) var(--ease-out);
 }
 .btn-primary {
   height: var(--button-height);
-  border-radius: var(--r-button);
   background: var(--primary);
-  border-bottom: var(--ledge-width) solid var(--accent-ledge);
   color: var(--on-primary);
-  /* 19/800 (owner, 2026-12-01): large bold text, so white on the green (3.23:1) passes AA */
-  font-size: 19px;
-  line-height: 24px;
-  font-weight: 800;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
 }
 .btn-secondary {
   height: var(--button-height-2);
-  border-radius: var(--r-button);
-  background: var(--surface);
-  border: var(--border-width) solid var(--border-strong);
-  border-bottom-width: var(--ledge-width);
-  color: var(--accent-deep);
+  background: var(--button-2-bg);
+  color: var(--text);
   font-size: 15px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 600;
 }
-.btn-tertiary {
-  color: var(--accent-deep);
-  font-weight: 700;
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
-/* Pressed: a ledge button sinks onto a thinner ledge instead of dimming. Only on a box of fixed
-   height (its size stays, so nothing around it moves). */
+/* Pressed: a step deeper and a little smaller, at once. Only a transform and a colour, so nothing
+   around it moves. */
 .btn-primary:active:not(:disabled):not([aria-disabled='true']),
 .btn-secondary:active:not(:disabled):not([aria-disabled='true']),
 .ledge-press:active:not(:disabled):not([aria-disabled='true']) {
-  transform: translateY(var(--press-sink));
-  border-bottom-width: var(--ledge-pressed);
+  transform: scale(var(--press-scale));
+  transition-duration: 60ms;
 }
-.btn-primary:disabled,
-.btn-primary[aria-disabled='true'],
-.btn-secondary:disabled,
-.btn-secondary[aria-disabled='true'] {
-  opacity: var(--disabled-opacity);
+.btn-primary:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--primary-pressed);
+}
+.btn-secondary:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--button-2-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:active,
+  .btn-secondary:active,
+  .ledge-press:active {
+    transform: none !important;
+  }
+}
+.btn-primary:is(:disabled, [aria-disabled='true']):not([aria-busy='true']),
+.btn-secondary:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+  background: var(--button-disabled-bg);
+  color: var(--button-disabled-text);
   cursor: default;
 }
+/* Busy: a spinner before the words, which stay; an icon in the button steps aside for it. */
+.btn-primary[aria-busy='true'] > svg,
+.btn-secondary[aria-busy='true'] > svg {
+  display: none;
+}
+.btn-primary[aria-busy='true'],
+.btn-secondary[aria-busy='true'] {
+  cursor: progress;
+}
+.btn-primary[aria-busy='true']::before,
+.btn-secondary[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: btn-spin 800ms linear infinite;
+}
+@keyframes btn-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary[aria-busy='true']::before,
+  .btn-secondary[aria-busy='true']::before {
+    animation-duration: 2400ms;
+  }
+}
 @media (hover: hover) {
-  .btn-primary:hover:not(:disabled) {
+  .btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--primary-pressed);
   }
-  .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-fill);
+  .btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--button-2-pressed);
   }
 }
 
@@ -348,32 +383,211 @@ button {
   overflow: hidden;
 }
 
-/* An icon in a rounded square (v6, Board 46 and Settings 36): the icon 55% of it, accent. */
+/* An icon in a rounded square (Board, Settings 36): the icon 55% of it, accent. */
 .icon-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--chip-bg);
-  /* the deep green: the accent is 2.79:1 on the chip (Walnut + Forest, 2026-12-01) */
-  color: var(--accent-deep);
-}
-.icon-chip-lg {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--r-chip-lg);
+  /* neutral (2026-12-06): an icon that only labels a row is part of the 30, not the blue 10 */
+  color: var(--text);
 }
 .icon-chip-sm {
   width: 36px;
   height: 36px;
   border-radius: var(--r-chip);
 }
-.icon-chip-amber {
-  background: var(--chip-amber-bg);
-  color: var(--chip-amber);
+
+/* Moving between screens (2026-12-05): the menu's links ask the browser for a View Transition
+   (react-router's viewTransition). The old screen fades out fast and the new one rises 12px as it
+   fades in; the tab bar and the rail stay put and their chosen pill glides to the new place with a
+   small settle. Browsers without View Transitions just switch, as before. */
+::view-transition-old(root) {
+  animation: screen-out 90ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: screen-in var(--motion-page) var(--ease-out) 30ms both;
+}
+::view-transition-group(tab-pill),
+::view-transition-group(rail-pill) {
+  animation-duration: var(--motion-pill);
+  animation-timing-function: var(--ease-settle);
+}
+::view-transition-old(tab-pill),
+::view-transition-old(rail-pill),
+::view-transition-new(tab-pill),
+::view-transition-new(rail-pill) {
+  /* The pill's label changes while it travels: a short crossfade, the same height throughout. */
+  animation-duration: 200ms;
+  height: 100%;
+}
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Back (BackButton.tsx, data-vt="back"): the screen returned to settles down from 12px above, the
+   mirror of a new screen rising. */
+:root[data-vt='back']::view-transition-new(root) {
+  animation: screen-back var(--motion-page) var(--ease-out) 30ms both;
+}
+@keyframes screen-back {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* Light ↔ Dark (Settings › Appearance, theme.ts): the old colours fade into the new over 320ms,
+   nothing moves. */
+:root[data-vt='theme']::view-transition-old(root),
+:root[data-vt='theme']::view-transition-old(*) {
+  animation: screen-out 320ms ease both;
+}
+:root[data-vt='theme']::view-transition-new(root),
+:root[data-vt='theme']::view-transition-new(*) {
+  animation: fade-in 320ms ease both;
+}
+:root[data-vt='theme']::view-transition-group(*) {
+  animation: none;
+}
+
+/* A list whose rows ease in (2026-12-05): each row fades in and rises 8px, the first eight 40ms
+   apart, so a list arrives top to bottom instead of all at once. Rows added later (a filter, more
+   rows) do the same without waiting. */
+/* backwards, not both: once a row has arrived the animation lets go of it, so it does not stay
+   on a layer of its own over a neighbour's tap area (See all). */
+.stagger > * {
+  animation: list-in var(--motion-enter) var(--ease-out) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 200ms;
+}
+.stagger > :nth-child(7) {
+  animation-delay: 240ms;
+}
+.stagger > :nth-child(8) {
+  animation-delay: 280ms;
+}
+/* Short (2026-12-06, the text pages under Settings: Privacy, Licenses): the same arrival, quicker,
+   so a page of reading is there at once. */
+.stagger-short > * {
+  animation-duration: var(--motion-appear);
+}
+@keyframes list-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A bottom sheet (useSheet.ts, 2026-12-06): rises from the bottom edge when it opens and sinks back
+   when it closes, a little faster going than coming. */
+.sheet-motion[open]:not([data-closing]) {
+  animation: sheet-rise var(--sheet-slide);
+}
+.sheet-motion[data-closing] {
+  animation: sheet-sink var(--motion-leave) ease-in forwards;
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* A row's choice list (ChoiceList.tsx, 2026-12-06): its button lies over the whole row, see-through,
+   so a tap anywhere on the row opens the list. The row draws the keyboard ring (GroupedList). */
+.row-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.row-select:focus-visible {
+  outline: none;
+}
+
+/* Something that appears in place after the screen is up (a warning, an error, a result, a note):
+   fades in and rises 6px instead of popping in. backwards, so it lets go once it has arrived. */
+.appear {
+  animation: appear var(--motion-appear) var(--ease-out) backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Nothing slides; sheets and new messages still fade, so a change is never a jump. */
+  .sheet-motion[open]:not([data-closing]),
+  .appear.appear {
+    animation: fade-in 200ms linear both !important;
+  }
+  .sheet-motion[data-closing] {
+    animation: fade-out 150ms linear forwards !important;
+  }
+  .stagger > * {
+    animation: fade-in 200ms linear both !important;
+  }
+  /* Less motion asked for: nothing slides or moves, but the change of screen still shows as a
+     short crossfade, and the pill fades into its new place instead of travelling. */
+  ::view-transition-new(root) {
+    animation: screen-fade-in 200ms linear both;
+  }
+  :root[data-vt='back']::view-transition-new(root) {
+    animation: screen-fade-in 200ms linear both;
+  }
+  ::view-transition-group(tab-pill),
+  ::view-transition-group(rail-pill) {
+    animation: none;
+  }
   .btn-primary:active,
   .btn-secondary:active,
   .ledge-press:active {
@@ -402,8 +616,21 @@ button {
   gap: 12px;
   border-radius: var(--r-card);
   background: var(--dark-card);
-  color: var(--on-primary);
+  color: var(--on-dark);
   box-shadow: var(--shadow-hero);
+  /* drops in from above, where it sits (2026-12-06) */
+  animation: note-drop var(--motion-appear) var(--ease-out) backwards;
+}
+@keyframes note-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-failed.save-failed {
+    animation: fade-in 200ms linear both !important;
+  }
 }
 .save-failed > span {
   flex: 1;
@@ -411,7 +638,7 @@ button {
 .save-failed-close {
   min-width: var(--tap);
   min-height: var(--tap);
-  color: var(--on-primary);
+  color: var(--on-dark);
 }
 
 /* A control drawn shorter than a finger (a 30px chip, a 26px heading link) keeps a target at

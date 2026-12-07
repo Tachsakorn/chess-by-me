@@ -36,6 +36,85 @@ describe('board label with the quality badge', () => {
   });
 });
 
+describe('Home continue card (direction C)', () => {
+  it('names the winner and how the game ended', () => {
+    const en = getMessages().home;
+    expect(en.resultHeadline('1-0', 'checkmate', 'EricRosen', 'ni5hu')).toBe(
+      'EricRosen won by checkmate',
+    );
+    expect(en.resultHeadline('0-1', 'timeout', 'a', 'b')).toBe('b won on time');
+    expect(en.resultHeadline('0-1', 'abandonment', 'a', 'b')).toBe('b won, abandoned');
+    expect(en.resultHeadline('1-0', 'unknown', 'a', 'b')).toBe('a won');
+    expect(en.resultHeadline('1/2-1/2', 'repetition', 'a', 'b')).toBe('Draw by repetition');
+    expect(en.resultHeadline('1/2-1/2', 'stalemate', 'a', 'b')).toBe('Draw, stalemate');
+    expect(en.resultHeadline('*', 'unknown', 'a', 'b')).toBe('Game not finished');
+  });
+
+  it('says what the rating changes compare to, per site', () => {
+    const en = getMessages().home;
+    expect(en.ratingsChangeBase('lichess')).toBe('Change over 12 games');
+    expect(en.ratingsChangeBase('chesscom')).toBe('Change since last visit');
+  });
+
+  it('speaks to the user when they played the game', () => {
+    const en = getMessages().home;
+    expect(en.resultHeadline('1-0', 'checkmate', 'EricRosen', 'ni5hu', 'black')).toBe(
+      'You lost by checkmate',
+    );
+    expect(en.resultHeadline('1-0', 'resignation', 'a', 'b', 'white')).toBe(
+      'You won by resignation',
+    );
+    expect(en.resultHeadline('0-1', 'timeout', 'a', 'b', 'white')).toBe('You lost on time');
+    expect(en.resultHeadline('0-1', 'unknown', 'a', 'b', 'black')).toBe('You won');
+    expect(en.resultHeadline('1/2-1/2', 'repetition', 'a', 'b', 'white')).toBe(
+      'Draw by repetition',
+    );
+  });
+
+  it('joins the parts of the line over the headline, leaving out empty ones', () => {
+    const en = getMessages().home;
+    expect(en.continueMeta(['EricRosen – ni5hu', 'Rapid', 'Nov 4'])).toBe(
+      'EricRosen – ni5hu, Rapid, Nov 4',
+    );
+    expect(en.continueMeta(['a – b', '', 'Nov 4'])).toBe('a – b, Nov 4');
+  });
+});
+
+describe('quality card title', () => {
+  it('reads as an English sentence, with an article where the word needs one', () => {
+    const en = getMessages().review;
+    expect(en.isCategory('d5', 'inaccuracy')).toBe('d5 is inaccurate');
+    expect(en.isCategory('Nxe5', 'mistake')).toBe('Nxe5 is a mistake');
+    expect(en.isCategory('Qh4', 'miss')).toBe('Qh4 is a miss');
+    expect(en.isCategory('Kf1', 'blunder')).toBe('Kf1 is a blunder');
+    expect(en.isCategory('e4', 'book')).toBe('e4 is book');
+    expect(en.isCategory('Nh6', 'best')).toBe('Nh6 is best');
+    expect(en.isCategory('Re1', 'excellent')).toBe('Re1 is excellent');
+    expect(en.isCategory('Bc4', 'good')).toBe('Bc4 is good');
+    expect(en.isCategory('Qxf7+', 'great')).toBe('Qxf7+ is great');
+    expect(en.isCategory('Rxh7', 'brilliant')).toBe('Rxh7 is brilliant');
+  });
+
+  it('is the move and then the words after it, so the card can shorten the words only', () => {
+    const en = getMessages().review;
+    const categories = [
+      'brilliant',
+      'great',
+      'best',
+      'excellent',
+      'good',
+      'book',
+      'inaccuracy',
+      'mistake',
+      'miss',
+      'blunder',
+    ] as const;
+    for (const category of categories) {
+      expect('d5' + en.afterMove(category)).toBe(en.isCategory('d5', category));
+    }
+  });
+});
+
 describe('two connected sites (owner, 2026-11-15)', () => {
   const both = [
     { site: 'lichess' as const, username: 'liUser' },

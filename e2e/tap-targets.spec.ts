@@ -28,11 +28,14 @@ test('tap targets - See all (Recent games), a My Games row and the Summary chips
 }) => {
   await seed(page, '/');
   const recent = page.getByRole('link', { name: 'See all games' });
+  // Direction C: Home is longer, so Recent games starts under the floating tab bar; measured
+  // where a finger meets it once scrolled into view.
+  await recent.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   expect(await hitHeight(recent)).toBeGreaterThanOrEqual(44);
 
   await page.goto('/games');
-  // U6: the row's link reads the result first, then the players (EricRosen – ni5hu, Rapid).
-  const row = page.getByRole('link', { name: /^Loss, EricRosen – ni5hu/ });
+  // The row's link reads the result first, then the opponent and the side played (2026-12-05).
+  const row = page.getByRole('link', { name: /^Loss, vs EricRosen[ ,]/ });
   expect(await hitHeight(row)).toBeGreaterThanOrEqual(44);
 
   await seed(page, '/review/lichess%3ALAGvRNey');

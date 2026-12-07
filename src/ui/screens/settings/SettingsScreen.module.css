@@ -2,7 +2,7 @@
   padding-bottom: var(--pad-bottom-34);
 }
 
-/* v6: Back and the title on one row (as drawn), the title 28/800 */
+/* Back and the large title on one row */
 .header {
   padding: var(--pad-top-56) var(--gutter) 0;
   padding-left: 8px;
@@ -16,29 +16,42 @@
   min-width: 0;
 }
 
+/* the groups 16 in from the sides, as on Home (2026-12-05) */
 .group {
-  padding: 18px var(--gutter) 0;
+  padding: 20px var(--group-side) 0;
 }
 
-/* The real <select> lies over the whole row, invisible, so the system list opens (BRIEF-UI 6.6). */
-.select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
+/* Wide screens (1024 and up, 2026-12-06), as Home: two columns under the one large title. */
+@media (min-width: 1024px) {
+  .twoColumn {
+    --content-max: 1040px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .column {
+    min-width: 0;
+  }
 }
 
-/* Text pages under Settings (Privacy): a heading like a group's, then the text in the grey box. */
+/* The choice rows use the shared .row-select (base.css). */
+
+/* Text pages under Settings (Privacy, Add to Home Screen): a title like a group's, 17/600 in
+   sentence case, then the text in a white group, as the rows of Settings (2026-12-06). */
 .textTitle {
-  margin: 0 0 8px 16px;
+  margin: 0 4px 8px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
 }
 .textBox {
-  padding: 12px 16px;
-  border-radius: var(--r-card);
-  background: var(--fill);
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
 }
 /* Numbered steps in a text box (Add to Home Screen, 1.2). */
 .steps {

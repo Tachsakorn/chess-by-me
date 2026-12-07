@@ -1,20 +1,25 @@
+/* Courses (2026-12-06, after Home): the large title, then white covers with the hairline edge
+   and no shadow; the cover words in the titles' face (Fraunces). */
 .header {
-  padding: var(--pad-top-76) var(--gutter) 0;
+  padding: calc(var(--safe-top) + 12px) var(--gutter) 0;
 }
 .intro {
   margin-top: 4px;
 }
 
 .start {
-  padding: 24px var(--gutter) 0;
+  padding: 20px var(--group-side) 0;
 }
 
 .phases {
-  padding: var(--section-gap-lg) var(--gutter) 0;
+  padding: 28px var(--group-side) 0;
 }
 
 .sectionTitle {
-  margin-bottom: var(--title-gap);
+  margin: 0 4px 8px;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
 }
 
 .grid {
@@ -25,9 +30,9 @@
 
 .hero,
 .cover {
-  border-radius: var(--r-box);
-  background: var(--fill);
-  box-shadow: var(--shadow-tile);
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -50,6 +55,7 @@
   align-items: center;
   text-align: center;
   color: var(--course);
+  font-family: var(--font-display);
 }
 
 /* One line of the word per span, broken where the drawing breaks it ("Open / ings"). */
@@ -89,5 +95,8 @@
 }
 
 .name {
-  margin-top: 8px;
+  margin: 8px 4px 0;
+}
+.soon {
+  margin: 0 4px;
 }

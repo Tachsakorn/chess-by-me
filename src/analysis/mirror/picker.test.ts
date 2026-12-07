@@ -427,5 +427,6 @@ describe('normal moves keep material, and rarely take a move back (owner, 2026-1
     const back = await count('g1f3');
     expect(free).toBeGreaterThan(12);
     expect(back).toBeLessThan(free / 4);
-  });
+    // 240 picks: half a second alone, but a busy full run once took it past the 5 s default.
+  }, 30_000);
 });

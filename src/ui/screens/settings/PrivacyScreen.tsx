@@ -54,38 +54,41 @@ export function PrivacyScreen() {
   if (clearFailed) return <ErrorScreen />;
 
   return (
-    <Page mode="scroll" className={styles.page}>
-      <header className={styles.header}>
-        <BackButton />
-        <h1 className={`${styles.title} t-large-title`}>{text.title}</h1>
-      </header>
-      {text.sections.map((section) => (
-        <section key={section.title} className={styles.group}>
-          <h2 className={`${styles.textTitle} t-caption w-600 c-3`}>{section.title}</h2>
-          <p className={`${styles.textBox} t-body squircle`}>{section.body}</p>
+    <>
+      <Page mode="scroll" className={`${styles.page} stagger stagger-short`}>
+        <header className={styles.header}>
+          <BackButton />
+          <h1 className={`${styles.title} t-large-title`}>{text.title}</h1>
+        </header>
+        {text.sections.map((section) => (
+          <section key={section.title} className={styles.group}>
+            <h2 className={styles.textTitle}>{section.title}</h2>
+            <p className={`${styles.textBox} t-body`}>{section.body}</p>
+          </section>
+        ))}
+        <Group title={t.groups.storage} className={styles.group}>
+          <Row
+            label={t.storageUsed}
+            value={
+              usedMb === undefined ? '' : usedMb === null ? t.storageUnknown : t.megabytes(usedMb)
+            }
+          />
+          <Row
+            label={<span className={styles.danger}>{t.clearData}</span>}
+            onClick={() => setClearing(true)}
+          />
+        </Group>
+        <section className={styles.group}>
+          <h2 className={styles.textTitle}>{text.contactTitle}</h2>
+          <p className={`${styles.textBox} t-body`}>
+            {text.contactBody}{' '}
+            <a className={styles.mail} href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
+            </a>
+          </p>
         </section>
-      ))}
-      <Group card title={t.groups.storage} className={styles.group}>
-        <Row
-          label={t.storageUsed}
-          value={
-            usedMb === undefined ? '' : usedMb === null ? t.storageUnknown : t.megabytes(usedMb)
-          }
-        />
-        <Row
-          label={<span className={styles.danger}>{t.clearData}</span>}
-          onClick={() => setClearing(true)}
-        />
-      </Group>
-      <section className={styles.group}>
-        <h2 className={`${styles.textTitle} t-caption w-600 c-3`}>{text.contactTitle}</h2>
-        <p className={`${styles.textBox} t-body squircle`}>
-          {text.contactBody}{' '}
-          <a className={styles.mail} href={`mailto:${CONTACT_EMAIL}`}>
-            {CONTACT_EMAIL}
-          </a>
-        </p>
-      </section>
+      </Page>
+      {/* Outside the page: its sections ease in one by one, the sheet has its own motion. */}
       <ConfirmSheet
         open={clearing}
         title={t.clearTitle}
@@ -96,6 +99,6 @@ export function PrivacyScreen() {
         onConfirm={() => void clearAll()}
         onCancel={() => setClearing(false)}
       />
-    </Page>
+    </>
   );
 }

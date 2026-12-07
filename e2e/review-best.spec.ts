@@ -23,7 +23,7 @@ const strip = (page: Page) => page.getByRole('list', { name: 'Moves', exact: tru
 
 /** At 8... d5?!, the game move, as the seed leaves it. */
 async function atTheMistake(page: Page) {
-  await expect(card(page)).toContainText('d5 is Inaccuracy');
+  await expect(card(page)).toContainText('d5 is inaccurate');
   await expect(card(page)).toContainText('+1.2 → +2.0');
   expect(await evalSays(page)).toContain('+2.0');
   expect(await boardSays(page)).toContain('8... d5');
@@ -34,7 +34,7 @@ async function atTheMistake(page: Page) {
 
 /** Best pressed: 8... Nh6 in place of d5. */
 async function inBest(page: Page) {
-  await expect(card(page)).toContainText('Nh6 is Best');
+  await expect(card(page)).toContainText('Nh6 is best');
   await expect(card(page)).toContainText('+1.2 → +1.2');
   await expect(card(page)).toContainText('Better than the game move 8... d5?!');
   expect(await evalSays(page)).toContain('+1.2');
@@ -156,7 +156,7 @@ test.describe('review best', () => {
     await swipe(page, 200);
     await expect(resume(page)).toHaveCount(0);
     await expect(next(page)).toBeVisible();
-    await expect(card(page)).not.toContainText('Nh6 is Best');
+    await expect(card(page)).not.toContainText('Nh6 is best');
   });
 
   test('Back to game is Resume', async ({ page }) => {

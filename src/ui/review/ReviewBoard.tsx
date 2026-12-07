@@ -63,6 +63,9 @@ function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** How long the board counts as arriving: its fade and the last row of pieces settling. */
+const ARRIVAL_MS = 900;
+
 /** The pieces a pawn can become, in the order they are offered. */
 const PROMOTION_PIECES = ['q', 'r', 'b', 'n'] as const;
 type PromotionPiece = (typeof PROMOTION_PIECES)[number];
@@ -97,14 +100,25 @@ export function ReviewBoard({
     null,
   );
   // The handlers chessground calls read what the latest render knew.
-  const latest = useRef({ fen, onMove });
+  const latest = useRef({ fen, onMove, orientation });
   useEffect(() => {
-    latest.current = { fen, onMove };
+    latest.current = { fen, onMove, orientation };
   });
+  // The board arriving (2026-12-06): for a moment after it first shows, the board fades in and
+  // its pieces settle row by row (ReviewBoard.module.css). Pieces that appear later do not.
+  const [arriving, setArriving] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArriving(false), ARRIVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!element.current) return;
+    const first = latest.current;
     const board = Chessground(element.current, {
+      // The position itself from the start, not the opening position sliding into it.
+      fen: first.fen,
+      orientation: first.orientation,
       coordinates: false,
       animation: { enabled: !reducedMotion(), duration: 150 },
       highlight: { lastMove: false, check: false },
@@ -192,7 +206,14 @@ export function ReviewBoard({
   const spot = lastMove ? badgeSpot(lastMove.slice(2, 4), orientation) : null;
 
   return (
-    <div role="img" aria-label={label} className={styles.wrap} data-palette={palette}>
+    <div
+      role="img"
+      aria-label={label}
+      className={styles.wrap}
+      data-palette={palette}
+      data-arriving={arriving ? '' : undefined}
+      data-orientation={orientation}
+    >
       <div className={`${styles.frame} squircle`}>
         <div ref={element} className={styles.board} aria-hidden="true" />
       </div>

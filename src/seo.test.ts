@@ -78,6 +78,9 @@ describe('index.html for search and sharing', () => {
     );
     const scripts = [...html.matchAll(/<script([^>]*)>/g)].map((m) => m[1] ?? '');
     for (const attrs of scripts) {
+      // The app's own theme file (light or dark before the first paint, 2026-12-05) is the one
+      // plain script; every other is the app module or the structured data.
+      if (attrs.trim() === 'src="/theme.js"') continue;
       expect(attrs).toMatch(/type="(module|application\/ld\+json)"/);
       expect(attrs).not.toMatch(/src="https?:/);
     }

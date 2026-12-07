@@ -1,5 +1,8 @@
 /* The tab bar capsule (UI v6): 70 high, four 58px items 2px apart. TabBar.tsx adds the capsule
-   class of FloatingBar.module.css (not `composes ... from`, which makes Vite warn at build). */
+   class of FloatingBar.module.css (not `composes ... from`, which makes Vite warn at build).
+   Direction C (2026-12-05), after iOS 26: the bar floats on frosted glass, so the page shows
+   faintly through it, with a soft shadow under it; solid white when the device asks for less
+   transparency. */
 .bar {
   left: var(--tabbar-side);
   right: var(--tabbar-side);
@@ -8,6 +11,18 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   align-items: center;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  outline: none;
+  box-shadow: var(--shadow-glass);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .tab {
@@ -19,6 +34,18 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    opacity var(--pressed-return) ease-out;
+}
+/* Pressed: the tab sinks a little under the finger and comes back on release. */
+.tab:active {
+  transform: scale(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab:active {
+    transform: none;
+  }
 }
 
 @media (hover: hover) {
@@ -27,10 +54,26 @@
   }
 }
 
-/* The chosen tab: a tinted pill, its icon and label in the deep accent (7.60:1 on the tint). */
+/* The chosen tab: the pale blue pill, its icon and label in the deep blue (2026-12-06, the accent
+   marks what is chosen). */
 .on {
   background: var(--accent-tint);
   color: var(--accent-deep);
+  /* Named for the View Transition: the same pill on the old and the new screen, so the browser
+     moves it from one tab to the other (base.css). The bar is named too, so it stays put. */
+  view-transition-name: tab-pill;
+}
+.bar {
+  view-transition-name: tab-bar;
+}
+/* The chosen tab's icon arrives with a small pop. */
+.on svg {
+  animation: tab-pop var(--motion-pill) var(--ease-settle) both;
+}
+@keyframes tab-pop {
+  from {
+    transform: scale(0.72);
+  }
 }
 
 /* From 1024px wide the menu is the side rail (SideRail.module.css, U7). */

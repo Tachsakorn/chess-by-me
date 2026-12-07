@@ -6,7 +6,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--avatar-bg);
-  color: var(--on-primary);
+  color: var(--on-dark);
   font: 600 16px var(--font-num);
   display: flex;
   align-items: center;

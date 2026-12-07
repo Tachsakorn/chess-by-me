@@ -1,46 +1,253 @@
-/* v6: the wordmark 23/800 and the gear, a 60px row (the safe area above it). */
+/* Direction C (2026-12-05), after Apple's own apps: a large title, then white inset groups on the
+   grey ground (--ground), section titles 20/600 over them, one prominent button. Sizes follow the
+   iOS text styles: Large Title 34/41, Title 2 22/28, Title 3 20/25, Body 17/22, Subhead 15/20. */
+
+/* Wide screens (iPad landscape, desktop): two columns, Continue on the left and the ratings and
+   recent games on the right, under one large title. Narrower: one column as before. */
+@media (min-width: 1024px) {
+  .page {
+    --content-max: 1040px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    align-items: start;
+  }
+  .side {
+    min-width: 0;
+  }
+}
+
 .header {
-  padding: var(--safe-top) calc(var(--gutter) - 10px) 0 var(--gutter);
-  height: calc(var(--safe-top) + 60px);
+  padding: var(--safe-top) var(--gutter) 0;
+  min-height: calc(var(--safe-top) + 56px);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.wordmark {
-  font-size: 23px;
-  line-height: 28px;
-  font-weight: 800;
-}
-.dot {
-  color: var(--accent);
-}
-.gear {
-  width: 44px;
-  height: 44px;
+/* The account button: a 36px tinted circle (44 to tap through .tap-area) with the account's first
+   letter, quiet beside the large title so the Continue button stays the one prominent thing. A
+   thin edge and a small shadow (2026-12-06) so it reads as a button, not a badge. */
+.account {
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: 50%;
+  background: var(--accent-tint);
+  box-shadow:
+    inset 0 0 0 1px var(--accent-tint-2),
+    var(--shadow-control);
   color: var(--text);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 600;
+  text-transform: lowercase;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-@media (hover: hover) {
-  .gear:hover {
-    background: var(--hover-fill);
+
+/* A section's title over its group: 22 above, 8 under, 4 in from the group's edge. */
+.sectionTitle,
+.sectionTitleInline {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.sectionTitle {
+  padding: 20px calc(var(--group-side) + 4px) 8px;
+}
+
+.sectionHead {
+  padding: 20px calc(var(--group-side) + 4px) 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Chess notation and figures: the device's monospace, the scoresheet entry. */
+.mono {
+  font-family: var(--font-mono);
+}
+.figure {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+/* A white group: 16 from the screen's sides, radius 16, no edge, no shadow. */
+.group {
+  margin: 0 var(--group-side);
+  padding: 16px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The Continue group's entrance as Home opens: up from 16px below, fading in. With reduced
+   motion only the fade is left, so the arrival still shows. */
+.enter {
+  animation: home-enter var(--motion-enter) var(--ease-out) both;
+}
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: home-fade 240ms linear both !important;
+  }
+}
+@keyframes home-fade {
+  from {
+    opacity: 0;
   }
 }
 
-/* the uppercase labels over the ratings and Recent games: 16 above, 8 under */
-.overline {
-  padding: 16px var(--gutter) 8px;
+/* Continue */
+.continueText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.headline {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.where {
+  font-size: 15px;
+  line-height: 20px;
+}
+.continueBoard {
+  width: 132px;
+  height: 132px;
+  border-radius: var(--r-board);
 }
 
-/* v6: three equal ledge cards, 10 apart */
+/* The accuracies: two cells on the fill, each the player's colour square, their name ("You" for
+   the user) and the figure in Title 3. */
+.accuracy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.accuracyPair {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+/* One row per cell, name at the leading edge and the figure at the trailing edge, so the pair
+   costs one line of height. */
+.accuracyCell {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-badge);
+  background: var(--fill);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.accuracyName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.swatchWhite,
+.swatchBlack {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+}
+.swatchWhite {
+  background: var(--eval-white);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.swatchBlack {
+  background: var(--eval-black);
+  /* outlined like White's, so it still shows on the dark cell in dark mode */
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.accuracyValue {
+  margin: 0;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.moments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.moment {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-badge);
+  background: var(--moment-ground);
+  color: var(--moment-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+/* 44 to tap, though the chip is drawn 32 high */
+.moment::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.momentDot,
+.momentDiamond {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--moment-mark);
+}
+.momentDot {
+  border-radius: 50%;
+}
+.momentDiamond {
+  transform: rotate(45deg);
+}
+
+/* The screen's one prominent button: the shared main button (base.css .btn-primary), full width
+   of the group. */
+.continueButton {
+  width: 100%;
+}
+
+/* Ratings: one white group of three columns split by hairlines. */
 .ratings {
-  margin: 0 var(--gutter);
+  margin: 0 var(--group-side);
+  padding: 8px 0;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
 }
 
 /* Both sites connected: a tap anywhere on the bar, or on the line under it, shows the other
@@ -69,17 +276,18 @@
 }
 
 .rating {
-  padding: 12px;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
-/* the time class and the change under the figure: 12/700 */
+.rating + .rating {
+  border-left: var(--hairline);
+}
+/* the time class and the change: Footnote 13 */
 .small {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .up {
@@ -90,59 +298,56 @@
 }
 
 .accountLine {
-  margin: 8px var(--gutter) 0;
+  margin: 8px calc(var(--group-side) + 4px) 0;
 }
 
-/* v6: Continue review, a ledge card: 76px board, text, progress bar, chevron */
-.continueSection {
-  padding: 14px var(--gutter) 0;
-}
-.hero {
+/* The sync banner (2026-12-06): a quiet amber band under the ratings, the width of the groups,
+   a warning sign, what happened, and Retry at the trailing edge (44 high to a finger). */
+.syncBanner {
+  margin: 8px var(--group-side) 0;
+  padding: 4px 4px 4px 12px;
+  min-height: 52px;
+  border-radius: var(--r-control);
+  background: var(--warning-bg);
+  box-shadow: inset 0 0 0 1px var(--warning-edge);
   display: flex;
-  gap: 14px;
   align-items: center;
-  padding: 14px;
-  color: var(--text);
+  gap: 10px;
 }
-@media (hover: hover) {
-  .hero:hover {
-    background: var(--hover-surface);
-  }
-}
-.hero:active {
-  opacity: var(--pressed-opacity);
-}
-
-.heroBoard {
-  width: 76px;
-  height: 76px;
+.syncIcon {
   flex: none;
-  border-radius: var(--r-board);
+  color: var(--chip-amber);
 }
-
-.heroText {
+.syncText {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
 }
-.heroChevron {
+.syncRetry {
   flex: none;
+  min-width: 64px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-badge);
   color: var(--accent-deep);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
 }
-
-.progress {
-  display: block;
-  height: 8px;
-  margin-top: 8px;
-  border-radius: 4px;
-  background: var(--back-bg);
-  overflow: hidden;
+.syncRetry:disabled {
+  color: var(--text-2);
+  cursor: default;
 }
-.progressDone {
-  display: block;
-  height: 100%;
-  background: var(--accent);
+.syncRetry:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .syncRetry:hover:not(:disabled) {
+    background: var(--hover-fill);
+  }
 }
 
 .ellipsis {
@@ -151,18 +356,24 @@
   text-overflow: ellipsis;
 }
 
+/* Recent games: the title row, then one white group of rows split by inset hairlines. */
 .recentHead {
-  padding: 16px var(--gutter) 8px;
+  padding: 20px calc(var(--group-side) + 4px) 8px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
 }
-/* "See all": the accent, 14, not uppercase */
+/* See all with a chevron after it (2026-12-06), so it reads as a way on, like a row. */
 .seeAll {
-  font-size: 14px;
-  line-height: 16px;
-  font-weight: 700;
-  color: var(--accent-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--text);
+  /* above the list: its 44px tap area reaches over the list's top edge, even while the rows ease in */
+  position: relative;
+  z-index: 1;
 }
 @media (hover: hover) {
   .seeAll:hover {
@@ -170,20 +381,27 @@
   }
 }
 
-/* v6: one ledge card, rows split by a 1.5 hairline (12 either side) */
 .recent {
-  margin: 0 var(--gutter);
-  padding: 2px 14px;
+  margin: 0 var(--group-side);
+  padding: 0 16px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   list-style: none;
 }
+/* No games yet: My Games' empty group (EmptyState), set in from the edges like the list it stands for. */
+.noGames {
+  padding: 0 var(--group-side);
+}
 .recent li + li {
-  border-top: var(--hairline-thick);
+  border-top: var(--hairline);
 }
 .recentRow {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 8px 0;
+  min-height: 56px;
   color: var(--text);
 }
 .recentText {
@@ -192,101 +410,55 @@
   display: flex;
   flex-direction: column;
 }
+.recentTitleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .recentTitle {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
 }
 .second {
   display: flex;
   min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
 }
 .sep {
   flex: none;
   padding: 0 0.3em;
 }
+/* timestamps in the notation face, like the other figures */
 .date {
   flex: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 .rowChevron {
   flex: none;
 }
-
-/* Mirror mode (1.4), v6: a ledge card. Left, the one blue decorative block of the screen (84,
-   radius 24) with two white knights facing each other; right, the title 21/800 and the line under
-   it; below, the blue button (the card is the link, the button its look). */
-.mirrorSection {
-  padding: 4px var(--gutter) 0;
-}
-.mirror {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  color: var(--text);
-}
-.mirrorTop {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.knights {
-  width: 84px;
-  height: 84px;
+.seeAllChevron {
   flex: none;
-  border-radius: 24px;
-  background: var(--mirror-tile);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  color: var(--text-3);
 }
-/* The knight's outline as a mask, filled with one colour (as drawn, 2026-12-01). */
-.knight,
-.knightBack {
-  width: 46px;
-  height: 46px;
-  -webkit-mask: var(--knight) center / contain no-repeat;
-  mask: var(--knight) center / contain no-repeat;
-}
-.knight {
-  background: var(--mirror-knight-r);
-}
-.knightBack {
-  margin-right: -10px;
-  background: var(--mirror-knight-l);
-  transform: scaleX(-1);
-}
-.mirrorText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.mirrorSub {
-  font-size: 14px;
-  line-height: 20px;
-}
-.mirrorButton {
-  width: 100%;
-}
-/* what the Mirror knows, under the button (13, centred, 12 above it as drawn) */
-.mirrorLine {
-  margin-top: -2px;
-  text-align: center;
-}
-.mirror:active .mirrorButton {
-  transform: translateY(var(--press-sink));
-  border-bottom-width: var(--ledge-pressed);
-}
-@media (prefers-reduced-motion: reduce) {
-  .mirror:active .mirrorButton {
-    transform: none;
+
+/* A short phone (under 760 tall, 375x667): Home tightens so the ratings come into view above the
+   menu: a lower header, closer section titles and a tighter Continue group (2026-12-05). The
+   graph itself is lower too (HomeGraph.module.css). */
+@media (max-height: 759.98px) {
+  .header {
+    min-height: calc(var(--safe-top) + 48px);
   }
-}
-@media (hover: hover) {
-  .mirror:hover .mirrorButton {
-    background: var(--primary-pressed);
+  .sectionTitle,
+  .sectionHead,
+  .recentHead {
+    padding-top: 14px;
+  }
+  .group {
+    padding: 14px;
+    gap: 10px;
   }
 }

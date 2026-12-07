@@ -47,13 +47,15 @@ export const en = {
     outcomeAndClass: (outcome: string, timeClass: string) => `${outcome} · ${timeClass}`,
     /** "ni5hu – EricRosen" */
     players: (white: string, black: string) => `${white} – ${black}`,
+    /** A row of the user's own game (2026-12-05, as chess.com and Lichess): "vs EricRosen". */
+    versus: (opponent: string) => `vs ${opponent}`,
+    /** Spoken after it: the side the user played. */
+    asColor: (color: 'white' | 'black') => `as ${color === 'white' ? 'White' : 'Black'}`,
     /** "1-0 by checkmate"; a game whose ending is unknown shows its result alone. */
     ending: (result: GameResult, termination: Termination) => {
       const how = endingWords[termination];
       return how ? `${result} ${how}` : result;
     },
-    /** "Accuracy 93.7 / 88.4" (White / Black) */
-    accuracyPair: (white: string, black: string) => `Accuracy ${white} / ${black}`,
     noValue: '—',
   },
   nav: {
@@ -135,17 +137,69 @@ export const en = {
     ratingsSwitch: (site: Site, other: Site) =>
       `Your ${siteNames[site]} ratings. Tap to show ${siteNames[other]}.`,
     updates: 'Updates when you open the app',
-    updateFailed: "Couldn't update. Showing saved data.",
-    /** The site answered "too many requests" (HTTP 429): the app waits a minute before asking again. */
-    updateBusy: 'Try again in a moment. Showing saved data.',
+    /** The account line without a note, while the sync banner under it says what went wrong. */
+    accountOnly: (site: Site, username: string) => `${siteNames[site]} · ${username}`,
+    accountOnlyAfterSite: (username: string) => ` · ${username}`,
+    /** The sync banner (2026-12-06): what went wrong, saved data still shown, and Retry. */
+    syncFailed: (site: Site) => `Couldn't update ${siteNames[site]}. Showing saved data.`,
+    syncBusy: (site: Site) => `${siteNames[site]} asked us to wait a moment. Showing saved data.`,
+    retry: 'Retry',
+    retryLabel: (site: Site) => `Retry updating ${siteNames[site]}`,
+    retrying: 'Updating…',
     /** "Lichess · <username> · Updates when you open the app" */
     accountLine: (site: Site, username: string, note: string) =>
       `${siteNames[site]} · ${username} · ${note}`,
     /** Two sites connected: after the site name and the switch icon (owner, 2026-11-15). */
     accountLineAfterSite: (username: string, note: string) => ` · ${username} · ${note}`,
     continue: 'Continue',
-    /** v6: the overline inside the Continue card. */
+    /** Direction C: the button of the Continue card. */
     continueReview: 'Continue review',
+    /** Direction C: the button when the review was read to the end. */
+    openReview: 'Open review',
+    /** Direction C: the line over the headline, "EricRosen – ni5hu, Rapid, Nov 4". */
+    continueMeta: (parts: readonly string[]) => parts.filter((part) => part !== '').join(', '),
+    /** Direction C: the headline of the Continue card, "You lost by checkmate" when the user
+     *  played the game (as chess.com speaks to the player), else "EricRosen won by checkmate". */
+    resultHeadline: (
+      result: GameResult,
+      termination: Termination,
+      white: string,
+      black: string,
+      you: 'white' | 'black' | null = null,
+    ) => {
+      const how = endingWords[termination];
+      if (result === '1-0' || result === '0-1') {
+        const winnerSide = result === '1-0' ? 'white' : 'black';
+        const subject =
+          you === null
+            ? `${winnerSide === 'white' ? white : black} won`
+            : you === winnerSide
+              ? 'You won'
+              : 'You lost';
+        if (!how) return subject;
+        return how.startsWith('by ') || how.startsWith('on ')
+          ? `${subject} ${how}`
+          : `${subject}, ${how}`;
+      }
+      if (result === '1/2-1/2') {
+        if (!how) return 'Draw';
+        return how.startsWith('by ') ? `Draw ${how}` : `Draw, ${how}`;
+      }
+      return 'Game not finished';
+    },
+    /** Direction C: the evaluation graph on Home, spoken. */
+    graphLabel: 'Evaluation across the game. Higher means White is better.',
+    /** The accuracies on the Continue card, one cell per player (as chess.com's review). */
+    accuracy: 'Accuracy',
+    /** The user's own cell: "You" in place of their name. */
+    you: 'You',
+    /** Direction C: the labels inside the graph, Black's share at the top, White's at the foot. */
+    graphWhite: 'White',
+    graphBlack: 'Black',
+    /** Direction C: the turning points under the graph, spoken. */
+    momentsLabel: 'Moments to look at',
+    /** Spoken on a turning point: "Open the review at 16... Ne5?!" */
+    openAt: (move: string) => `Open the review at ${move}`,
     /** v6: the blue button of the Mirror card. */
     playMirror: 'Play Mirror',
     /** Spoken: how far through the game the user is. */
@@ -155,6 +209,10 @@ export const en = {
     notAnalyzed: 'Not analyzed yet',
     recentGames: 'Recent games',
     /** Spoken: the rating change. */
+    /** Beside "Your ratings": what the changes under the ratings compare to. Lichess gives the
+     *  change over the last twelve games; Chess.com gives none, so the app keeps the last visit's. */
+    ratingsChangeBase: (site: Site) =>
+      site === 'lichess' ? 'Change over 12 games' : 'Change since last visit',
     ratingUp: (n: number) => `up ${n}`,
     ratingDown: (n: number) => `down ${n}`,
   },
@@ -238,8 +296,12 @@ export const en = {
     winDropped: (n: number) => `Win chance dropped ${n}%`,
     winHeld: 'Win chance held',
     betterWas: 'Better was',
-    /** The quality card of a phone (Walnut + Forest, 2026-12-01): "Re1 is Excellent". */
-    isCategory: (san: string, category: string) => `${san} is ${category}`,
+    /** The quality card of a phone (Walnut + Forest, 2026-12-01): "d5 is inaccurate",
+     *  "Kf1 is a blunder", "Re1 is excellent". One line, so the shortest correct English. */
+    isCategory: (san: string, category: MoveCategory) => `${san} is ${cardPhrase[category]}`,
+    /** The words after the move in that line (" is inaccurate"): on a narrow card they are the
+     *  part that shortens, never the move. isCategory = the move + these words. */
+    afterMove: (category: MoveCategory) => ` is ${cardPhrase[category]}`,
     /** After the win-chance line: "The engine preferred Bc5." */
     enginePreferred: 'The engine preferred',
     /** The foot of the review on a phone (Walnut + Forest, 2026-12-01). */
@@ -407,7 +469,9 @@ export const en = {
     clearCancel: 'Cancel',
     connect: 'Connect',
     accountsNote: 'Your usernames, games and reviews are kept on this device only.',
+    /** Light (the default) or dark, picked from a list (2026-12-05). */
     appearance: 'Appearance',
+    themeChoice: { light: 'Light', dark: 'Dark', device: 'Match device' },
     /** Move sounds on the review screen (owner, 2026-11-16). */
     sound: 'Sound',
     engine: 'Engine',
@@ -538,8 +602,8 @@ export const en = {
     then: (rest: string) => `then ${rest}`,
     /** The tag of an engine line against the first one (owner, 2026-12-01). */
     tags: { best: 'Best move', good: 'Good', weaker: 'Weaker' },
-    /** Spoken: a suggestion, "Play 20. Re1, Best move, +0.3". */
-    playLine: (move: string, tag: string, score: string) => `Play ${move}, ${tag}, ${score}`,
+    /** Spoken before a suggestion, which is then read as shown: "Play +0.3 20. Re1 Best move then …". */
+    play: 'Play',
     start: 'The starting position. Make a move on the board.',
     thinking: 'Thinking…',
     bookMove: 'A well-known opening move.',
@@ -639,8 +703,11 @@ export const en = {
           : minutes === 0
             ? `~${hours} h`
             : `~${hours} h ${minutes} min`,
-      buttonLabel: (count: number, about: string) =>
-        `Analyse ${count} ${count === 1 ? 'game' : 'games'}, ${about}`,
+      /** Spoken; it holds the words the button shows ("2 games" or "2 left"), WCAG 2.5.3. */
+      buttonLabel: (count: number, about: string, left = false) =>
+        left
+          ? `Analyse the ${count} left, ${about}`
+          : `Analyse ${count} ${count === 1 ? 'game' : 'games'}, ${about}`,
       progress: (done: number, total: number, about: string) => `${done}/${total} · ${about} left`,
       paused: (done: number, total: number) => `${done}/${total} · Paused while you play`,
       cancel: 'Cancel',
@@ -832,6 +899,22 @@ const categoryPhrase: Record<MoveCategory, string> = {
   good: 'a good move',
   book: 'a book move',
   inaccuracy: 'an inaccuracy',
+  mistake: 'a mistake',
+  miss: 'a miss',
+  blunder: 'a blunder',
+};
+
+/** The quality card's title after "d5 is": short, as it is one line that ends in "…" when too
+ *  long. "inaccurate" and "book" keep it as wide as the old "d5 is Inaccuracy" (measured at
+ *  375x667, where the title has about 140px). */
+const cardPhrase: Record<MoveCategory, string> = {
+  brilliant: 'brilliant',
+  great: 'great',
+  best: 'best',
+  excellent: 'excellent',
+  good: 'good',
+  book: 'book',
+  inaccuracy: 'inaccurate',
   mistake: 'a mistake',
   miss: 'a miss',
   blunder: 'a blunder',

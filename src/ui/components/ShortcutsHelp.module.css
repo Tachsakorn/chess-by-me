@@ -14,14 +14,7 @@
 .sheet::backdrop {
   background: transparent;
 }
-.sheet[open] {
-  animation: rise var(--sheet-slide);
-}
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
-}
+/* rises and sinks: .sheet-motion (base.css) */
 
 .body {
   padding: 20px var(--gutter) var(--pad-bottom-34);

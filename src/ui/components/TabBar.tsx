@@ -27,6 +27,9 @@ export function TabBar() {
           key={tab.to}
           to={tab.to}
           end={tab.to === '/'}
+          // The browser's own View Transition: the pages cross over and the chosen pill glides
+          // to the new tab (base.css, "Moving between screens").
+          viewTransition
           className={({ isActive }) => `${styles.tab} pressable${isActive ? ` ${styles.on}` : ''}`}
         >
           {({ isActive }) => (

@@ -19,7 +19,8 @@ and compatible with GPL-3.0; nothing is paid for. Exact versions are locked in
 | @lichess-org/chessground | 10.5.0 | GPL-3.0-or-later | the board (Lichess's board library) |
 | stockfish | 17.1.0 | GPL-3.0 | the engine; the app uses the single-threaded lite build |
 | idb | 8.0.4 | ISC | storing games and analyses in the browser (IndexedDB) |
-| @fontsource-variable/nunito-sans | 5.3.0 | OFL-1.1 | the app's typeface (Nunito Sans), self-hosted, latin variable file only |
+| @fontsource/fraunces | 5.3.0 | OFL-1.1 | the screens' large titles (2026-12-05): one latin file at weight 600, 18 KB, served from the app; © The Fraunces Project Authors |
+| @fontsource-variable/nunito-sans | 5.3.0 | OFL-1.1 | build scripts only (the share image); since direction C (2026-12-05) the app uses the device's system font, and ships only the Fraunces title font above |
 | cburnett pieces (Colin M.L. Burnett) | — | GPL-2.0-or-later | pieces on the board and in the app icon; read from the CSS shipped with chessground |
 | lichess-org/chess-openings | — | CC0-1.0 | opening names (`src/analysis/classify/openings.json`, built by `scripts/build-openings.mjs`) |
 | Lichess–Chess.com rating conversion (Théophile Wallez, v1.0.0) | 2026-10 | CC-BY-4.0 | Mirror reads a Chess.com rating on the Lichess scale (`src/analysis/mirror/ratingScale.json`); credited on the Licenses page and in THIRD-PARTY-NOTICES |

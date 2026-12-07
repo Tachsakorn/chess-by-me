@@ -1,81 +1,46 @@
 /*
- * A white list on the pale blue page (UI v5): rows split by hairlines, a hairline above and below,
- * no corners, as wide as the screen. Every screen pads its content with --gutter, so the list
- * reaches out by that much and its rows take it back as padding: their text lines up with the
- * rest of the screen. From 600px wide (content up to 560 in the middle) it is a block with a
- * hairline all round and corners 16 instead.
+ * A white group on the grey ground (2026-12-05, after Home): the title in sentence case 17/600 over
+ * it, the rows 56 high split by hairlines, a note under it. Settings, Mirror, Licenses, Privacy and
+ * the analysis board's settings sheet. Every row may carry a 36px icon chip.
  */
 .title {
-  margin: 0 0 8px;
-}
-
-.group {
-  margin-inline: calc(-1 * var(--gutter));
-  background: var(--bg);
-  border-block: var(--hairline);
+  margin: 0 4px 8px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
 }
 
 .note {
-  margin: 8px 0 0;
+  margin: 8px 4px 0;
 }
 
 .row {
   position: relative;
   width: 100%;
-  height: 48px;
-  padding: 0 var(--gutter);
+  min-height: 56px;
+  padding: 10px 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   color: var(--text);
   text-align: left;
 }
-/* A row with its own note (Settings: Language): the note takes a line of its own under the
-   label and the value, the full width of the row. At least the 48 of a row. */
+/* A row with its own note (Analysis settings: Time per move): the note takes a line of its own
+   under the label and the value, the full width of the row. */
 .withNote {
-  height: auto;
-  min-height: 48px;
-  padding-top: 12px;
-  padding-bottom: 12px;
   flex-wrap: wrap;
   row-gap: 0;
 }
 .rowNote {
   flex-basis: 100%;
 }
+/* under the label, past the icon chip when there is one */
+.row:has(> .rowIcon) .rowNote {
+  padding-left: 48px;
+}
 
 .row + .row {
   border-top: var(--hairline);
-}
-
-@media (min-width: 600px) {
-  .group {
-    margin-inline: 0;
-    border: var(--hairline);
-    border-radius: var(--r-card);
-    overflow: hidden;
-  }
-  .row {
-    padding: 0 16px;
-  }
-  .title,
-  .note {
-    margin-inline: 16px;
-  }
-}
-
-/* A focus ring inside the row, where the list's edge does not cut it off. */
-.row:focus-visible,
-.row:has(:focus-visible) {
-  outline: var(--focus-ring);
-  outline-offset: -4px;
-  border-radius: var(--r-control);
-}
-
-@media (hover: hover) {
-  .leads:hover {
-    background: var(--hover-fill);
-  }
 }
 
 .label {
@@ -143,47 +108,64 @@
   }
 }
 
-/* ---- v6: a Settings group as a ledge card (owner, 2026-11-30) ----
-   Inside the page margins, padding 0 14, rows 56 with a 36px icon chip, label 16/700, value
-   15/600 in --text-2, a 1.5px hairline between rows. */
+/* The white group itself: padding 0 16, radius 16, the hairline edge. */
 .card {
-  padding: 0 14px;
+  padding: 0 16px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
 }
+/* Settings cards (2026-12-05): hover and the keyboard's focus ring are one rounded pill, 8px out
+   from the row's content and clear of the lines between rows, inside the card's padding, instead
+   of a square band that stopped short of the card's round edge. */
 .card .row {
-  min-height: 56px;
-  height: auto;
-  padding: 10px 0;
-  gap: 12px;
+  isolation: isolate;
 }
-.card .row + .row {
-  border-top: var(--hairline-thick);
+.card .row::before {
+  content: '';
+  position: absolute;
+  inset: 3px -8px;
+  z-index: -1;
+  border-radius: var(--r-control);
+  transition: background-color var(--motion-press) var(--ease-out);
 }
-.card .label {
-  font-size: 16px;
-  font-weight: 700;
-}
-.card .value {
-  font-weight: 600;
-}
-.card .rowNote {
-  padding-left: 48px;
-}
-.cardGroup .title,
-.cardGroup .note {
-  margin-inline: 4px;
-}
-.card .chevron {
-  color: var(--text-2);
-}
-@media (min-width: 600px) {
-  .card .row {
-    padding: 10px 0;
+@media (hover: hover) {
+  .card .leads:hover::before {
+    background: var(--fill);
   }
 }
-
+.card .row:focus-visible,
+.card .row:has(:focus-visible) {
+  outline: none;
+}
+.card .row:focus-visible::before,
+.card .row:has(:focus-visible)::before {
+  outline: var(--focus-ring);
+}
+/* A tap or click on a row's choice list is not keyboard focus: no ring then (inputMode.ts). */
+:global([data-input='pointer']) .row:has(:global(.row-select):focus-visible),
+:global([data-input='pointer']) .row:has(:global(.row-select):focus-visible)::before {
+  outline: none;
+}
+.card .label {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.card .value {
+  font-weight: 400;
+}
+.card .chevron {
+  color: var(--text-3);
+}
 /* U5: a row whose control sits on the right (Mirror setup: Play as, Mode), 216 wide as drawn,
    narrower when the row is. */
 .controlRow > :last-child {
   flex: 0 1 216px;
   min-width: 0;
+}
+/* The label keeps its whole word ("Play as" on a 320 screen, owner 2026-12-06); the control gives
+   up the width instead. Where the label fits, the row is laid out as before. */
+.controlRow > .label {
+  flex: 1 0 auto;
 }

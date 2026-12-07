@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { ChoiceList } from '@/ui/components/ChoiceList';
 import { Group, Row, SwitchRow } from '@/ui/components/GroupedList';
 import { Icon } from '@/ui/components/Icon';
+import { useSheet } from '@/ui/components/useSheet';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { setSoundEnabled, soundEnabled } from '@/ui/sound/player';
 import {
@@ -21,21 +23,14 @@ export function BoardSettingsSheet({ open, onClose }: { open: boolean; onClose()
   const settings = useBoardSettings();
   // The app's own Sound switch (Settings), read again each time the sheet opens.
   const [sound, setSound] = useState(soundEnabled);
-  const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const timeNoteId = useId();
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      setSound(soundEnabled());
-      element.showModal();
-      close.current?.focus();
-    }
-    if (!open && element.open) element.close();
-  }, [open]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const onEscape = useSheet(dialog, open, onClose, () => {
+    setSound(soundEnabled());
+    close.current?.focus();
+  });
 
   const toggle = (key: keyof Omit<BoardSettings, 'seconds'>, label: string) => (
     <SwitchRow
@@ -49,7 +44,8 @@ export function BoardSettingsSheet({ open, onClose }: { open: boolean; onClose()
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className={`${styles.sheet} squircle`}
+      className={`${styles.sheet} sheet-motion squircle`}
+      onCancel={onEscape}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose(); // the space above the sheet
@@ -57,7 +53,7 @@ export function BoardSettingsSheet({ open, onClose }: { open: boolean; onClose()
     >
       <div className={styles.body}>
         <div className={styles.head}>
-          <h2 id={titleId} className="t-section">
+          <h2 id={titleId} className={styles.heading}>
             {t.title}
           </h2>
           <button
@@ -86,19 +82,16 @@ export function BoardSettingsSheet({ open, onClose }: { open: boolean; onClose()
             note={t.timeNote}
             noteId={timeNoteId}
             overlay={
-              <select
-                aria-label={t.time}
-                aria-describedby={timeNoteId}
-                className={styles.select}
+              <ChoiceList
+                label={t.time}
+                describedBy={timeNoteId}
                 value={settings.seconds}
-                onChange={(event) => saveBoardSettings({ seconds: Number(event.target.value) })}
-              >
-                {SECOND_CHOICES.map((seconds) => (
-                  <option key={seconds} value={seconds}>
-                    {t.seconds(seconds)}
-                  </option>
-                ))}
-              </select>
+                choices={SECOND_CHOICES.map((seconds) => ({
+                  value: seconds,
+                  label: t.seconds(seconds),
+                }))}
+                onChange={(seconds) => saveBoardSettings({ seconds })}
+              />
             }
           />
         </Group>

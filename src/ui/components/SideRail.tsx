@@ -41,6 +41,8 @@ export function SideRail() {
           <Link
             key={tab.to}
             to={tab.to}
+            // As the tab bar: the pages cross over and the chosen item glides (base.css).
+            viewTransition
             // Chosen by section, not by address: Games stays chosen on a review it opened.
             aria-current={on ? 'page' : undefined}
             className={`${styles.item} pressable${on ? ` ${styles.on}` : ''}`}

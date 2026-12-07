@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Color, GameRecord } from '@/contract';
+import type { Color, GameRecord, MoveCategory } from '@/contract';
 import type { EngineLoad, Failure } from '@/ui/app/analysisQueue';
 import { reloadApp, useAppUpdate } from '@/ui/app/appUpdate';
 import { useMessages } from '@/ui/i18n/LanguageContext';
@@ -17,6 +17,22 @@ import {
 } from './panel';
 import type { TryText } from './tryPanel';
 import styles from './ReviewScreen.module.css';
+
+/**
+ * The phone card's title, "d5 is inaccurate": the move is never cut, so on a narrow card only the
+ * words after it shorten ("d5 is inacc…").
+ */
+function TitleOfMove({ san, category }: { san: string; category: MoveCategory }) {
+  const text = useMessages().review;
+  return (
+    <span className={styles.cardTitle}>
+      <span className={styles.cardTitleMove}>{san}</span>
+      <span className={`${styles.cardTitleRest} ${styles.ellipsis}`}>
+        {text.afterMove(category)}
+      </span>
+    </span>
+  );
+}
 
 /**
  * The category pill of the Move panel (v6, owner 2026-11-30): the badge's mark in a 20px circle of
@@ -121,7 +137,7 @@ interface MovePanelProps {
   onRetry(): void;
   /**
    * The quality card of a phone (Walnut + Forest, 2026-12-01, drawing FINAL 3): a large badge,
-   * "Re1 is Excellent", the evaluation after the move, and one line: the win chance and the move
+   * "Re1 is excellent", the evaluation after the move, and one line: the win chance and the move
    * the engine preferred.
    */
   card?: boolean;
@@ -209,9 +225,7 @@ export function MovePanel({
                 <span className={styles.qmarkText} data-mark={badge.mark} />
               ))}
           </span>
-          <span className={`${styles.cardTitle} ${styles.ellipsis}`}>
-            {text.review.isCategory(move.san, text.category[shown.category])}
-          </span>
+          <TitleOfMove san={move.san} category={shown.category} />
           {after && <span className={`${styles.cardEval} tabular`}>{after}</span>}
         </div>
         <p className={`${styles.cardText} t-body`}>
@@ -294,7 +308,7 @@ export function TryPanel({
 }: {
   shown: TryText;
   onRetry(): void;
-  /** The phone's card (2026-12-01): as the Move card, "Nh6 is Best", the figures, the words. */
+  /** The phone's card (2026-12-01): as the Move card, "Nh6 is best", the figures, the words. */
   card?: boolean;
 }) {
   const text = useMessages();
@@ -319,9 +333,7 @@ export function TryPanel({
                 <span className={styles.qmarkText} data-mark={badge.mark} />
               ))}
           </span>
-          <span className={`${styles.cardTitle} ${styles.ellipsis}`}>
-            {text.review.isCategory(shown.san, text.category[shown.category])}
-          </span>
+          <TitleOfMove san={shown.san} category={shown.category} />
           {shown.evalText && <span className={`${styles.cardEval} tabular`}>{shown.evalText}</span>}
         </div>
         {words.length > 0 && <p className={`${styles.cardText} t-body`}>{words.join(' ')}</p>}

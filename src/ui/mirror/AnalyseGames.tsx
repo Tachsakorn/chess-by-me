@@ -137,7 +137,7 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
     <div className={styles.analyse}>
       <p className="t-body w-600">{t.title}</p>
       {batch && ended && (batch.status === 'finished' || batch.done.length > 0) && (
-        <p className="t-caption c-2" role="status">
+        <p className="t-caption c-2 appear" role="status">
           {batch.status === 'finished'
             ? t.finished(batch.done.length)
             : t.stopped(batch.done.length)}
@@ -154,7 +154,9 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
               type="button"
               className={`${styles.batch} pressable`}
               disabled={!button.enabled}
-              aria-label={button.enabled ? t.buttonLabel(button.count, time) : undefined}
+              aria-label={
+                button.enabled ? t.buttonLabel(button.count, time, button.left) : undefined
+              }
               onClick={() => {
                 // The button gives way to the progress line: no pointer-leave will come.
                 setSelected(null);
@@ -174,7 +176,7 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
         })}
       </div>
       {captionText && (
-        <p className={`${styles.outcome} t-caption c-2`} aria-live="polite">
+        <p className={`${styles.outcome} t-caption c-2 appear`} aria-live="polite">
           {captionText}
         </p>
       )}

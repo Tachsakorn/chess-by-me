@@ -1,0 +1,102 @@
+/* A row's list of choices (ChoiceList.tsx, 2026-12-06). The trigger lies over the whole row
+   (base.css .row-select); the list is a rounded panel under the row's right end. */
+.trigger {
+  /* nothing of its own shows: the row shows the label and the value */
+  color: transparent;
+}
+
+.list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 200px;
+  max-height: min(60dvh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--r-card);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-glass);
+  list-style: none;
+  z-index: 60;
+  /* grows out from under the row: from its top right corner, or its bottom right when above */
+  --from-y: -6px;
+  transform-origin: top right;
+  animation: choice-in var(--motion-menu) var(--ease-out) both;
+}
+.list[data-above] {
+  --from-y: 6px;
+  transform-origin: bottom right;
+}
+.list[data-closing] {
+  animation: choice-out var(--motion-leave) ease-in forwards;
+}
+@keyframes choice-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from-y)) scale(0.96);
+  }
+}
+@keyframes choice-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--from-y)) scale(0.96);
+  }
+}
+
+.option {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
+}
+.option[aria-selected='true'] {
+  font-weight: 600;
+}
+.option:focus {
+  background: var(--fill);
+}
+.option:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .option:hover {
+    background: var(--fill);
+  }
+}
+.optionLabel {
+  flex: 1;
+}
+.check {
+  flex: none;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the list only fades */
+  .list.list {
+    animation: choice-fade-in 200ms linear both !important;
+  }
+  .list.list[data-closing] {
+    animation: choice-fade-out 150ms linear forwards !important;
+  }
+}
+@keyframes choice-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes choice-fade-out {
+  to {
+    opacity: 0;
+  }
+}

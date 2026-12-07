@@ -21,7 +21,14 @@
  */
 const CACHE = 'chessbyme-app-__BUILD_ID__';
 const ENGINE_CACHE = 'chessbyme-engine-__ENGINE_ID__';
-const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/apple-touch-icon.png'];
+// theme.js: light or dark before the first paint (2026-12-05), so offline too.
+const SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icons/apple-touch-icon.png',
+  '/theme.js',
+];
 const NAVIGATION_WAIT = 3000;
 
 /** The content types a file of each kind may come back with. */

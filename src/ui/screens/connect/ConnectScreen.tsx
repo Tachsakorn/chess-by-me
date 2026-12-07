@@ -8,8 +8,10 @@ import { ErrorScreen } from '@/ui/app/ErrorScreen';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import { BackButton } from '@/ui/components/BackButton';
 import { ConfirmSheet } from '@/ui/components/ConfirmSheet';
+import { LargeTitle } from '@/ui/components/LargeTitle';
 import { Segmented } from '@/ui/components/Segmented';
 import { SettingsButton } from '@/ui/components/SettingsButton';
+import { useSwapMotion } from '@/ui/components/useSwapMotion';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './ConnectScreen.module.css';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
@@ -44,6 +46,8 @@ export function ConnectScreen() {
   const [deleteFailed, setDeleteFailed] = useState(false);
   const inputId = useId();
   const errorId = useId();
+  // "Lichess username" eases over to "Chess.com username" when the site changes.
+  const label = useSwapMotion<HTMLLabelElement>(site);
   const connected = accounts?.[site] ?? null;
 
   const submit = async () => {
@@ -70,7 +74,7 @@ export function ConnectScreen() {
       return;
     }
     await setAccounts(withAccount(result.username));
-    void navigate(fromSettings ? '/settings' : '/', { replace: true });
+    void navigate(fromSettings ? '/settings' : '/', { replace: true, viewTransition: true });
   };
 
   const withAccount = (username: string): Accounts => ({
@@ -111,7 +115,7 @@ export function ConnectScreen() {
       setDeleteFailed(true);
       return;
     }
-    void navigate(left ? '/settings' : '/connect', { replace: true });
+    void navigate(left ? '/settings' : '/connect', { replace: true, viewTransition: true });
   };
 
   if (deleteFailed) return <ErrorScreen />;
@@ -127,7 +131,7 @@ export function ConnectScreen() {
         <SettingsButton label={text.settings.title} className={styles.settings} />
       )}
       <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />
-      <h1 className={`${styles.title} t-large-title`}>{text.connect.title}</h1>
+      <LargeTitle className={styles.title}>{text.connect.title}</LargeTitle>
       <p className={`${styles.intro} t-body-lg c-2`}>{text.connect.intro}</p>
       <form
         className={styles.form}
@@ -150,7 +154,7 @@ export function ConnectScreen() {
             { value: 'chesscom', label: text.sites.chesscom },
           ]}
         />
-        <label htmlFor={inputId} className={`${styles.label} t-caption w-600 c-3`}>
+        <label ref={label} htmlFor={inputId} className={`${styles.label} t-caption w-600 c-3`}>
           {text.connect.username(site)}
         </label>
         <input
@@ -172,7 +176,7 @@ export function ConnectScreen() {
           }}
         />
         {problem && (
-          <p id={errorId} role="alert" className={`${styles.error} t-caption`}>
+          <p id={errorId} role="alert" className={`${styles.error} t-caption appear`}>
             {problem.kind === 'not-found'
               ? text.connect.notFound(problem.name, site)
               : problem.kind === 'busy'
@@ -185,7 +189,7 @@ export function ConnectScreen() {
           type="submit"
           disabled={name.trim() === '' || checking}
           aria-busy={checking}
-          className={`${styles.primary} btn-primary${checking ? ` ${styles.checking}` : ''}`}
+          className={`${styles.primary} btn-primary`}
         >
           {checking ? text.connect.checking : text.connect.continue}
         </button>
@@ -201,6 +205,7 @@ export function ConnectScreen() {
           <Link
             to="/search"
             state={{ pgn: true }}
+            viewTransition
             className={`${styles.link} t-body w-600 pressable`}
           >
             {text.connect.pasteInstead}

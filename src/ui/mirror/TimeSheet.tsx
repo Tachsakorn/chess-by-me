@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/ui/components/Icon';
+import { useSheet } from '@/ui/components/useSheet';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { TIME_CHOICES, type TimeChoice } from './game';
 import { bucketOfChoice } from './setup';
@@ -35,19 +36,12 @@ export function TimeSheet({
 }) {
   const t = useMessages().mirror;
   const valueOf = useTimeValue();
-  const dialog = useRef<HTMLDialogElement>(null);
   const options = useRef<(HTMLButtonElement | null)[]>([]);
   const titleId = useId();
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      options.current[TIME_CHOICES.indexOf(value)]?.focus();
-    }
-    if (!open && element.open) element.close();
-  }, [open, value]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const onEscape = useSheet(dialog, open, onClose, () =>
+    options.current[TIME_CHOICES.indexOf(value)]?.focus(),
+  );
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -62,7 +56,8 @@ export function TimeSheet({
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className={`${styles.sheet} squircle`}
+      className={`${styles.sheet} sheet-motion squircle`}
+      onCancel={onEscape}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose(); // the space above the sheet

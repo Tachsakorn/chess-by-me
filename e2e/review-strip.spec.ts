@@ -19,8 +19,11 @@ const evalSays = (page: Page) =>
     .first()
     .getAttribute('aria-label');
 
-/** A finger dragging the strip to the left by `distance` px, through real touch events. */
-async function swipe(page: Page, distance: number) {
+/**
+ * A finger dragging the strip to the left by `distance` px, through real touch events. With `stop`
+ * the finger rests before it lifts, so the strip does not fling on past where it was aimed.
+ */
+async function swipe(page: Page, distance: number, stop = false) {
   const box = (await strip(page).boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   const y = box.y + box.height / 2;
@@ -31,6 +34,11 @@ async function swipe(page: Page, distance: number) {
     x -= distance / steps;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
     await page.waitForTimeout(16);
+  }
+  if (stop) {
+    await page.waitForTimeout(200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(100);
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(800); // the slide comes to rest
@@ -61,9 +69,21 @@ test('review strip - a swipe changes the move, and the card, board, evaluation a
   // Show on: the best move's arrow follows the new move too.
   await page.getByRole('button', { name: "Show the engine's best move" }).click();
 
-  await swipe(page, 240);
+  // Slide 9. exd6 (Best at +1.8, where 8... d5 is an Inaccuracy at +2.0, so the badge and the
+  // evaluation must change; 9... Bxd6 and 10. hxg4 stay at +2.0) to the
+  // middle. The distance is measured, not fixed, so a change to the strip's type or spacing does
+  // not land the slide on another move of the same quality.
+  const distance = await strip(page).evaluate((list) => {
+    const centre = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    const target = list.querySelector('[aria-label="9. exd6"]')!;
+    return centre(target) - centre(list.querySelector('[aria-current="true"]')!);
+  });
+  await swipe(page, distance, true);
   const label = (await current(page).getAttribute('aria-label'))!;
-  expect(label).not.toBe('8... d5');
+  expect(label).toBe('9. exd6');
   // The move in the middle of the strip is the one on the board.
   expect(await offCentre(page)).toBeLessThanOrEqual(2);
   const san = label.split(' ').at(-1)!;

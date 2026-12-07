@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useId, useRef } from 'react';
+import { Fragment, useId, useRef } from 'react';
 import { SHORTCUT_GROUPS } from '@/ui/app/shortcuts';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './ShortcutsHelp.module.css';
+import { useSheet } from './useSheet';
 
 /**
  * The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board: the
@@ -9,25 +10,17 @@ import styles from './ShortcutsHelp.module.css';
  */
 export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose(): void }) {
   const text = useMessages().shortcuts;
-  const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      close.current?.focus();
-    }
-    if (!open && element.open) element.close();
-  }, [open]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const onEscape = useSheet(dialog, open, onClose, () => close.current?.focus());
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className={`${styles.sheet} squircle`}
+      className={`${styles.sheet} sheet-motion squircle`}
+      onCancel={onEscape}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();

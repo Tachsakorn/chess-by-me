@@ -9,6 +9,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { Tabs } from '@/ui/components/Tabs';
+import { useSwapMotion } from '@/ui/components/useSwapMotion';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { EvalBar } from '@/ui/review/EvalBar';
 import { EvalLine } from '@/ui/review/EvalLine';
@@ -198,6 +199,7 @@ export function AnalysisScreen() {
     </>
   );
   const shown: Tab = wide && tab === 'moves' ? 'move' : tab;
+  const panel = useSwapMotion<HTMLElement>(shown);
   const details = (
     <>
       <div className={`${review.sheet} ${styles.sheet}`}>
@@ -214,6 +216,7 @@ export function AnalysisScreen() {
           ]}
         />
         <section
+          ref={panel}
           id="analysis-panel"
           role="tabpanel"
           data-tab={shown}
@@ -329,7 +332,13 @@ export function AnalysisScreen() {
           </div>
         </div>
         <div className={`${review.column} ${styles.phoneColumn}`}>{boardElement}</div>
-        <section id="analysis-panel" role="tabpanel" data-tab={shown} className={styles.phonePanel}>
+        <section
+          ref={panel}
+          id="analysis-panel"
+          role="tabpanel"
+          data-tab={shown}
+          className={styles.phonePanel}
+        >
           {/* U8: the move on the board, read out after every step. */}
           <p className="visually-hidden" aria-live="polite" data-board-said="">
             {boardLabel}
@@ -436,7 +445,7 @@ function Suggestions({
   }
   const first = position.lines[0]!.score;
   return (
-    <ul className={styles.cards}>
+    <ul className={`${styles.cards} stagger`}>
       {position.lines.slice(0, 3).map((line, index) => {
         const [move, ...rest] = line.san;
         const uci = line.uci[0];
@@ -449,10 +458,12 @@ function Suggestions({
           <li key={line.rank}>
             <button
               type="button"
-              aria-label={t.playLine(head, t.tags[tag], score)}
-              className={`${styles.card} ledge-card pressable`}
+              className={`${styles.card} pressable`}
               onClick={() => onPlay(uci)}
             >
+              {/* Read out as shown, after "Play": a voice control user can say what they see
+                  (WCAG 2.5.3, label in name). */}
+              <span className="visually-hidden">{t.play} </span>
               <span className={`${styles.cardScore} tabular`}>{score}</span>
               <span className={styles.cardText}>
                 <span className={styles.cardFirst}>

@@ -9,6 +9,9 @@ import { quickDrop } from './quickLook';
 // scripts/mirror-evidence-record.script.ts, so the test is quick and the same each run.
 
 const SEEDS = 30;
+// Each test picks 30 to 60 moves: well under a second alone, but a busy full run (beside the e2e
+// tests) once took one past Vitest's 5 s default.
+const SLOW = { timeout: 30_000 };
 
 async function picks(position: (typeof EVIDENCE)[number], blunderRate: number) {
   const out: Array<{ uci: string; source: string }> = [];
@@ -30,7 +33,7 @@ async function picks(position: (typeof EVIDENCE)[number], blunderRate: number) {
   return out;
 }
 
-describe('the owner’s evidence positions (plausible blunders only)', () => {
+describe('the owner’s evidence positions (plausible blunders only)', SLOW, () => {
   for (const position of EVIDENCE.filter((p) => p.expect === 'never')) {
     it(`never plays ${position.label}`, async () => {
       // A quick look sees it give material away...

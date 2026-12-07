@@ -53,3 +53,17 @@ test('layout - Connect from Settings: the back button does not cover the board',
   if (!back || !board) throw new Error('not laid out');
   expect(board.y).toBeGreaterThanOrEqual(back.y + back.height + 8);
 });
+
+// PR #1 step 2, item 6: on a 320x568 phone Continue on the first Connect screen ended 1px below
+// the screen.
+test('layout - Connect at 320x568: Continue is whole without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route(/lichess\.org|chess\.com/, (route) => route.abort());
+  await page.goto('/dev/seed/?empty=1&go=/connect');
+  await page.waitForURL((url) => !url.pathname.startsWith('/dev/'));
+  const button = page.getByRole('button', { name: 'Continue', exact: true });
+  // the form rises 12px into place as the screen opens: measure once it has landed
+  await expect
+    .poll(() => button.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(568);
+});

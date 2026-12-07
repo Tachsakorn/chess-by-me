@@ -8,6 +8,9 @@ import { pickMove, type BotModel } from './picker';
 // strongest and the weakest step the evidence positions keep the verdicts they have at step 0.
 
 const SEEDS = 30;
+// Each test picks 30 to 60 moves: well under a second alone, but a busy full run (beside the e2e
+// tests) once took one past Vitest's 5 s default.
+const SLOW = { timeout: 30_000 };
 
 async function picks(position: (typeof EVIDENCE)[number], model: BotModel) {
   const out: Array<{ uci: string; source: string; chance: number }> = [];
@@ -42,7 +45,7 @@ describe('adjustModel', () => {
     }
   });
 
-  it('scales the blunder chance the picker uses by exactly m(step)', async () => {
+  it('scales the blunder chance the picker uses by exactly m(step)', SLOW, async () => {
     const position = EVIDENCE.find((p) => p.expect === 'blunderChoosable')!;
     const [at0] = await picks(position, owner(0.05));
     const [stronger] = await picks(position, adjustModel(owner(0.05), 1));
@@ -51,7 +54,7 @@ describe('adjustModel', () => {
 });
 
 for (const step of [-MAX_STEPS, MAX_STEPS]) {
-  describe(`the evidence positions at step ${step}`, () => {
+  describe(`the evidence positions at step ${step}`, SLOW, () => {
     const model = (rate: number) => adjustModel(owner(rate), step);
 
     for (const position of EVIDENCE.filter((p) => p.expect === 'never')) {

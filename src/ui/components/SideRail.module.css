@@ -52,9 +52,37 @@
   }
 }
 
+.item {
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    opacity var(--pressed-return) ease-out;
+}
+.item:active {
+  transform: scale(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .item:active {
+    transform: none;
+  }
+}
+
 .on {
   background: var(--accent-tint);
   color: var(--accent-deep);
+  /* As the tab bar's pill: named for the View Transition, so the chosen square glides to the new
+     place; the rail itself is named too and stays put (base.css). */
+  view-transition-name: rail-pill;
+}
+.rail {
+  view-transition-name: side-rail;
+}
+.on svg {
+  animation: rail-pop var(--motion-pill) var(--ease-settle) both;
+}
+@keyframes rail-pop {
+  from {
+    transform: scale(0.72);
+  }
 }
 
 /* Every screen with the rail starts right of it. */

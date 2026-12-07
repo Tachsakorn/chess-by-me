@@ -14,14 +14,7 @@
 .sheet::backdrop {
   background: transparent;
 }
-.sheet[open] {
-  animation: rise var(--sheet-slide);
-}
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
-}
+/* rises and sinks: .sheet-motion (base.css) */
 
 .body {
   padding: 20px var(--gutter) var(--pad-bottom-34);
@@ -35,13 +28,15 @@
 
 .confirm {
   margin-top: 20px;
-  background: var(--danger);
-  border-bottom-color: var(--q-blunder-ledge);
+  background: var(--danger-fill);
 }
 /* Not a deletion (analysing again, 1.2): the main button's blue (base.css .btn-primary). */
 .primary {
   background: var(--primary);
-  border-bottom-color: var(--accent-ledge);
+}
+/* A deletion stays red while pressed (the shared press would turn it blue). */
+.confirm.confirm:active:not(:disabled):not(.primary) {
+  background: var(--danger-fill-pressed);
 }
 
 .cancel {
@@ -51,6 +46,6 @@
 }
 @media (hover: hover) {
   .confirm.confirm:hover:not(:disabled):not(.primary) {
-    background: var(--danger);
+    background: var(--danger-fill-pressed);
   }
 }

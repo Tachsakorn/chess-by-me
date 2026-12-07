@@ -10,17 +10,21 @@ import styles from './SettingsScreen.module.css';
 export function LicensesScreen() {
   const text = useMessages().licenses;
   return (
-    <Page mode="scrollWhenShort" floatingBar={false} className={styles.page}>
+    <Page
+      mode="scrollWhenShort"
+      floatingBar={false}
+      className={`${styles.page} stagger stagger-short`}
+    >
       <header className={styles.header}>
         <BackButton />
         <h1 className={`${styles.title} t-large-title`}>{text.title}</h1>
       </header>
-      <Group card note={text.note} className={styles.group}>
+      <Group note={text.note} className={styles.group}>
         {LICENSES.map((item) => (
           <Row key={item.name} label={item.name} value={item.license} href={item.href} />
         ))}
       </Group>
-      <Group card className={styles.group}>
+      <Group className={styles.group}>
         <Row label={text.notices} href="/THIRD-PARTY-NOTICES.txt" />
         {SOURCE_CODE_URL && <Row label={text.source} href={SOURCE_CODE_URL} />}
       </Group>

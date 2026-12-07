@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Fills the app's storage with the fixtures as the Lichess account of the fixture games
@@ -39,4 +39,14 @@ export function savedAnalyses(page: Page, gameId: string): Promise<number> {
       }),
     gameId,
   );
+}
+
+/**
+ * Picks `option` in a row's choice list (ChoiceList.tsx, the app's own list since 2026-12-06):
+ * opens it from its row, then taps the choice.
+ */
+export async function choose(list: Locator, option: string): Promise<void> {
+  await list.click();
+  await list.page().getByRole('option', { name: option, exact: true }).click();
+  await expect(list.page().getByRole('listbox')).toHaveCount(0);
 }

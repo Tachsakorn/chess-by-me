@@ -79,6 +79,6 @@ test('board - Recently reviewed lists the game last opened, and opens it', async
   await seed(page, '/search');
   const recent = page.getByRole('heading', { name: 'Recently reviewed' });
   await expect(recent).toBeVisible();
-  await page.getByRole('link', { name: /EricRosen – ni5hu/ }).click();
+  await page.getByRole('link', { name: /vs EricRosen/ }).click();
   await expect(page).toHaveURL(/\/review\/lichess%3ALAGvRNey/);
 });

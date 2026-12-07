@@ -14,7 +14,6 @@ import { StrictMode, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import type { Color, MoveCategory } from '@/contract';
-import '@/styles/fonts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';

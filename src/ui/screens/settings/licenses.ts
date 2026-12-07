@@ -11,6 +11,7 @@ export const LICENSES: { name: string; license: string; href?: string }[] = [
   { name: 'route-pattern, cookie-es', license: 'MIT' },
   { name: 'Zustand', license: 'MIT' },
   { name: 'idb', license: 'ISC' },
+  { name: 'Fraunces (titles) · The Fraunces Project Authors', license: 'OFL-1.1' },
   { name: 'chess.js', license: 'BSD-2-Clause' },
   { name: 'Chessground', license: 'GPL-3.0' },
   { name: 'Stockfish 17.1', license: 'GPL-3.0' },
@@ -23,5 +24,4 @@ export const LICENSES: { name: string; license: string; href?: string }[] = [
   { name: 'Lichess (accuracy method)', license: '' },
   { name: 'Lichess chess-openings', license: 'CC0-1.0' },
   { name: 'Lichess–Chess.com rating conversion · Théophile Wallez', license: 'CC-BY-4.0' },
-  { name: 'Nunito Sans · The Nunito Sans Project Authors', license: 'OFL-1.1' },
 ];

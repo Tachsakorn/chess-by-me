@@ -10,56 +10,66 @@
   /* the white of lists, sheets, cards and the floating bars */
   --bg: #ffffff;
   /* the page behind them (screens take it in U2 onwards) */
-  --ground: #fbf6ee;
-  --text: #2a1b12;
+  --ground: #f2f2f7;
+  --text: #1c1c1e;
   /* v5 secondary text, 7.04:1 on white, 6.26 on --fill */
-  --text-2: #6a5444;
-  --text-3: #6a5444;
-  --text-clock: #2a1b12;
+  --text-2: #5f5f64;
+  --text-3: #5f5f64;
+  --text-clock: #1c1c1e;
   /* a grey group, until each screen moves to white lists on --ground */
-  --fill: #f7f1e8;
+  --fill: #f6f6f9;
   --chevron: var(--border-strong);
-  --hairline-color: #eadfcf;
+  --hairline-color: #e3e3e8;
   --hairline: 1px solid var(--hairline-color);
   /* the outline of a secondary button, a segmented control, a chip: the addendum's #9fb0c5 is only
      2.21:1 on white; this is the lightest shade of it that is 3:1 on white, ground and --fill */
-  --border-strong: #8a7058;
+  --border-strong: #76767b;
   --border-width: 1.5px;
-  --dark-card: #2a1b12;
-  --dark-card-text-2: #c9b8a4;
+  --dark-card: #1c1c1e;
+  --dark-card-text-2: #c7c7cc;
   --eval-fill: var(--chip-neutral);
-  /* the one accent (Walnut + Forest, owner 2026-12-01, "Fresh grass"): fills, icons of 24px and
-     more, borders, progress. Never text: 3.0:1 on white. Green words take --accent-deep. White on
-     it is 3.2:1, large bold text only (reported to the owner, 2026-12-01) */
-  --accent: #5ba02c;
-  /* pressed accent, every green word (4.87:1 on white), the icon and label of the selected tab */
-  --accent-deep: #3e7a1b;
-  --accent-tint: #e6f3d8;
-  /* the brief's tint 2: a fill with no words on it (--accent-deep is 4.16:1 on it) */
-  --accent-tint-2: #d9ebc5;
+  /* The accent (owner, 2026-12-06): slate blue, the 10 of a 60:30:10 split (60 the grey ground,
+     30 the white groups and the graphite text, 10 this blue). Three shades of one hue:
+     --accent, the owner's swatch #839bbc: a mark that words explain (Mirror's progress). Not a
+     lone line or icon (2.84:1 on white), and no words on it: the primary button takes the deeper
+     --primary with white words. */
+  --accent: #839bbc;
+  /* every blue word, line and small mark: the selected tab, the move strip's underline, a
+     secondary button's word, the switch, the focus ring (7.0:1 on white, 5.6:1 on the tint) */
+  --accent-deep: #415a7c;
+  /* the owner's second swatch: the wash behind what is chosen (the tab pill, Your move, a tag) */
+  --accent-tint: #dce7f0;
+  /* a fill one step deeper than the tint, with no words on it */
+  --accent-tint-2: #c9d7e5;
   /* The edge colour of a card, a field, the tab bar and the stepper (1.39:1 on --ground, decorative
      like the hairline). Flat cards (owner, 2026-12-01): a card's edge is 1.5px all round in this
      colour; only buttons keep a thick bottom edge (the deep accent under a primary button). */
-  --ledge: #dccdb6;
-  --ledge-width: 4px;
+  --ledge: #d1d1d6;
+  /* Flat buttons (2026-12-05): the old 4px bottom edge ("ledge") is now the same 1.5px as the rest
+     of the edge, everywhere it was used (buttons, cards, the review's Next, Mirror's banner). */
+  --ledge-width: var(--border-width);
   /* a flat card's edge, and the clear border that keeps its old size (base.css .ledge-card) */
   --card-edge: var(--border-width) solid var(--ledge);
   --card-border-clear: var(--border-width) solid transparent;
-  --ledge-pressed: 2px;
-  --accent-ledge: var(--accent-deep);
+  --ledge-pressed: var(--border-width);
+  --accent-ledge: var(--primary-pressed);
   /* v6: the rounded square behind an icon on Board (46) and Settings (36): accent on it 5.81:1 */
-  --chip-bg: #e6f3d8;
+  --chip-bg: #ececf0;
   /* the amber chip of "Play your Mirror": its icon 4.58:1 on it */
   --chip-amber-bg: #fff1d6;
   --chip-amber: #8c6811;
+  /* a sync warning (Home, 2026-12-06): the amber chip's ground, its icon --chip-amber, the words
+     --text; a hairline of --warning-edge round it */
+  --warning-bg: var(--chip-amber-bg);
+  --warning-edge: #f0d9a8;
   /* Walnut + Forest: the Mirror tile (Home hero), an espresso square with a caramel knight and
      its cream mirror image */
-  --mirror-tile: #3b281e;
-  --mirror-knight-l: #c49a6c;
-  --mirror-knight-r: #f5ede0;
+  --mirror-tile: #2c2c2e;
+  --mirror-knight-l: #aeaeb2;
+  --mirror-knight-r: #ffffff;
   /* Walnut + Forest: the graph's ground and a neutral chip or progress track */
-  --graph-bg: #f2e9da;
-  --chip-neutral: #efe6d6;
+  --graph-bg: #ececf0;
+  --chip-neutral: #ececf0;
   /* v6: the round back button and the "Depth 18" pill */
   --back-bg: var(--chip-neutral);
   /* v6: a rating that went down; one that went up is --positive */
@@ -70,15 +80,20 @@
   --result-loss-bg: #fbe6e1;
   --result-loss: #b02a15;
   --result-draw-bg: var(--chip-neutral);
-  --result-draw: #6a5444;
+  --result-draw: #5f5f64;
   /* Walnut + Forest: the bar of Games' summary card (won, drawn, lost), decorative: the counts
      under it say the same in words */
-  --result-win-bar: var(--accent);
-  --result-draw-bar: #d8c9b0;
+  --result-win-bar: var(--text);
+  --result-draw-bar: #c7c7cc;
   --result-loss-bar: #d9674e;
-  --primary: var(--accent);
-  --primary-pressed: var(--accent-deep);
+  /* The primary button (owner, 2026-12-06, second pass): the swatch a step deeper so white words
+     on it pass AA at any size (5.0:1) and it reads as active, never as a dimmed control. */
+  --primary: #57709a;
+  /* hover and press: deeper still, white 6.0:1 */
+  --primary-pressed: #4c6489;
   --on-primary: #ffffff;
+  /* words on a dark ground that stays dark in both themes (the save-failed card, the grey avatar) */
+  --on-dark: #ffffff;
   /* the selected segment or filter chip: ink, not blue */
   --selected: var(--text);
   --on-selected: #ffffff;
@@ -90,6 +105,9 @@
   --switch-off: var(--border-strong);
   /* a destructive action (Resign, Disconnect, delete what is saved): the Blunder colour */
   --danger: var(--q-blunder);
+  /* a destructive button's fill, white words on it in both themes (5.0:1; pressed 6.2:1) */
+  --danger-fill: #c4321c;
+  --danger-fill-pressed: #a82a17;
   /* v6: the ledge under a red (destructive) button */
   --q-blunder-ledge: #8f2414;
 
@@ -112,11 +130,14 @@
   --q-book: #9c7a54;
   --q-book-text: #876949;
   --q-inaccuracy: #d9a21b;
-  --q-inaccuracy-text: #8c6811;
+  /* darker (2026-12-06): 6.5:1 on its chip, 6.9:1 on white (was 4.8 on the chip) */
+  --q-inaccuracy-text: #735509;
   --q-mistake: #e8590c;
   --q-mistake-text: #be490a;
   --q-miss: var(--q-mistake);
   --q-blunder: #c4321c;
+  /* the Blunder word (2026-12-05): the icon colour on light; dark mode gives it a lighter shade */
+  --q-blunder-text: #c4321c;
   /* v6: the category pill of the Move panel, the icon colour at 8% on white; the word in the
      -text shade is at least 4.5:1 on it (contrast.test.ts) */
   --q-brilliant-tint: #ecf5f5;
@@ -139,8 +160,12 @@
 
   /* the evaluation bar (owner, 2026-11-15): flush with the board, the block's left corners (v5) */
   --eval-white: #ffffff;
-  --eval-black: #2a1b12;
-  --eval-mid: rgba(138, 112, 88, 0.55);
+  /* White's share on Home's graph (2026-12-06): a light grey, so it stands apart from the white
+     card it sits on (1.18:1, with the graph's hairline edge); the White label 5.4:1 on it */
+  --graph-white: #eaecef;
+  --graph-white-label: var(--text-3);
+  --eval-black: #1c1c1e;
+  --eval-mid: rgba(118, 118, 123, 0.55);
   --eval-radius: var(--r-board) 0 0 var(--r-board);
 
   /* colour: boards (light / dark squares). Walnut + Forest (owner, 2026-12-01): the wood board is
@@ -168,7 +193,7 @@
   --board-hl-l: #eddd96;
   --board-hl-d: #bbb67c;
   /* where the picked-up piece can go: a dot, or a ring on a piece it can take (owner, 2026-11-16) */
-  --board-dest: rgba(42, 27, 18, 0.24);
+  --board-dest: rgba(28, 28, 30, 0.24);
 
   /* colour: course covers */
   --course-red: #e5322d;
@@ -182,7 +207,7 @@
   /* avatar: the one gradient the drawings allow */
   /* the white initial: 2.27:1 at the top, below AA on purpose (owner kept the drawing's
      colours, 2026-11-26) */
-  --avatar-bg: linear-gradient(180deg, #bda58c 0%, #8a7058 100%);
+  --avatar-bg: linear-gradient(180deg, #aeaeb2 0%, #76767b 100%);
 
   /* space */
   --gutter: 20px;
@@ -205,7 +230,8 @@
   --float-bottom: max(calc(var(--safe-bottom) - 10px), 12px);
   /* room a list leaves so its last row clears the floating bar: bar + gap to the edge + 16 (8
      until 2026-12-01: the owner found the last card and Play Mirror too close to the bar) */
-  --float-clearance: calc(var(--tabbar-height) + var(--float-bottom) + 16px);
+  /* 24 clear above the floating bar at the end of a list (16 until 2026-12-06) */
+  --float-clearance: calc(var(--tabbar-height) + var(--float-bottom) + 24px);
   --stepper-clearance: calc(var(--stepper-height) + var(--float-bottom) + var(--stepper-gap));
   /* between the end of the review panel and the stepper: 12, 10 on a short screen (v6) */
   --stepper-gap: 12px;
@@ -226,29 +252,52 @@
      the one card and the Mirror status block 16 (--r-card) · the top of a sheet 20 (--r-box) ·
      the board 12 (--r-board) · small badges and the W/L/D marker 8 · circles stay round */
   --r-control: 12px;
+  /* direction C (2026-12-05): a white inset group on Home, 16 in from the screen's sides */
+  --r-group: 16px;
+  --group-side: 16px;
+  /* a group's edge (2026-12-05): a hairline inside its rim, so groups read by line, not shadow */
+  --group-edge: inset 0 0 0 1px var(--hairline-color);
   --r-badge: 8px;
   /* v6: a card 18, a button 14, the Board chip 15 and the Settings chip 12 */
   --r-ledge: 18px;
-  --r-button: 14px;
+  /* buttons share the controls' corner (2026-12-06; 14 before) */
+  --r-button: var(--r-control);
   --r-chip-lg: 15px;
   --r-chip: 12px;
   /* v6 buttons: primary 56, secondary 48 */
-  --button-height: 56px;
-  --button-height-2: 48px;
+  /* one height per kind (2026-12-06): every main button 50, every secondary 44 (56 and 48 before,
+     with 48 and 52 on some screens) */
+  --button-height: 50px;
+  --button-height-2: 44px;
+  /* a label a hair tighter than body text, as the system does for semibold at 15 to 17 */
+  --button-tracking: -0.01em;
+  /* the secondary button: a quiet grey fill, ink words; a step deeper on hover and press */
+  --button-2-bg: var(--chip-neutral);
+  --button-2-pressed: var(--hairline-color);
+  /* any disabled button: flat grey, grey words (5.4:1, dark 6.4:1) */
+  --button-disabled-bg: var(--chip-neutral);
+  --button-disabled-text: var(--text-2);
 
   /* shadow: only on boards and covers, tiles, the dark card and the floating bars */
-  --shadow-cover: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 20px -12px rgba(42, 27, 18, 0.22);
-  --shadow-cover-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 12px -8px rgba(42, 27, 18, 0.22);
-  --shadow-tile: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 10px 20px -12px rgba(42, 27, 18, 0.18);
-  --shadow-hero: 0 16px 32px -20px rgba(42, 27, 18, 0.4);
-  --shadow-badge: 0 1px 3px rgba(42, 27, 18, 0.3);
-  --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(42, 27, 18, 0.28);
+  --shadow-cover: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 20px -12px rgba(0, 0, 0, 0.22);
+  --shadow-cover-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 12px -8px rgba(0, 0, 0, 0.22);
+  --shadow-tile: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 10px 20px -12px rgba(0, 0, 0, 0.18);
+  --shadow-hero: 0 16px 32px -20px rgba(0, 0, 0, 0.4);
+  --shadow-badge: 0 1px 3px rgba(0, 0, 0, 0.3);
+  /* a small control that must read as a button on the ground (Home's account circle) */
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.28);
   /* the two floating capsules (v6, flat 2026-12-01): the tab bar and the move stepper, solid white,
      a 1.5px --ledge edge all round, no shadow. The tab bar is 70 high with 58 items; the stepper
      72 with a 60 accent next button. On a screen under 760px tall the stepper is 66 with a 56
      next button, and the panel ends 10 above it instead of 12: at 72, or at 66 alone, the board of
      a 375x667 phone would lose a row of 8px (the review board's FIXED counts both; the v6
      addendum's height budget: the board never gets smaller). */
+  /* direction C (2026-12-05): the tab bar's frosted glass (iOS 26), its shadow lifting it off
+     the page; text on it stays --text, which reads on any page colour under 72% white */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-blur: blur(20px) saturate(180%);
+  --shadow-glass: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tabbar-height: 70px;
   --tabbar-item: 58px;
   --stepper-height: 72px;
@@ -260,12 +309,18 @@
   /* the side rail of a big screen, 1024px wide and more (U7, SideRail.module.css) */
   --rail-width: 88px;
 
-  /* type (v5): Nunito Sans, bundled (OFL-1.1, docs/STACK.md), never loaded from Google. Its
-     digits are all one width already (checked 2026-11-29: "1111" and "8888" both 0.6em at 400 and
-     600), so the same family sets the numbers too. v6: weights 400 / 600 / 700 / 800 (the variable
-     file goes to 1000), no tracking but the uppercase labels'. */
-  --font: 'Nunito Sans Variable', 'Nunito Sans', Inter, system-ui, sans-serif;
+  /* type (direction C, 2026-12-05): the device's own system font, San Francisco on iPhone and
+     iPad (the owner's reference device), Segoe UI on Windows. Nothing is bundled or downloaded.
+     Numbers line up through font-variant-numeric: tabular-nums in base.css. */
+  --font:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
   --font-num: var(--font);
+  /* the screens' large titles (2026-12-05): Fraunces 600, bundled (src/styles/fonts.css) */
+  --font-display: 'Fraunces Title', Georgia, 'Times New Roman', serif;
+  /* unslop pass (2026-12-05): the device's own monospace for chess notation and figures, like an
+     entry on a scoresheet (SF Mono on Apple, Consolas on Windows). Nothing is downloaded. */
+  --font-mono:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* states shared by every control (BRIEF-UI section 5) */
   --pressed-opacity: 0.6;
@@ -273,10 +328,27 @@
   --hover-fill: rgba(0, 0, 0, 0.03);
   --hover-surface: rgba(255, 255, 255, 0.6);
   --pressed-return: 150ms;
+  /* motion (2026-12-05): one ease-out for things that arrive, one with a small overshoot for the
+     tab bar's chosen pill, and the durations they use. CSS only, nothing downloaded. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --motion-press: 120ms;
+  --motion-enter: 420ms;
+  /* short: the browser takes no tap or click on the new screen until its transition ends */
+  --motion-page: 240ms;
+  --motion-pill: 380ms;
+  /* 2026-12-06: a sheet going away, a message arriving in place, a tab's content changing */
+  --motion-leave: 200ms;
+  --motion-appear: 280ms;
+  --motion-swap: 200ms;
+  /* a row's choice list opening and closing */
+  --motion-menu: 200ms;
   --disabled-opacity: 0.4;
-  --focus-ring: 2px solid var(--text);
+  --focus-ring: 2px solid var(--accent-deep);
   /* v6: a ledge button pressed sinks 2px and its ledge shrinks to 2 (none with reduced motion) */
-  --press-sink: 2px;
+  /* a pressed button no longer sinks onto its edge (2026-12-05): it shrinks a little instead */
+  --press-sink: 0px;
+  --press-scale: 0.97;
   --focus-offset: 2px;
   --tap: 44px;
 

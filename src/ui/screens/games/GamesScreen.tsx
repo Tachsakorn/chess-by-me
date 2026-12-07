@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Color, GameRecord, TimeClass } from '@/contract';
 import { useAnalysisQueue } from '@/ui/app/analysisQueue';
@@ -8,8 +8,10 @@ import { DEFAULT_PALETTE } from '@/ui/board/board';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
+import { LargeTitle } from '@/ui/components/LargeTitle';
 import { TabBar } from '@/ui/components/TabBar';
 import { Tabs } from '@/ui/components/Tabs';
+import { useSwapMotion } from '@/ui/components/useSwapMotion';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   formatMonth,
@@ -22,6 +24,7 @@ import {
 import { openingOf } from '@/ui/model/opening';
 import { useGameText } from '@/ui/model/useGameText';
 import { connectedAccounts, usernameFor } from '@/ui/model/accounts';
+import { EmptyState } from '@/ui/components/EmptyState';
 import styles from './GamesScreen.module.css';
 
 /**
@@ -69,6 +72,7 @@ export function GamesScreen() {
   const [shown, setShown] = useState(PAGE);
   const list = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  useSwapMotion(filter, list);
 
   const others = filter === 'others';
   const filtered = others
@@ -105,12 +109,12 @@ export function GamesScreen() {
   };
 
   return (
-    <Page mode="fixed">
+    <Page mode="fixed" className={styles.page}>
       <header className={styles.header}>
-        <h1 className="t-large-title">{text.games.title}</h1>
+        <LargeTitle>{text.games.title}</LargeTitle>
         <p className={`${styles.sub} t-caption c-3`}>
           {noAccount ? (
-            <Link to="/connect" className="inline-action pressable">
+            <Link viewTransition to="/connect" className="inline-action pressable">
               {text.connect.title}
             </Link>
           ) : onlyBusy ? (
@@ -141,12 +145,12 @@ export function GamesScreen() {
       {/* Last 20 games (Walnut + Forest, 2026-12-01): won, drawn and lost among the user's newest
           games on the device; not there without them. */}
       {!noAccount && !firstLoad && counted > 0 && (
-        <section aria-labelledby="last-games" className={`${styles.summary} ledge-card`}>
+        <section aria-labelledby="last-games" className={styles.summary}>
           <div className={styles.summaryHead}>
             <h2 id="last-games" className={styles.summaryTitle}>
               {text.games.lastGames(Math.min(games.length, LAST))}
             </h2>
-            {!both && username && <span className="t-caption w-600 c-3">{username}</span>}
+            {!both && username && <span className="t-caption c-3">{username}</span>}
           </div>
           <div aria-hidden="true" className={styles.summaryBar}>
             {results.win > 0 && <span className={styles.barWin} style={{ flex: results.win }} />}
@@ -189,13 +193,10 @@ export function GamesScreen() {
           <Skeleton />
         ) : others ? (
           filtered.length === 0 ? (
-            <div className={styles.empty}>
-              <p className="t-body w-600">{text.games.noOthers}</p>
-              <p className="t-caption c-3">{text.games.noOthersHint}</p>
-            </div>
+            <EmptyState title={text.games.noOthers} hint={text.games.noOthersHint} />
           ) : (
             <section>
-              <h2 className={`${styles.groupTitle} t-overline c-3`}>{text.games.recentlyOpened}</h2>
+              <h2 className={styles.groupTitle}>{text.games.recentlyOpened}</h2>
               <GameCard>
                 {visible.map((game) => (
                   <GameRow key={game.id} game={game} username={null} other />
@@ -204,22 +205,20 @@ export function GamesScreen() {
             </section>
           )
         ) : filtered.length === 0 ? (
-          <div className={styles.empty}>
-            <p className="t-body w-600">
-              {games.length === 0 ? text.games.noGames : text.games.nothingHere}
-            </p>
-            <p className="t-caption c-3">
-              {games.length === 0
+          <EmptyState
+            title={games.length === 0 ? text.games.noGames : text.games.nothingHere}
+            hint={
+              games.length === 0
                 ? both
                   ? text.games.noGamesHintBoth
                   : text.games.noGamesHint(site)
-                : text.games.tryAnotherFilter}
-            </p>
-          </div>
+                : text.games.tryAnotherFilter
+            }
+          />
         ) : (
           groups.map((group, index) => (
             <section key={group.id} className={index > 0 ? styles.laterGroup : undefined}>
-              <h2 className={`${styles.groupTitle} t-overline c-3`}>
+              <h2 className={styles.groupTitle}>
                 {group.key.kind === 'thisWeek'
                   ? text.games.thisWeek
                   : group.key.kind === 'lastWeek'
@@ -246,16 +245,16 @@ export function GamesScreen() {
   );
 }
 
-/** The games of a group, one ledge card each, 10 apart (Walnut + Forest, 2026-12-01). */
+/** The games of a group (2026-12-05, after Home): one white inset group, rows split by hairlines. */
 export function GameCard({ children }: { children: ReactNode }) {
-  return <div className={styles.cards}>{children}</div>;
+  return <div className={`${styles.cards} stagger`}>{children}</div>;
 }
 
 /**
- * One game (Walnut + Forest, 2026-12-01, drawing FINAL 2): a ledge card with the final position
- * (the result from the user's side at its corner), the players, the opening the site named, a
- * time-class chip and, once reviewed, the accuracy chip; a chevron, or Analyze while there is no
- * review yet.
+ * One game: the final position (the result from the user's side at its corner), the players, the
+ * opening the site named, then a quiet line with the time class, the date and, once reviewed, the
+ * accuracy; a chevron, or Analyze while there is no review yet. A row of its group (2026-12-05,
+ * after Home), no longer a card of its own.
  */
 export function GameRow({
   game,
@@ -298,10 +297,7 @@ export function GameRow({
           { text: text.games.from[game.source], cut: false },
           { text: date, cut: false },
         ]
-      : [
-          { text: openingOf(game.pgn) ?? '', cut: true },
-          { text: date, cut: false },
-        ]
+      : [{ text: openingOf(game.pgn) ?? '', cut: true }]
   ).filter((part) => part.text !== '');
   const last = game.moves.at(-1);
   const final = last?.fenAfter ?? game.initialFen;
@@ -312,10 +308,15 @@ export function GameRow({
           side === 'black' ? shown(summary.black, 'black') : shown(summary.white, 'white'),
         )
     : null;
+  const meta = [
+    timeClass ? { key: 'speed', text: text.timeClass[timeClass], mono: false } : null,
+    !other && date ? { key: 'date', text: date, mono: true } : null,
+    accuracy ? { key: 'accuracy', text: accuracy, mono: true } : null,
+  ].filter((part) => part !== null);
 
   return (
-    <div className={`${styles.row} ledge-card`}>
-      <Link to={href} className={`${styles.rowLink} pressable`}>
+    <div className={styles.row}>
+      <Link viewTransition to={href} className={`${styles.rowLink} pressable`}>
         <span className={styles.thumbWrap}>
           <MiniBoard
             fen={final}
@@ -330,8 +331,23 @@ export function GameRow({
         </span>
         <span className={styles.rowText}>
           {outcome && <span className="visually-hidden">{text.game.outcome[outcome]}, </span>}
+          {/* The user's own game (2026-12-05): "vs the opponent" with a square of the user's
+              colour; someone else's game keeps both names. */}
           <span className={styles.titleLine}>
-            <span className={`${styles.ellipsis} ${styles.players}`}>{players}</span>
+            {side && !other && (
+              <span
+                aria-hidden="true"
+                className={side === 'white' ? styles.swatchWhite : styles.swatchBlack}
+              />
+            )}
+            <span className={`${styles.ellipsis} ${styles.players}`}>
+              {side && !other
+                ? text.game.versus(side === 'white' ? game.black.name : game.white.name)
+                : players}
+              {side && !other && (
+                <span className="visually-hidden">, {text.game.asColor(side)}</span>
+              )}
+            </span>
             {site && <span className={`${styles.site} t-caption c-3`}>{text.sites[site]}</span>}
           </span>
           {parts.length > 0 && (
@@ -344,16 +360,18 @@ export function GameRow({
               ))}
             </span>
           )}
-          {(timeClass || accuracy) && (
-            <span className={styles.chips}>
-              {timeClass && (
-                <span className={`${styles.chip} ${styles.speedChip}`}>
-                  {text.timeClass[timeClass]}
-                </span>
-              )}
-              {accuracy && (
-                <span className={`${styles.chip} ${styles.accuracyChip} tabular`}>{accuracy}</span>
-              )}
+          {/* Quiet meta, not pills (2026-12-05): the time class, then the date and the accuracy
+              in the notation face. An other game has its date in the line above already. */}
+          {meta.length > 0 && (
+            <span className={`${styles.meta} t-caption c-3`}>
+              {meta.map((part, i) => (
+                <Fragment key={part.key}>
+                  {i > 0 && <span className={styles.sep}>·</span>}
+                  <span className={part.mono ? `${styles.mono} tabular` : undefined}>
+                    {part.text}
+                  </span>
+                </Fragment>
+              ))}
             </span>
           )}
         </span>
@@ -363,8 +381,11 @@ export function GameRow({
       ) : (
         <button
           type="button"
-          className={`${styles.analyze} t-label w-700 tabular pressable`}
+          className={`${styles.analyze} t-label tabular pressable`}
           disabled={running || waiting}
+          // While it runs the button fills as the analysis goes (GamesScreen.module.css).
+          data-running={running ? '' : undefined}
+          style={running ? ({ '--analyse-done': `${percent}%` } as CSSProperties) : undefined}
           aria-label={
             running || waiting
               ? undefined
@@ -385,7 +406,7 @@ function Skeleton() {
   return (
     <div aria-hidden="true" className={styles.cards}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className={`${styles.row} ledge-card`}>
+        <div key={i} className={styles.row}>
           <span className={styles.skelThumb} />
           <span className={styles.skelText}>
             <span className={styles.skelLine} />

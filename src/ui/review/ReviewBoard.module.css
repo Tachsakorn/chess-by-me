@@ -7,6 +7,62 @@
   container-type: inline-size;
 }
 
+/* The board arriving (2026-12-06, ReviewBoard.tsx data-arriving): the whole board fades in, at its
+   full size from the first frame (its size and place are measured as the screen opens), then each row of pieces drops the last few pixels into place, top row first.
+   `translate` (not transform), so chessground's own placing of the pieces is kept. */
+.wrap[data-arriving] {
+  animation: board-arrive var(--motion-enter) var(--ease-out) backwards;
+}
+/* Chessground lays the pieces out from the 8th rank down, so their order is the board's rows: four
+   bands of eight, 40ms apart, from the top as the reader sees it (counted from the end with Black
+   at the bottom). It redraws its pieces after it starts, so this is CSS, not set on each piece. */
+.wrap[data-arriving] :global(cg-board piece) {
+  animation: piece-arrive var(--motion-appear) var(--ease-out) 80ms backwards;
+}
+.wrap[data-arriving]:not([data-orientation='black'])
+  :global(cg-board piece:nth-child(n + 9 of piece)),
+.wrap[data-arriving][data-orientation='black']
+  :global(cg-board piece:nth-last-child(n + 9 of piece)) {
+  animation-delay: 120ms;
+}
+.wrap[data-arriving]:not([data-orientation='black'])
+  :global(cg-board piece:nth-child(n + 17 of piece)),
+.wrap[data-arriving][data-orientation='black']
+  :global(cg-board piece:nth-last-child(n + 17 of piece)) {
+  animation-delay: 160ms;
+}
+.wrap[data-arriving]:not([data-orientation='black'])
+  :global(cg-board piece:nth-child(n + 25 of piece)),
+.wrap[data-arriving][data-orientation='black']
+  :global(cg-board piece:nth-last-child(n + 25 of piece)) {
+  animation-delay: 200ms;
+}
+@keyframes board-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes piece-arrive {
+  from {
+    opacity: 0;
+    translate: 0 -14%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* only the board's fade, nothing drops */
+  .wrap.wrap[data-arriving] {
+    animation: board-fade 200ms linear both !important;
+  }
+  .wrap[data-arriving] :global(cg-board piece) {
+    animation: none !important;
+  }
+}
+@keyframes board-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .frame {
   width: 100%;
   height: 100%;
@@ -285,9 +341,29 @@
   border-radius: var(--r-thumb-sm);
   background: var(--surface);
   box-shadow: var(--shadow-callout);
+  /* unfolds from the square the pawn reached (2026-12-06) */
+  transform-origin: bottom;
+  animation: promotion-open var(--motion-appear) var(--ease-out) backwards;
 }
 .promotionList[data-down] {
   flex-direction: column;
+  transform-origin: top;
+}
+@keyframes promotion-open {
+  from {
+    opacity: 0;
+    transform: scaleY(0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promotionList.promotionList {
+    animation: promotion-fade 200ms linear both !important;
+  }
+}
+@keyframes promotion-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .promotionPiece {

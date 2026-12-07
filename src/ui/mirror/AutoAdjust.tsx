@@ -46,7 +46,7 @@ export function AutoAdjust({ owner, bucket }: { owner: string; bucket: TcBucket 
       {canReset && (
         <button
           type="button"
-          className={`${styles.reset} t-body w-600 pressable`}
+          className={`${styles.reset} t-body w-600 pressable appear`}
           onClick={() => void resetAdjustment(owner, bucket)}
         >
           {t.reset}

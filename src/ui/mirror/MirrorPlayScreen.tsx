@@ -383,7 +383,7 @@ function PlayBoard({
       )}
       <div className={styles.sheet}>
         {result ? (
-          <section className={styles.end} aria-live="polite">
+          <section className={`${styles.end} appear`} aria-live="polite">
             <h2 className="t-section">{t[outcome!]}</h2>
             <p className="t-body c-3">
               {t.resultLine(score, t.reasons[result.reason], Math.ceil(game.moves.length / 2))}
@@ -455,7 +455,7 @@ function PlayBoard({
                 {t.playAgain}
               </button>
             </div>
-            <p className={`${styles.shareNote} t-caption c-3`} role="status">
+            <p className={`${styles.shareNote} t-caption c-3 appear`} role="status">
               {sharing.note}
             </p>
           </section>
@@ -495,9 +495,9 @@ function PlayBoard({
         <div aria-live="polite" className={styles.status}>
           {bot.engine === 'loading' && <p className="t-caption c-2">{t.engineLoading}</p>}
           {bot.engine === 'failed' && (
-            <p className={`${styles.error} t-caption`}>{t.engineFailed}</p>
+            <p className={`${styles.error} t-caption appear`}>{t.engineFailed}</p>
           )}
-          {declined && <p className="t-caption c-2">{t.drawDeclined}</p>}
+          {declined && <p className="t-caption c-2 appear">{t.drawDeclined}</p>}
         </div>
       </div>
     </>

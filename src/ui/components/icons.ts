@@ -16,7 +16,11 @@ export const ICON = {
   pgn: 'M8 4h8l3 3v13H5V4h3zM8 11h8M8 15h6',
   /** Three sliders: the analysis board's settings (2026-11-26). */
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6',
+  /** A crescent moon: Settings › Appearance, light or dark (2026-12-05). */
+  theme: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
   close: 'M6 6l12 12M18 6L6 18',
+  /** A triangle with an exclamation mark: a warning, such as Home's sync banner (2026-12-06). */
+  warning: 'M12 4L2.8 19.5h18.4zM12 10v4.2M12 17v.01',
   /** Show the best move (Walnut + Forest, 2026-12-01). */
   hint: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',
   /** A board with an arrow on it: the way into the analysis board from Search. */

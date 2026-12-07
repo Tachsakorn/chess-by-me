@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './support';
+import { seed, choose } from './support';
 
 /**
  * The analysis board (owner, 2026-11-26): reached from Search, moves by tap or drag, the real
@@ -69,6 +69,8 @@ test.describe('analysis board, wide', () => {
     await expect(page).toHaveURL(/\/analysis$/);
     await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
     await expect(panel(page)).toContainText('The starting position');
+    // Opened through a View Transition (2026-12-05): the browser takes no tap until it ends.
+    await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
 
     await tap(page, 'e2', 'e4');
     await expect.poll(() => movesInAddress(page)).toBe('e2e4');
@@ -134,7 +136,7 @@ test.describe('analysis board, wide', () => {
     await expect(sheet.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await sheet.getByText('Evaluation bar').click();
     await sheet.getByText('Suggestion arrow').click();
-    await sheet.getByRole('combobox', { name: 'Time per move' }).selectOption('2');
+    await choose(sheet.getByRole('combobox', { name: 'Time per move' }), '2 s');
     await expect(sheet).toContainText('2 s');
     await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toBeHidden();
@@ -173,8 +175,9 @@ test.describe('analysis board, phone', () => {
     await expect(cards.first()).toContainText('Best move');
     await expect(page.getByText(/^(The position is equal|White is|Black is)/)).toBeVisible();
 
-    const first = (await cards.first().getAttribute('aria-label'))!;
-    const san = first.match(/^Play 1\. (\S+),/)![1]!;
+    // Read out as shown, after "Play": "Play +0.4 1. e4 Best move then …".
+    const first = await cards.first().ariaSnapshot();
+    const san = first.match(/"Play \S+ 1\. (\S+) /)![1]!;
     await cards.first().click();
     await expect.poll(() => movesInAddress(page)).toMatch(/^[a-h][1-8][a-h][1-8]$/);
     await expect(page.getByText('Black to move')).toBeVisible();

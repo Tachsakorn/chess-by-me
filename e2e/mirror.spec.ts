@@ -50,7 +50,7 @@ test('mirror - without an account: Search, a level, a game with a take-back and 
   await expect(page).toHaveURL(/\/mirror$/);
   await expect(page.getByRole('heading', { name: 'Mirror' })).toBeVisible();
   // No mirror without an account: a level instead, with the reason under it.
-  await expect(page.getByRole('combobox', { name: 'Level' })).toHaveValue('1500');
+  await expect(page.getByRole('combobox', { name: 'Level' })).toHaveText('1500');
   await expect(page.getByText('Connect an account in Settings')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Time control/ })).toContainText('5+0 Blitz');
 
@@ -146,11 +146,15 @@ test('mirror - without an account: Search, a level, a game with a take-back and 
   expect(errors).toEqual([]);
 });
 
-test('mirror - with an account: the row on Home and the facts of the mirror', async ({ page }) => {
+// Direction C (2026-12-05): the Play your Mirror card left Home; Mirror is reached from its tab.
+test('mirror - with an account: the Mirror tab and the facts of the mirror', async ({ page }) => {
   await seed(page, '/');
-  const row = page.getByRole('link', { name: /Play your Mirror/ });
-  await expect(row).toBeVisible();
-  await row.click();
+  await expect(page.getByRole('link', { name: /Play your Mirror/ })).toHaveCount(0);
+  const tab = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', {
+    name: 'Mirror',
+  });
+  await expect(tab).toBeVisible();
+  await tab.click();
   await expect(page).toHaveURL(/\/mirror$/);
   await expect(page.getByText('ni5hu · Lichess')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/Built from \d+ games? · Updated today/)).toBeVisible();
@@ -245,8 +249,11 @@ test('mirror - Analyse games: the engine file is fetched on the page, no engine 
   });
   await seed(page, '/');
   const wasm = page.waitForResponse((response) => response.url().endsWith('.wasm'));
-  await page.getByRole('link', { name: /Play your Mirror/ }).click();
-  await expect(page.getByRole('button', { name: /^Analyse 2 games, ~\d+ min$/ })).toBeVisible({
+  await page
+    .getByRole('navigation', { name: 'Main menu' })
+    .getByRole('link', { name: 'Mirror' })
+    .click();
+  await expect(page.getByRole('button', { name: /^Analyse the 2 left, ~\d+ min$/ })).toBeVisible({
     timeout: 20_000,
   });
   expect((await wasm).ok()).toBe(true);
@@ -263,11 +270,14 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
 }) => {
   test.setTimeout(180_000);
   await seed(page, '/');
-  await page.getByRole('link', { name: /Play your Mirror/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Main menu' })
+    .getByRole('link', { name: 'Mirror' })
+    .click();
   await expect(page.getByText('Mistakes learnt from 1 analysed game')).toBeVisible({
     timeout: 20_000,
   });
-  const left = page.getByRole('button', { name: /^Analyse 2 games, ~\d+ min$/ });
+  const left = page.getByRole('button', { name: /^Analyse the 2 left, ~\d+ min$/ });
   await expect(left).toContainText('2 left');
   await expect(page.getByRole('button', { name: /^30 games/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /^100 games/ })).toBeDisabled();
@@ -313,11 +323,14 @@ test('mirror - Analyse games: Cancel stops the batch and brings the buttons back
   page,
 }) => {
   await seed(page, '/');
-  await page.getByRole('link', { name: /Play your Mirror/ }).click();
-  await page.getByRole('button', { name: /^Analyse 2 games/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Main menu' })
+    .getByRole('link', { name: 'Mirror' })
+    .click();
+  await page.getByRole('button', { name: /^Analyse the 2 left/ }).click();
   await expect(page.getByRole('status').filter({ hasText: /^0\/2/ })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: /^Analyse 2 games/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Analyse the 2 left/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
 });
 
@@ -478,4 +491,51 @@ test('mirror - M6: a block of 10 Serious games moves the step, kept through a re
     page.getByText('Auto-adjust is off. Your Mirror plays as built from your games.'),
   ).toBeVisible();
   await expect.poll(() => kvGet(page, `mirror-adjust:${owner}`)).toMatchObject({ enabled: false });
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [375, 667],
+] as const) {
+  test(`mirror - ${width}x${height}: Play Mirror covers no choice; the page scrolls to it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await seed(page, '/mirror');
+    const play = page.getByRole('button', { name: 'Play Mirror' });
+    await expect(play).toBeAttached();
+    const covered = await play.evaluate((button) => {
+      const bar = button.parentElement!.getBoundingClientRect();
+      return [...document.querySelectorAll('button, [role=radio], [role=switch]')]
+        .filter((el) => el !== button && !el.closest('nav'))
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.bottom > bar.top && box.top < bar.bottom && box.top < innerHeight;
+        })
+        .map((el) => el.textContent?.trim());
+    });
+    expect(covered).toEqual([]);
+    await play.scrollIntoViewIfNeeded();
+    await expect(play).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('mirror - 320x568: "Play as" and "Mode" read in full; the segments give up the width', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seed(page, '/mirror');
+  const group = page.getByRole('radiogroup', { name: 'Play as' });
+  await expect(group).toBeAttached();
+  const cut = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[class*="controlRow"] span, [class*="controlRow"] [class*="label"]',
+      ),
+    ]
+      .filter((el) => el.scrollWidth > el.clientWidth + 0.5)
+      .map((el) => el.textContent),
+  );
+  expect(cut).toEqual([]);
+  await expect(page.getByText('Play as', { exact: true })).toBeVisible();
 });

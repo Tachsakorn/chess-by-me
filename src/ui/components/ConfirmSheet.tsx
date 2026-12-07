@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import styles from './ConfirmSheet.module.css';
+import { useSheet } from './useSheet';
 
 /**
  * Asks before something that cannot be undone (deleting what is saved on the device): a native
@@ -28,20 +29,11 @@ export function ConfirmSheet({
   onConfirm(): void;
   onCancel(): void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const bodyId = useId();
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      cancel.current?.focus();
-    }
-    if (!open && element.open) element.close();
-  }, [open]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const onEscape = useSheet(dialog, open, onCancel, () => cancel.current?.focus());
 
   return (
     <dialog
@@ -49,7 +41,8 @@ export function ConfirmSheet({
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={bodyId}
-      className={`${styles.sheet} squircle`}
+      className={`${styles.sheet} sheet-motion squircle`}
+      onCancel={onEscape}
       onClose={onCancel}
       onClick={(event) => {
         if (event.target === event.currentTarget) onCancel(); // the space above the sheet

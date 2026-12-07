@@ -27,10 +27,13 @@
 }
 .figure {
   padding: 0 10px;
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   line-height: 1;
-  font-weight: 800;
-  color: var(--text);
+  font-weight: 600;
+  /* on the white part: the bar's own black, so it reads in dark mode too (2026-12-05, owner's
+     go-ahead relayed by the UI contributor) */
+  color: var(--eval-black);
   white-space: nowrap;
 }
 /* Black far ahead: the figure on the dark part, at its right end. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './support';
+import { seed, choose } from './support';
 
 /**
  * The depth picked in Settings (owner, 1.1 round 1): a game analysed after the change is searched
@@ -43,16 +43,20 @@ test('depth - a new game is analysed at the depth picked, an analysed one is lef
   expect(before?.engine.depth).toBe(18);
 
   // The Depth row shows the default and offers the five depths.
-  const depth = page.getByLabel('Depth');
-  await expect(page.locator('span', { hasText: '18 · Default' })).toBeVisible();
-  await expect(depth.locator('option')).toHaveText(['14', '16', '18 · Default', '20', '22']);
-  await depth.selectOption('14');
-  await expect(depth).toHaveValue('14');
+  const depth = page.getByRole('combobox', { name: 'Depth' });
+  await expect(
+    page.locator('span:not(.visually-hidden)', { hasText: '18 · Default' }),
+  ).toBeVisible();
+  await depth.click();
+  await expect(page.getByRole('option')).toHaveText(['14', '16', '18 · Default', '20', '22']);
+  await page.keyboard.press('Escape');
+  await choose(depth, '14');
+  await expect(depth).toHaveText('14');
   expect(await page.evaluate(() => localStorage.getItem('cbm.depth'))).toBe('14');
 
   // Still 14 after the app is opened again.
   await page.reload();
-  await expect(page.getByLabel('Depth')).toHaveValue('14');
+  await expect(page.getByRole('combobox', { name: 'Depth' })).toHaveText('14');
 
   // A new game, pasted in: analysed at 14.
   await page.goto('/search');
@@ -77,7 +81,7 @@ test('depth - a new game is analysed at the depth picked, an analysed one is lef
   // Where the reader left it (move 16), labelled as saved at depth 18 (an Inaccuracy since the
   // 0.05 line of 1.1 round 4; it was Good before).
   // A wide screen's Move panel, or a phone's quality card (Walnut + Forest, 2026-12-01).
-  await expect(panel(page)).toContainText(/8\.\.\. d5\?!Inaccuracy|d5 is Inaccuracy/);
+  await expect(panel(page)).toContainText(/8\.\.\. d5\?!Inaccuracy|d5 is inaccurate/);
   await page.waitForTimeout(2_000);
   await expect(page.getByText(/Analyzing/)).toHaveCount(0);
   const after = await savedAnalysis(page, OLD_GAME);

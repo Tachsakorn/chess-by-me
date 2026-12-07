@@ -7,7 +7,6 @@
 import { StrictMode, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { MoveCategory } from '@/contract';
-import '@/styles/fonts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import { badgeFor } from '@/ui/review/badge';

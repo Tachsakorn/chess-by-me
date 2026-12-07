@@ -1,6 +1,6 @@
-/* Mirror setup (1.4; U5 in the v6 style): a hub screen (title as on My Games, the menu at the
-   foot), the status card, the Game and Mirror groups as ledge cards, and Play Mirror kept in view
-   above the menu. */
+/* Mirror setup (1.4; after Home since 2026-12-05): a hub screen (the large title as on Home, the
+   menu at the foot), the status card and the Game and Mirror groups as white inset groups with
+   hairline edges, and Play Mirror (48, as Home's button) kept in view above the menu. */
 .page {
   display: flex;
   flex-direction: column;
@@ -10,14 +10,26 @@
 }
 
 .header {
-  /* U4: a hub title where My Games has it */
-  padding: var(--pad-top-76) var(--gutter) 0;
+  /* a hub title where Home and My Games have it */
+  padding: var(--safe-top) var(--gutter) 0;
+  min-height: calc(var(--safe-top) + 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
-/* ---- the status card (U5, as drawn): one ledge card ---- */
+/* ---- the status card: a white inset group, its title 20/600 ---- */
 .card {
-  margin: 20px var(--gutter) 0;
+  margin: 16px var(--group-side) 0;
   padding: 16px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+}
+.cardTitle {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
 }
 
 .failed {
@@ -65,7 +77,7 @@
 
 /* ---- the Game and Mirror groups ---- */
 .group {
-  padding: 24px var(--gutter) 0;
+  padding: 20px var(--group-side) 0;
 }
 
 /* Auto-adjust and Analyse games inside the Mirror card: their own blocks, hairline between. */
@@ -73,16 +85,7 @@
   padding: 4px 0 16px;
 }
 
-/* The real <select> lies over the whole row, invisible, so the system list opens (as in Settings). */
-.select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-}
+/* The choice row uses the shared .row-select (base.css). */
 
 .spacer {
   flex: 1;
@@ -95,10 +98,82 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  padding: 12px var(--gutter) calc(var(--float-clearance) + 4px);
+  padding: 12px var(--group-side) calc(var(--float-clearance) + 4px);
   background: var(--ground);
+}
+
+/* Short phones (under 760 tall, e.g. 320x568 and 375x667): the bar would cover the choices, so it
+   stays where the page ends and the page scrolls to it (owner, 2026-12-06). */
+@media (max-height: 759.98px) and (max-width: 1023.98px) {
+  .playBar {
+    position: static;
+  }
 }
 
 .primary {
   width: 100%;
+}
+
+/* Wide screens (1024 and up, 2026-12-06), as Home: the status card with Play under it on the left,
+   the Game and Mirror groups on the right. The right column spans a last flexible row, so the left
+   one keeps its own height and Play sits right under the card. */
+@media (min-width: 1024px) {
+  .page {
+    --content-max: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    padding-bottom: var(--pad-bottom-34);
+  }
+  .header {
+    grid-column: 1 / -1;
+  }
+  .lead {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .playBar {
+    grid-column: 1;
+    grid-row: 3;
+    position: static;
+    padding: 16px var(--group-side) 0;
+    background: none;
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    min-width: 0;
+  }
+  .side > :first-child {
+    padding-top: 16px;
+  }
+  .spacer {
+    display: none;
+  }
+}
+
+/* The steps reached fill one after another, left to right (2026-12-05). */
+.bar span[data-on] {
+  transform-origin: left center;
+  animation: step-fill 420ms var(--ease-out) both;
+}
+.bar span[data-on]:nth-child(2) {
+  animation-delay: 120ms;
+}
+.bar span[data-on]:nth-child(3) {
+  animation-delay: 240ms;
+}
+.bar span[data-on]:nth-child(4) {
+  animation-delay: 360ms;
+}
+@keyframes step-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar span[data-on] {
+    animation: none;
+  }
 }

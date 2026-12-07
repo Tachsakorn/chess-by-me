@@ -1,0 +1,102 @@
+/* Home evaluation graph: the classic split plot. The box is Black's share, the area under the
+   curve is White's share (light grey, so it stands apart from the white card), and the edge
+   between the two fills is the curve itself. */
+.plot {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  border-radius: var(--r-board);
+  overflow: hidden;
+  background: var(--eval-black);
+}
+
+.svg {
+  display: block;
+}
+
+/* The hairline edge sits on an overlay so the fills never cover it. */
+.edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--hairline-color);
+  pointer-events: none;
+}
+
+.area {
+  fill: var(--graph-white);
+}
+
+.mid {
+  stroke: var(--eval-mid);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.cursor {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.mark {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.label {
+  position: absolute;
+  left: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.labelBlack {
+  top: 8px;
+  color: var(--dark-card-text-2);
+}
+
+.labelWhite {
+  bottom: 8px;
+  color: var(--graph-white-label);
+}
+
+/* The game draws itself (2026-12-05): White's share is uncovered left to right over 700ms, as the
+   game went, then the turning points pop in. Reduced motion: shown at once (base.css zeroes it). */
+.area {
+  animation: graph-draw 700ms var(--ease-out) both;
+}
+@keyframes graph-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-pop var(--motion-pill) var(--ease-settle) 600ms both;
+}
+@keyframes mark-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .area,
+  .mark {
+    animation: none;
+  }
+}
+
+/* A short phone: a lower graph, so more of Home fits above the menu. */
+@media (max-height: 759.98px) {
+  .plot {
+    height: 84px;
+  }
+}

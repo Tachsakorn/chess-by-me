@@ -12,7 +12,6 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import '@/styles/fonts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import { MiniBoard } from '@/ui/board/MiniBoard';

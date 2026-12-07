@@ -69,6 +69,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  font-family: var(--font-mono);
 }
 
 /* A bot move from the user's own book: a small square in the Book colour. */
@@ -223,6 +224,7 @@
 }
 .tableRow > :first-child {
   padding-left: 6px;
+  font-family: var(--font-mono);
 }
 .tableMove {
   justify-self: start;
@@ -233,6 +235,7 @@
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+  font-family: var(--font-mono);
   font-weight: 500;
 }
 .tableOn {
@@ -287,11 +290,12 @@
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-pill);
-  background: var(--chip-neutral);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   color: var(--text-2);
   font-size: 13px;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
@@ -304,23 +308,25 @@
   width: var(--board);
   height: 52px;
   margin: 8px auto 0;
-  border-radius: var(--r-card);
-  border: var(--card-border-clear);
-  border-bottom-width: var(--ledge-width);
-  outline: var(--card-edge);
-  outline-offset: calc(-1 * var(--border-width));
+  /* flat, as Home's groups (2026-12-06): the hairline edge, no ledge */
+  border-radius: var(--r-group);
+  box-shadow: var(--group-edge);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 800;
-  background: var(--chip-neutral);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  background: var(--bg);
   color: var(--text-2);
+  transition:
+    background-color var(--motion-press) var(--ease-out),
+    color var(--motion-press) var(--ease-out);
 }
 .banner[data-tone='move'] {
   background: var(--accent-tint);
+  box-shadow: none;
   color: var(--accent-deep);
 }
 .bannerDot {
@@ -346,8 +352,10 @@
   font-size: 16px;
 }
 .page:not(.wide) .moves li:last-child {
-  background: var(--chip-neutral);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   color: var(--text);
+  font-weight: 600;
 }
 
 .caption {
@@ -388,6 +396,5 @@
   }
   .banner {
     height: 44px;
-    font-size: 16px;
   }
 }

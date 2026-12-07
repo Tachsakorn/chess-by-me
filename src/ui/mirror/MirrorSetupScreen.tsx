@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import type { Color } from '@/contract';
 import { LEVELS, profileRating, STRONG_RATING } from '@/analysis/mirror/levels';
 import { TIER_MIN } from '@/analysis/mirror/profile';
+import { ChoiceList } from '@/ui/components/ChoiceList';
 import { ControlRow, Group, Row } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
 import { Segmented } from '@/ui/components/Segmented';
@@ -21,6 +22,7 @@ import { bucketOfChoice } from './setup';
 import { importLine } from './importLine';
 import { TimeSheet, useTimeValue } from './TimeSheet';
 import { useMirrorProfile, type MirrorSource } from './useMirrorProfile';
+import { LargeTitle } from '@/ui/components/LargeTitle';
 import styles from './MirrorSetupScreen.module.css';
 
 function updated(iso: string, today: string): string {
@@ -71,15 +73,15 @@ function StatusCard({ source }: { source: MirrorSource }) {
   if (source.status === 'none') return null;
   if (source.status === 'error') {
     return (
-      <p className={`${styles.failed} t-body c-2`} role="status">
+      <p className={`${styles.failed} t-body c-2 appear`} role="status">
         {t.buildFailed}
       </p>
     );
   }
   if (source.status === 'loading') {
     return (
-      <div className={`${styles.card} ledge-card`} aria-busy="true">
-        <p className="t-row w-700" role="status">
+      <div className={styles.card} aria-busy="true">
+        <p className={styles.cardTitle} role="status">
           {t.building}
         </p>
         {firstAccount && <ImportNote source={firstAccount} className="t-caption c-2" />}
@@ -90,10 +92,11 @@ function StatusCard({ source }: { source: MirrorSource }) {
   const { confidence } = profile;
   const moves = Math.round(confidence.bookDepthPlies / 2);
   return (
-    <div className={`${styles.card} ledge-card`}>
-      <p className="t-headline">{t.account(account.username, account.source)}</p>
+    // a new element (key), so the profile eases in where "Building…" was
+    <div key="ready" className={`${styles.card} appear`}>
+      <p className={styles.cardTitle}>{t.account(account.username, account.source)}</p>
       {confidence.tier === 'rough' && (
-        <p className={`${styles.rough} t-caption w-700`}>
+        <p className={`${styles.rough} t-caption w-600`}>
           {t.rough} <span className="w-400 c-2">· {t.roughNote}</span>
         </p>
       )}
@@ -151,78 +154,76 @@ export function MirrorSetupScreen() {
     <Page mode="scroll" className={styles.page}>
       {/* U4: Mirror is a tab of the menu, a hub screen: no Back, the menu at the foot. */}
       <header className={styles.header}>
-        <h1 className="t-large-title">{t.title}</h1>
+        <LargeTitle>{t.title}</LargeTitle>
       </header>
-      <div aria-live="polite">
+      {/* A wide screen (1024 and up) sets the status and Play on the left, the groups on the right;
+          a phone keeps one column in this order, Play last above the menu. */}
+      <div aria-live="polite" className={styles.lead}>
         <StatusCard source={source} />
       </div>
 
-      <Group card title={t.gameGroup} className={styles.group} note={t.modeNote}>
-        {(source.status === 'none' || source.status === 'error') && (
-          <Row
-            label={t.level}
-            value={String(choices.level)}
-            note={source.status === 'none' ? t.levelNote : undefined}
-            noteId={levelNoteId}
-            overlay={
-              <select
-                aria-label={t.level}
-                aria-describedby={source.status === 'none' ? levelNoteId : undefined}
-                className={styles.select}
-                value={choices.level}
-                onChange={(event) => update({ level: Number(event.target.value) })}
-              >
-                {LEVELS.map((rating) => (
-                  <option key={rating} value={rating}>
-                    {rating}
-                  </option>
-                ))}
-              </select>
-            }
-          />
-        )}
-        <ControlRow label={t.playAs}>
-          <Segmented<ColorChoice>
-            options={(['white', 'random', 'black'] as const).map((value) => ({
-              value,
-              label: t.colors[value],
-            }))}
-            value={choices.color}
-            onChange={(color) => update({ color })}
-            size="large"
-            kind="radio"
-            label={t.playAs}
-          />
-        </ControlRow>
-        <Row label={t.timeControl} value={timeValue(time)} onClick={() => setSheet(true)} />
-        <ControlRow label={t.mode}>
-          <Segmented<Mode>
-            options={(['practice', 'serious'] as const).map((value) => ({
-              value,
-              label: t.modes[value],
-            }))}
-            value={choices.mode}
-            onChange={(mode) => update({ mode })}
-            size="large"
-            kind="radio"
-            label={t.mode}
-          />
-        </ControlRow>
-      </Group>
-
-      {source.status === 'ready' && (
-        // No heading (owner, 2026-12-01): above the Play bar it showed alone while the card scrolled
-        // under the bar; Auto-adjust and Analyse games name themselves.
-        <Group card className={styles.group}>
-          <div className={styles.mirror}>
-            <AutoAdjust
-              owner={ownerKey(source.account.source, source.account.username)}
-              bucket={bucketOfChoice(time)}
+      <div className={styles.side}>
+        <Group title={t.gameGroup} className={styles.group} note={t.modeNote}>
+          {(source.status === 'none' || source.status === 'error') && (
+            <Row
+              label={t.level}
+              value={String(choices.level)}
+              note={source.status === 'none' ? t.levelNote : undefined}
+              noteId={levelNoteId}
+              overlay={
+                <ChoiceList
+                  label={t.level}
+                  describedBy={source.status === 'none' ? levelNoteId : undefined}
+                  value={choices.level}
+                  choices={LEVELS.map((rating) => ({ value: rating, label: String(rating) }))}
+                  onChange={(level) => update({ level })}
+                />
+              }
             />
-            <AnalyseGames account={source.account} />
-          </div>
+          )}
+          <ControlRow label={t.playAs}>
+            <Segmented<ColorChoice>
+              options={(['white', 'random', 'black'] as const).map((value) => ({
+                value,
+                label: t.colors[value],
+              }))}
+              value={choices.color}
+              onChange={(color) => update({ color })}
+              size="large"
+              kind="radio"
+              label={t.playAs}
+            />
+          </ControlRow>
+          <Row label={t.timeControl} value={timeValue(time)} onClick={() => setSheet(true)} />
+          <ControlRow label={t.mode}>
+            <Segmented<Mode>
+              options={(['practice', 'serious'] as const).map((value) => ({
+                value,
+                label: t.modes[value],
+              }))}
+              value={choices.mode}
+              onChange={(mode) => update({ mode })}
+              size="large"
+              kind="radio"
+              label={t.mode}
+            />
+          </ControlRow>
         </Group>
-      )}
+
+        {source.status === 'ready' && (
+          // No heading (owner, 2026-12-01): above the Play bar it showed alone while the card scrolled
+          // under the bar; Auto-adjust and Analyse games name themselves.
+          <Group className={`${styles.group} appear`}>
+            <div className={styles.mirror}>
+              <AutoAdjust
+                owner={ownerKey(source.account.source, source.account.username)}
+                bucket={bucketOfChoice(time)}
+              />
+              <AnalyseGames account={source.account} />
+            </div>
+          </Group>
+        )}
+      </div>
 
       <div className={styles.spacer} />
       <div className={styles.playBar}>
@@ -230,6 +231,7 @@ export function MirrorSetupScreen() {
           type="button"
           className={`${styles.primary} btn-primary`}
           disabled={source.status === 'loading'}
+          aria-busy={source.status === 'loading'}
           onClick={play}
         >
           {source.status === 'ready' ? t.playMirror : t.play}

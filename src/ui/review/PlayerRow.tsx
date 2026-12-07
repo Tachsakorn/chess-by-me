@@ -33,7 +33,7 @@ export function PlayerRow({ side, player, clock, material, live }: PlayerRowProp
   const colour = side === 'white' ? 'b' : 'w';
   return (
     <div className={`${styles.player}${live ? ` ${styles.playerLive}` : ''}`} data-strip={side}>
-      <span className={`${styles.who} t-body w-700`}>
+      <span className={`${styles.who} t-body w-600`}>
         <span aria-hidden="true" className={side === 'black' ? styles.dotBlack : styles.dotWhite} />
         <span className="visually-hidden">{side === 'black' ? text.black : text.white}</span>
         <span className={styles.name}>

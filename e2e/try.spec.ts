@@ -87,7 +87,7 @@ test('try - dragging another move than the game move checks it and labels it', a
   // check (2026-12-01).
   await backToGame(page).click();
   await drag(page, 'g4', 'h6');
-  await expect(panel(page)).toContainText(/Nh6 is (Best|Great|Brilliant)/);
+  await expect(panel(page)).toContainText(/Nh6 is (best|great|brilliant)/);
   await expect(panel(page)).not.toContainText('Checking this move');
   await expect(panel(page)).toContainText('Better than the game move 8... d5');
   await expect(panel(page)).toContainText(/Best reply 9\. \S+/);

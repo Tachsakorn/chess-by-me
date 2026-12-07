@@ -16,16 +16,16 @@ export function CoursesScreen() {
       <section className={styles.start}>
         <Cover course={START_COURSE} hero />
         <p className={`${styles.name} t-body w-600`}>{text.startHere}</p>
-        <p className="t-caption c-3">{text.comingSoon}</p>
+        <p className={`${styles.soon} t-caption c-3`}>{text.comingSoon}</p>
       </section>
       <section className={styles.phases}>
-        <h2 className={`${styles.sectionTitle} t-section`}>{text.byPhase}</h2>
-        <div className={styles.grid}>
+        <h2 className={styles.sectionTitle}>{text.byPhase}</h2>
+        <div className={`${styles.grid} stagger`}>
           {PHASE_COURSES.map((course) => (
             <div key={course.id}>
               <Cover course={course} />
               <p className={`${styles.name} t-body w-600`}>{text.names[course.name]}</p>
-              <p className="t-caption c-3">{text.comingSoon}</p>
+              <p className={`${styles.soon} t-caption c-3`}>{text.comingSoon}</p>
             </div>
           ))}
         </div>

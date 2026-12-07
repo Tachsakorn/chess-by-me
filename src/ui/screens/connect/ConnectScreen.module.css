@@ -34,12 +34,17 @@
   width: 88px;
   height: 88px;
   flex: none;
-  border-radius: var(--r-box);
-  box-shadow: var(--shadow-cover);
+  border-radius: var(--r-board);
 }
 
 .title {
   margin-top: 28px;
+}
+/* The letters rise in one by one (LargeTitle), at this screen's 28/34 rather than a hub's 34/40. */
+.page .title {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: 0;
 }
 
 .intro {
@@ -54,18 +59,33 @@
 }
 
 .label {
-  margin-top: 20px;
+  margin: 20px 4px 0;
 }
 
+/* The field: a white group with the hairline edge on the grey ground (2026-12-06), so it reads as
+   a place to type; focus draws the app's ring. */
 .input {
   margin-top: 6px;
   height: 50px;
   border: 0;
-  border-radius: var(--r-board);
-  background: var(--fill);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   padding: 0 16px;
   font-size: 17px;
   font-weight: 500;
+}
+/* Focus: the ring closes in from 6px out as it appears, instead of popping on. */
+.input {
+  outline: 2px solid transparent;
+  outline-offset: 6px;
+  transition:
+    outline-color var(--motion-press) var(--ease-out),
+    outline-offset var(--motion-appear) var(--ease-out);
+}
+.input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 .input::placeholder {
   color: var(--text-3);
@@ -80,13 +100,16 @@
   flex: 1;
   min-height: 24px;
 }
+/* Short phones: a smaller least gap above Continue keeps the button whole on a 320x568 screen
+   (it ended 1px below it); where the screen has room the gap grows as before. */
+@media (max-height: 759.98px) {
+  .spacer {
+    min-height: 16px;
+  }
+}
 
 .primary {
   width: 100%;
-}
-/* "Checking…" keeps the button's look; only Continue with an empty field is dimmed. */
-.primary.checking:disabled {
-  opacity: 1;
 }
 
 .link {
@@ -104,4 +127,47 @@
 .note {
   margin-top: 4px;
   text-align: center;
+}
+
+/* Arriving (2026-12-06): the board picture lands with a small settle, the title's letters rise
+   (LargeTitle), then the words under it and the form come up, top to bottom. */
+.page .board {
+  animation: connect-board 560ms var(--ease-settle) backwards;
+}
+.page .intro {
+  animation: connect-in var(--motion-enter) var(--ease-out) 220ms backwards;
+}
+.page .form {
+  animation: connect-in var(--motion-enter) var(--ease-out) 320ms backwards;
+}
+.page .settings,
+.page .back {
+  animation: connect-fade var(--motion-enter) var(--ease-out) backwards;
+}
+@keyframes connect-board {
+  from {
+    opacity: 0;
+    transform: scale(0.8) rotate(-6deg);
+  }
+}
+@keyframes connect-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes connect-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* nothing moves; each part still fades in */
+  .page .board,
+  .page .intro,
+  .page .form,
+  .page .settings,
+  .page .back {
+    animation: connect-fade 200ms linear both !important;
+  }
 }

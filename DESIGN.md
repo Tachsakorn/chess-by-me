@@ -1,290 +1,305 @@
 # Design — Chess by me
 
-The design system of the app. Every value lives in `src/styles/tokens.css` (custom properties),
-the type scale in `src/styles/base.css` and the board size in `src/styles/board.css`; components
-use those tokens and never their own colour, spacing, radius or shadow.
+The app's design system, in one spec (rewritten 2026-12-06 in place of a round-by-round log).
+Every value (colour, size, radius, spacing, timing) lives in `src/styles/tokens.css` (light) and
+`src/styles/tokens-dark.css` (dark); the type scale is in `src/styles/base.css` and the board size
+in `src/styles/board.css`. Components use those tokens and never their own colour, spacing, radius
+or shadow. Figures quoted here are for reading; where they differ from the tokens, the tokens win.
 
-## Overall look
+## 1. Direction
 
-"Walnut + Forest" (2026-12-01), the board first: a cream page ground (`--ground`), white cards,
-espresso and walnut text, warm hairlines, a wood board, and one green primary button
-per screen. The typeface is Nunito Sans,
-self-hosted. Cards and the two floating capsules (the bottom menu and the move stepper) are flat: a thin
-1.5px edge all round, no shadow. Only buttons keep a thicker bottom edge. No glass, no gradients, no glow, no emoji.
-The only shadows are on the move badges on the board. There is no dark mode yet.
+**Direction C** (2026-12-05), after Apple's Human Interface Guidelines: a light grey ground, white
+groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06). Its character is a
+**tournament scoresheet**: calm and exact.
 
-## Tokens
+- **60:30:10:** 60 the grey ground (`--ground`), 30 the white groups (`--bg`) and the graphite text,
+  10 the blue accent, only on what is pressed or chosen: the primary button, the chosen tab and
+  chip, the move on the board, switches, the focus ring, Mirror's progress. Row icons (Settings,
+  Board) are neutral, not blue. The board, the move-quality colours and the result colours are
+  content and sit outside the split.
 
-| Group | Values |
+- **One prominent thing per screen:** one primary button (Continue review, Play Mirror, Review
+  game, the step bar's Next); the game graph is Home's one rich moment.
+- **Signature:** moves and figures in the device's own monospace; large titles in Fraunces.
+- **Not used:** gradients, glows, emoji, shadows on cards, thick bottom edges, all-caps labels,
+  decoration that carries no meaning.
+- **Locked:** the move-quality icon colours, the wood board, the shape and place of the board
+  badges, one board size on every screen.
+
+## 2. Colour
+
+| Role | Token | Light | Dark |
+|---|---|---|---|
+| Page ground | `--ground` | #F2F2F7 | #0B0B0D |
+| Groups, cards | `--bg` | #FFFFFF | #151517 |
+| Raised fill (fields, chips, tracks) | `--fill`, `--surface` | #F6F6F9 / #FFFFFF | #1D1D20 |
+| Text | `--text` | #1C1C1E | #F2F2F5 |
+| Secondary text | `--text-2`, `--text-3` | #5F5F64 | #A5A5AD |
+| Hairline | `--hairline-color` | #E3E3E8 | #2A2A2E |
+| Group edge | `--group-edge` | a 1px hairline inside the rim, not a shadow | same |
+| Primary button | `--primary` | a deeper slate blue #57709A, white words (5.0:1); hover/press #4C6489 (6.0:1) | same as light |
+| Accent (the owner's swatch) | `--accent` | #839BBC for marks that words explain (Mirror's progress); no words on it | same |
+| Deep blue (words, lines, small icons, switch, focus ring) | `--accent-deep` | #415A7C (7.0:1 on white) | #B4C6DE |
+| Pale blue (the owner's second swatch: the ground of what is chosen) | `--accent-tint` | #DCE7F0 | #1F2A38 |
+
+- **Dark mode:** chosen in Settings › Appearance: **Light (default)**, Dark or Match device, kept
+  in `localStorage` (`cbm.theme`). `public/theme.js` sets `data-theme` on `<html>` before the first
+  paint (a file of its own because the CSP forbids inline script; it is in the service worker's
+  offline list); `src/ui/app/theme.ts` follows changes and the device. Only colours change: sizes,
+  radii, motion, the wood board and the quality icon colours stay. Group edges are lighter than
+  the ground instead of shadows.
+- **Move-quality colours** (every icon: board badges, label dots, All Moves badges, graph dots)
+  **keep the colours of the live app (1.4.1) and are not changed for contrast:** Brilliant
+  four-point sparkle #0E7C86 · Great ! #1A7F4B · Best ★ #5A9B3B · Excellent ✓ #7FAE5A · Good ✓
+  #5E7F4E on #E6EEDF · Book open book #9C7A54 · Inaccuracy ?! #D9A21B · Mistake ? #E8590C · Miss ×
+  (Mistake's colour) · Blunder ?? #C4321C. The words use darker `-text` shades (at least 4.5:1)
+  and `--q-blunder-text` for Blunder; graph dots use `-mark` shades. **Never colour alone:** a
+  symbol, a shape and a word always go with it.
+- **Results** W/L/D: `--result-*` (tint + strong text). Rating up/down: `--positive` /
+  `--negative`. Destructive: `--danger`.
+- **Home (2026-12-06):** White's share of the evaluation graph is a light grey (`--graph-white`
+  #EAECEF) so it stands apart from the white card (its label `--graph-white-label`) · the Inaccuracy
+  word `--q-inaccuracy-text` #735509 (6.5:1 on its chip) · the **sync banner**: `--warning-bg`, a
+  `--warning-edge` hairline, a warning triangle in `--chip-amber`, words in `--text`, Retry in
+  `--accent-deep` · the account circle has an `--accent-tint-2` edge and a small `--shadow-control`
+  · See all has a chevron · lists end 24 clear of the floating bar (`--float-clearance`)
+
+## 3. Type
+
+- `--font`: the system font (San Francisco on iPhone and iPad, Segoe on Windows). `--font-mono`:
+  the system monospace (SF Mono, Consolas), nothing downloaded. `--font-display`: **Fraunces 600**
+  (one latin file, 18 KB, `src/styles/fonts.css`, OFL), never loaded from Google.
+- **Monospace for:** moves (SAN), accuracies, ratings, evaluations, clocks, dates in game rows,
+  move tables, the scores of the Analysis lines. Not for the turning-point chips (too wide at 390).
+- **Weights:** 400 body and values · 500 row labels, section titles, tabs · 600 group titles,
+  card titles, buttons, the chosen item. New work uses these three (700 remains in a few small
+  places such as the W/L/D corner mark and the tab bar's words).
+- **Scale**
+
+| Used for | Size/line, weight |
 |---|---|
-| Ground and text | `--bg` #FFFFFF (cards, sheets, capsules) · `--ground` #FBF6EE (the page, cream) · `--text` #2A1B12 (espresso) · `--text-2` = `--text-3` #6A5444 (walnut, 7.08:1 on white) · `--fill` #F7F1E8 (a warm group ground, the graph) · `--chip-neutral` #EFE6D6 (neutral chips, progress tracks, the back button, the Draw chip) · `--hairline` #EADFCF, `--hairline-thick` 1.5px |
-| Accent ("Fresh grass") | `--accent` #5BA02C for fills, icons of 24px and more, borders and progress (3.23:1 on white), never for words · `--accent-deep` #3E7A1B for every green word (5.24:1 on white, 4.87 on the ground), the pressed button and the button's bottom edge · `--accent-tint` #E6F3D8 (selected menu item, selected pill, accuracy chip, "Your move"; the deep green is 4.54:1 on it) · `--accent-tint-2` #D9EBC5 (fills with no words) · `--primary` = accent |
-| Buttons | `.btn-primary` 56 high, radius 14, accent with a 4px `--accent-ledge` bottom edge, white 17/800, one per screen; pressed it moves down 2px and the edge becomes 2 (no movement with reduced motion) · `.btn-secondary` 48 high, white, 1.5px `--border-strong` outline and 4px bottom edge, `--accent-deep` 15/700 · `.btn-tertiary` accent text 700 · destructive (delete confirmations only): the primary shape on `--danger` |
-| Selected | segmented controls: `--selected` (espresso) with white text · Games' filter pills: the green tint with the deep green word · segmented outline 1.5px `--border-strong`, radius 12 · switch on = `--accent-deep`, off = `--border-strong` |
-| `--border-strong` | #8A7058 (secondary button outline, 4.63:1 on white) |
-| Card edge (cards, capsules) | `--ledge` #DCCDB6, 1.5px all round (`--card-edge`) · button bottom edge 4px (`--ledge-width`), 2 when pressed · `--r-ledge` 18 · icon chips `--chip-bg` #E6F3D8 with the icon in `--accent-deep` · `--back-bg` = `--chip-neutral` |
-| Mirror tile | `--mirror-tile` #3B281E (espresso) with the cburnett knight twice, as a mask: caramel `--mirror-knight-l` #C49A6C and its cream mirror image `--mirror-knight-r` #F5EDE0 |
-| Results and ratings | `--positive` #1A6B3F / `--negative` #B02A15 (rating up/down) · `--result-win/loss/draw` and their backgrounds (W/L/D chips; Draw is walnut on #EFE6D6) · Games' summary bar `--result-win-bar` (accent), `--result-draw-bar` #D8C9B0, `--result-loss-bar` #D9674E (decorative: the counts under it say the same) |
-| Move quality icons | the same colours and marks everywhere a category is drawn as an icon (board badge, the review card, the move strip, move lists, graph dots), never changed for contrast: Brilliant (a four-pointed sparkle) #0E7C86 · Great "!" #1A7F4B · Best ★ #5A9B3B · Excellent ✓ #7FAE5A · Good ✓ #5E7F4E on #E6EEDF · Book (an open book) #9C7A54 · written marks at weight 800 (owner, 2026-12-01; all of them at 18/30/44px on `/dev/badge-sizes/`) · Inaccuracy "?!" #D9A21B · Mistake "?" #E8590C · Miss "×" = Mistake · Blunder "??" #C4321C. Marks are white (Good: green on its pale ground). A category is always shown with its symbol and its name, never by colour alone |
-| Move quality words | `-text` shades for the category names, ≥ 4.5:1 on white, ground and fill: Great #2274A9, Best/Excellent #007D64, Good #587468, Book #886848, Inaccuracy #856B00, Mistake/Miss #9D6100 (Brilliant and Blunder use the icon colour) · `-mark` shades for graph dots only, ≥ 3:1: Inaccuracy #A98800, Mistake/Miss #C67A00 · `--q-*-tint` pill backgrounds (the icon colour at 8% on white) · `--q-checking` #8B8B90 (a tried move being checked) |
-| Board | wood `--board-wood-l` #F0D9B5 / `--board-wood-d` #B58863 on every big board and every picture of a position without colours of its own · last move on wood #F4D472 / #D2A542 · `--board-dest` rgba(42,27,18,.24) (legal-move dots and rings) · cburnett pieces · every picture of a position, the Continue card on Home included, is wood |
-| Board badges | `--badge-mark` #fff (mark and ring), `--badge-border-width` 1.5px, `--shadow-badge`, `--shadow-callout` (the Brilliant name tag) |
-| Radius | `--r-control` 12 (fields, segmented, chips, small buttons) · `--r-button` 14 · `--r-card` 16 · `--r-ledge` 18 (cards) · `--r-box` 20 (top of a sheet) · `--r-board` 12 · `--r-badge` 8 (small badges) · circles round · `--r-pill` only for the menu capsule, its selected item and the stepper |
-| Floating capsules | `--tabbar-height` 70, `--tabbar-item` 58 · `--stepper-height` 72 (66 below 760 high) · `--stepper-next` 60 (56) · `--stepper-gap` 12 (10) · `--float-clearance`, `--stepper-clearance` (room a list leaves so its last row clears a capsule) |
-| Spacing | 4px scale · page edge `--gutter` 20 · side rail `--rail-width` 88 |
+| Hub title (`LargeTitle`: Home, My Games, Mirror, Board) | Fraunces 34/40 600, letters rise in one by one |
+| Other screen titles (`.t-large-title`: Settings, Connect, Courses, Licenses, Privacy, full-screen messages) | Fraunces 28/34 600, no animation |
+| Title of a screen with Back (`.t-nav-title`: Game Review, Analysis, Mirror play) | 17/24 600 |
+| Section title (Home: Continue, Your ratings, Recent games) | 20/24 500 |
+| Group title (Settings, Mirror, My Games by month, text pages) | 17/24 600, sentence case |
+| Card title (Continue, Review any game, Mirror status) | 20–22 600 |
+| Row label | 17/22 500; value at the trailing edge 17 400 `--text-3` |
+| Body (`.t-body`) / caption (`.t-caption`) | 15/22 · 13/18 |
+| Move title (`.t-move-title`) / summary figure (`.t-stat`) | mono 24/32 600 · mono 24 500 |
+| Primary / secondary button | 17/22 600 · 15/20 600 |
 
-## Contrast (WCAG AA)
+- Letter spacing 0 everywhere (large titles −0.01em). `font-variant-numeric: tabular-nums`
+  throughout. The app is English only (`src/i18n/messages/en.ts`).
 
-`src/styles/contrast.test.ts` reads the values from `tokens.css` (following `var(...)` to the
-real value) and fails if a pair falls below its threshold, on all three grounds: white,
-`--ground` and `--fill`.
+## 4. Spacing, radii, heights
 
-- **Passing:** all text, the deep green, danger and positive colours, every category name (4.5) ·
-  `--border-strong`, switches, the checking dot, every quality dot on the graph (3) · the selected
-  menu item and pill, the accuracy chip, W/L/D chips (4.5).
-- **White on the green primary button: 3.23:1**, enough for large bold text, so the primary
-  button's word is 19/800 and the review's Next 20/800 (owner, 2026-12-01). The selected tab's line
-  is the deep green (the accent is 3.00:1 on the cream ground).
-- **Graphics threshold only (3:1):** the white marks on Great 3.53 and Good 3.62. A badge always
-  sits next to its category name in the panel, and the board has an aria-label.
-- **Icons below 3:1 on white, kept as the live app's colours (owner's decision):** Inaccuracy
-  2.30, Excellent 2.59. The name beside them carries the meaning.
-- **Exempt under WCAG:** the brand name in the logo, disabled buttons, the decorative `--hairline`.
-- **Kept by the owner although below AA:** board coordinates 2.06:1.
+- A 4px grid. Groups sit `--group-side` 16 from the screen's sides, padding 16 inside (14 on a
+  short phone). Section titles 20 above, 8 below, 4 in from the group's edge. `--gutter` 20 for
+  headers and anything that is not a group.
+- Radii: groups `--r-group` 16 · buttons and fields `--r-control` 12 · boards and board pictures
+  `--r-board` 12 · chips and small marks `--r-badge` 8 · pills `--r-pill` (the chosen tab, the
+  menu capsule) · circles stay round.
+- Rows in a group are at least 56 high. Every main button is 50, every secondary 44 (the review bar's
+  Next follows its bar, 56/52). Fields 48–50. **Every tap target is at least 44×44** (anything drawn smaller extends its
+  target with `.tap-area` or a pseudo-element).
 
-## Type
+## 5. Components
 
-**Nunito Sans** (`@fontsource-variable/nunito-sans`, OFL-1.1), one latin variable file of 31 KB,
-self-hosted (`src/styles/fonts.css`), never loaded from Google.
-`--font`: 'Nunito Sans Variable', 'Nunito Sans', Inter, system-ui, sans-serif.
+- **Group** (`Group` in `GroupedList.tsx`): title 17/600; a white group with `--group-edge`,
+  radius 16, padding 0 16; rows (`Row`, `SwitchRow`, `ControlRow`) split by hairlines; a row may
+  carry a 36px icon chip; a note under the group, 13 `--text-3`. Hover and the focus ring are one
+  rounded pill inside the group, 8 out from the content; a tap shows no ring (keyboard only). Used
+  by Settings, Mirror, Licenses, Privacy and the Analysis settings sheet. **The old full-width
+  list is gone.**
+- **Text groups** (Privacy, Add to Home Screen): a title like a group's, then the text in a white
+  group, padding 14/16.
+- **Choice lists** (Settings: Appearance, Depth · Analysis: Time per move · Mirror: Level): the app's
+  own list (`ChoiceList.tsx`) in place of a `<select>`, the same in every browser; its trigger
+  lies over the whole row. A white panel, corners 16, under the row's trailing end (above it when
+  there is no room), each choice 44 high with a checkmark; motion and keys in section 6.
+- **Buttons** (one system, 2026-12-06, `base.css`): the device's own font (the owner's choice),
+  tuned for labels: a hair tighter (`--button-tracking` -0.01em), figures lined up, no wrapping ·
+  corners `--r-button` 12 on every button · `.btn-primary` 50 high, `--primary` with white words,
+  17/600, one per screen · `.btn-secondary` 44 high, a quiet grey fill (`--button-2-bg`) with
+  `--text` words, 15/600 (no heavy outline, so blue stays on the one main action) · My Games'
+  Analyze is the secondary button in small (32) · a destructive button (the confirm sheet) is
+  `--danger-fill` with white words in both themes · **states:** hover and press a step deeper
+  (`--primary-pressed`, `--button-2-pressed`), press also shrinks to 0.97 (with reduced motion only
+  the colour changes) · keyboard focus the blue `--focus-ring`, 2 out · disabled a flat grey
+  (`--button-disabled-bg`, words `--button-disabled-text`), never a faded blue, which reads as
+  half-on · busy (`aria-busy`) a small spinner before the words, the button's colour kept, an icon
+  in it stepping aside (Connect, Review game, Play Mirror) · Back (`BackButton`) is a 40 circle on
+  `--back-bg`.
+- **Segmented control** (Mirror: Play as, Mode · Connect: the site): a grey `--fill` track; the
+  chosen segment is a small white group with `--group-edge` and its word at 600 (the others 500
+  `--text-2`), so the choice reads by shape and weight, not colour alone. 40 / 34 high; a 44
+  target that reaches up and down only.
+- **Tabs** (`Tabs`): text tabs 15/500, the chosen one 600 with its pill or underline · `pills`
+  variant (My Games filter) as flat pills · arrow keys, Home and End move between tabs.
+- **Tab bar** (`TabBar`, under 1024 wide): Home / Games / Mirror / Board on frosted glass
+  (`--glass-bg`), 70 high; the chosen tab a pale blue pill (`--accent-tint`), icon and word in `--accent-deep` (the rail
+  the same); solid when less
+  transparency is asked for. **Side rail** (`SideRail`, 1024 and up) replaces it.
+- **Step bar** (`Stepper`): a floating capsule 72 high (66 on short phones); the round Next 60 (56)
+  is the board screens' primary button. From 1024 wide it is a flat bar at the foot of the right
+  column.
+- **Bottom sheets** (`ConfirmSheet`, Analysis settings, Mirror time control, shortcuts): a modal
+  `<dialog>`, focus kept inside, Escape or a tap above it closes. The settings sheet is on
+  `--ground` with white groups inside, a Fraunces 22 title and a round white close button.
+- **Fields** (Connect, Board): a white group with `--group-edge`, or `--fill` inside a white group,
+  radius 12, 48–50 high; errors under the field (`role="alert"`).
+- **Result chip W/L/D** (`ResultChip`): at the end of the row on Home and Board, at the picture's
+  corner on My Games; the result is read out before the names.
+- **The user's game rows** read "vs opponent" with a 10px square of the colour played (read out
+  "as Black"); other people's games show both names.
+- **States:** loading = placeholder rows that breathe (still with reduced motion) or "Searching…" ·
+  empty = a white group with a 600 line and a 13 hint centred in it · an error the app cannot go
+  past = `MessageScreen` (board picture, large title, text, one button at the foot) · analysis
+  failed = a retry button in the panel.
+- **MiniBoard:** a still board from a FEN as SVG, cburnett pieces, wood colours, last move
+  highlighted, no coordinates, no shadow.
 
-- Its digits are all 0.6 em wide already, so figures line up without a second font;
-  `font-variant-numeric: tabular-nums lining-nums` is set for the whole app anyway.
-- ½ – · − … × ✓ ★ are in the file (✓ and ★ are added to the unicode-range by hand); → is not and
-  comes from the system font.
-- Weights: **800** page titles, the logo, card titles, stats, the move title, board-screen titles,
-  primary buttons, the selected tab · **700** secondary buttons, player and game names, section
-  headings, overlines, tabs, menu words, category names, evaluations · **600** secondary labels ·
-  **400** body text.
-- No letter-spacing anywhere except uppercase overlines (`.t-overline` 12/700, +0.06em).
-- `body` 15/22. Scale (`.t-*` in `base.css`): large-title 28/34 800 · card-title 21/26 800 ·
-  section 17/22 700 · headline 17/22 800 · nav-title 18/24 800 · move-title 27/32 800 ·
-  stat 24/30 800 · tabs 15/20 700 · body-lg 17/24 · row, body 15/22 · label 14/20 ·
-  caption 13/18 · overline 12/16 700 · tab 11/13 700.
-- Moves (SAN) at least 15px, upright. The app is in English only; Thai letters in a player's
-  name use the device's own font.
+## 6. Motion
 
-## Screen sizes
+Light and meaningful, in CSS and the browser's View Transitions; no animation package. Tokens:
+`--ease-out` · `--ease-settle` (a small settle) · `--motion-press` 120 · `--motion-enter` 420 ·
+`--motion-page` 240 · `--motion-pill` 380 · `--motion-leave` 200 · `--motion-appear` 280 ·
+`--motion-swap` 200 · `--motion-menu` 200. **Every change moves (2026-12-06):** nothing that opens, closes, appears or
+changes in place does so as a jump.
 
-Designed at 390×844; checked at 375×667 (iPhone SE), 375×812, 430×932, iPad 820×1180 both ways
-and 1280×820. Top and bottom spacing follow the safe areas. Board screens never scroll as a
-whole; Home scrolls only when its content does not fit; Settings scrolls at every height.
-Content is at most 560 wide (640 on an iPad), centred.
+- **Changing screens** (tab bar, rail and in-screen links via `viewTransition`): the old screen
+  fades out in 90ms, the new one rises 12px. **The chosen tab's pill glides** to its new place
+  (`tab-pill`, `rail-pill`) while the bar stays put. **Back:** the earlier screen settles down from
+  12px above (`data-vt=back`). Taps are not taken during a transition, so it is kept short.
+- **Arriving:** hub titles' letters rise in 28ms apart (`LargeTitle`, read out as one word) · lists
+  ease in row by row (`.stagger`, the first 8 rows 40ms apart, `backwards` fill so finished rows
+  never cover a tap target) · Home's Continue group rises 16px · Home's graph draws left to right,
+  then its turning points pop · the results bar grows from the left · Mirror's steps fill one by
+  one · the review's quality card fades in on every move (a fade only, no slide).
+- **Sheets** (`useSheet.ts`, `.sheet-motion`): rise from the bottom edge when they open and sink
+  back when they close (200ms, a little faster than they come). Escape, a tap above the sheet and
+  its own buttons all close it the same way.
+- **In place:** a tab's content (Review, Analysis, the My Games filter) fades in with a 4px rise
+  (`useSwapMotion.ts`, the element stays, so scroll and focus are kept) · a message that appears
+  after the screen is up (the sync banner, errors, Mirror's result and notes, the Mirror profile
+  once built) fades up 6px (`.appear`) · the "couldn't save" note drops in from above · the
+  promotion choice unfolds from the square the pawn reached.
+- **A board arriving** (review, analysis board, Mirror play; `ReviewBoard` `data-arriving`): the
+  board fades in at its full size (its size and place never change), then its pieces drop the last few pixels into place in four bands from
+  the top row down (0.9 s in all; `translate`, so chessground keeps placing the pieces).
+  The board starts on its own position: nothing slides over from the opening position.
+- **Choice lists** (Settings, Mirror setup, the board settings; `ChoiceList.tsx`, the app's own
+  list in place of a `<select>`, so it moves in every browser): it grows out from under the row as
+  it opens (above the row when there is no room below) and fades back as it closes (200ms). A
+  select-only combobox: arrows, Home, End, Enter, Escape and Tab; a tap outside closes it.
+- **Privacy and Licenses:** the title and each section ease in one after another, short
+  (`.stagger-short`, all there within 0.5 s); no letter-by-letter title on a page of reading.
+- **Connect (the first screen):** the board picture lands with a small settle, the title's
+  letters rise (`LargeTitle`), then the words and the form come up · switching Lichess / Chess.com
+  eases the username label over · the field's focus ring closes in from 6px out · Continue and
+  "Paste a PGN instead" change screen with the View Transition.
+- **Figures:** accuracies count up from 0 and ratings from their previous value in 0.9 s when they
+  come into view (`CountFigure.tsx`, the app's own code).
+- **Interaction:** buttons shrink to 0.97 · the chosen tab icon pops · Analyze fills as the
+  analysis runs · switching Light/Dark crossfades (`data-vt=theme`) · pieces slide, quality badges
+  pop in 160ms (no overshoot).
+- **Reduced motion** (`prefers-reduced-motion`): nothing slides, shrinks or counts; screen changes
+  and arriving content still show as short fades (≤ 240ms), and so do sheets, tab content and new
+  messages. Browsers without View Transitions
+  switch at once.
 
-- **Below 1024 wide:** the floating bottom menu.
-- **1024 and wider** (computers, iPad landscape): a left side rail replaces the bottom menu, and
-  board screens use three columns (see "Big screens").
+## 7. Layout and screen sizes
 
-## The board: one size on every screen
+- Designed at 390×844. **Every phone screen fits without scrolling as a whole**, except Courses,
+  Settings and the text pages under Settings; My Games scrolls its list only; Home scrolls when it
+  does not fit; Mirror scrolls, and on phones under 760 tall Play Mirror sits at the end of the
+  page instead of floating over the choices. Test sizes: 390×844, 375×667, 375×812, 430×932, 820×1180, 320×568 and 1280×820.
+- **Short phones (under 760 tall):** a lower header, closer section titles, Home's graph 84, the
+  step bar 66; Board leaves out Recently reviewed on a phone; Analysis shows two suggestions.
+- **Hub screens** (the menu, no Back): Home, My Games, Mirror, Board. **Task screens** (Back, no
+  menu): the review, Analysis, Mirror play, Settings.
+- **Wide screens, 1024 and up** (iPad landscape, desktop): the side rail replaces the tab bar;
+  content up to 1040 wide in **two columns under one title**: Home (Continue | ratings + recent
+  games) · My Games (Last 20 games, 340 | filter + list) · Board (Review any game + rows | Recently
+  reviewed) · Mirror (status + Play | Game + Mirror groups) · Settings (Accounts + General |
+  Analysis + About). Focus order follows the phone order. Other screens stay at most 560 wide.
+- **Board screens in two columns** (900 wide and up, or a phone on its side): the board on the
+  left, a right column with the header, panel, move table and step bar; from 1024 the right column
+  is a full-height white sheet, 420 wide (360 when narrower).
 
-Every big board (review, Analysis board, Mirror play) uses `--board-size` from
-`src/styles/board.css`; no screen sizes its board itself. The size depends on the screen only,
-using the review's limits (the screen with the most under its board), rounded down to a multiple
-of 8:
+## 8. The board
 
-- phones: `min(min(width, 640) − 2×10 − 10, height − top − 366 − bottom)` (334 instead of 366
-  below 760 high);
-- two columns (900 wide and up, or a phone on its side):
-  `min(height − top − bottom − 2×32, width − 2×20 − right column − 32 − 10)`;
-- 1024 and up: `min(height − 2×16 − 2×32, width − 88 − right column − 2×20 − 32 − 10)`, the right
-  column 420 (down to 360 on narrower screens).
+- **One size on every screen:** `--board-size`, worked out once in `src/styles/board.css` (review,
+  Analysis, Mirror play). **No screen sizes its board itself.** The formula depends on the screen
+  size only, with the review as the ceiling. Every screen keeps the same room: a 10px eval bar slot
+  left of the board, a 32px row above it, a 44px header and, on phones, `--above-board` (109, 89 on
+  short phones), so the board's top and left edges do not move between screens. Measured: 390×844
+  360 · SE 296 · 375×812 344 · 430×932 400 · iPad portrait 608 · iPad landscape 648 · 1280×820
+  688. Checked by `node scripts/measure-boards.mjs` and `one-board-size.spec.ts`.
+- **Colours:** wood `--board-wood-l/d` on every board, the last move in yellow · cburnett pieces ·
+  move destinations `--board-dest`.
+- **Coordinates** (big boards only): a–h at the bottom-right of the last rank, 1–8 at the top-left
+  of the first file, in the opposite square's colour, 2.7% of the board.
+- **Eval bar:** vertical, against the board's left edge, 10 wide; on phones the review and
+  Analysis show a horizontal bar above the board (`EvalLine`) with its figure in `--eval-black`.
+  **Player rows:** 32 high against the board, colour dot, name 600, rating 400, clock in mono.
+- **Board badges** (`BoardBadge.tsx`): a coloured circle at the top-right corner of the move's
+  destination square, white symbol (Good green on a tint), 1.5 white rim, a small shadow. **Their
+  shape and place are kept**; Best is a star, Book and Brilliant are drawings, the Brilliant name
+  strip stays. Not to be redesigned.
+- **Arrows:** the best move and the threat on Analysis, each switched in the settings sheet (the
+  review's Best arrow with Show). **Trying a move** on the review and Analysis (`tryLine.ts`) is
+  checked by the engine, with a spinner while it checks.
 
-Every screen keeps the same room around the board: a 10px slot on the left for the evaluation bar
-(empty where there is no bar), a 32px row above it (player strip, or the opening name and
-evaluation on the Analysis board) and a 44px header, so the board's top and left edges sit in
-the same place on every screen. Measured: 390×844 → 360 · 375×667 → 296 · 375×812 → 344 ·
-430×932 → 400 · 820×1180 → 608 · 1180×820 → 648 · 1280×820 → 688 · 1440×900 → 800
-(`scripts/measure-boards.mjs`, `e2e/one-board-size.spec.ts`).
+## 9. Screens (summary)
 
-## Navigation
+- **Home:** large title + round account button (Settings) · Continue (white group: the game, a
+  headline that speaks to the user, where the review stopped, the split Black/White graph with
+  three turning points marked by shape, turning-point chips, two accuracy cells, Continue review) ·
+  Your ratings (three columns, saying what the change is measured against; a tap switches site) ·
+  Recent games.
+- **My Games:** large title + account line · Last 20 games (results bar + counts) · filter All /
+  Blitz / Rapid / Bullet / Others · groups by week and month; a row: final-position picture 52
+  with the result at its corner · vs opponent · opening · time class · date · accuracy · Analyze.
+- **Board:** Review any game (one field for a link or PGN) · Analysis board and Find a player in
+  one group · Recently reviewed · Find a player as its own view.
+- **Game Review:** tabs Move / Summary / All Moves · eval bar, player rows, board, quality card
+  ("d5 is inaccurate"), move strip · Show / Best / Flip / Next · Summary: accuracies, the graph
+  (tap or drag to a move), turning points.
+- **Analysis:** tabs Suggestions / Move / Moves · plain words for who is ahead + whose move · up to
+  three suggestions in one white group (mono score, mono first move, Best move / Good / Weaker tag;
+  a tap plays it) · the settings button opens the sheet (On the board, Engine, General).
+- **Mirror:** status (name · site, confidence, a four-step bar) · Game (Play as, Time control,
+  Mode) · Mirror (Auto-adjust, Analyse games) · Play Mirror kept above the menu. **Mirror play:**
+  time·mode chip, player rows with clocks, the "Your move" banner, the moves (the newest as a white
+  chip), Take back / Offer draw / Resign.
+- **Settings:** Accounts · General (Appearance, Sound) · Analysis (Engine, Depth) · About (Add to
+  Home Screen, Version, Contact, Privacy, Licenses). **Connect:** board picture, large title, the
+  site as a segmented control, the username field, Continue at the foot. **Courses** (not in the
+  menu): white covers, the course word in Fraunces in its colour, "Coming soon".
 
-- **Hub screens** (the menu, no back button): Home, My Games, Mirror, Board (`/search`).
-  **Task screens** (a back button, no menu): the review, the Analysis board, Mirror play,
-  Settings. Courses is out of the menu while every course is "coming soon".
-- **Bottom menu** (`TabBar`): a white capsule 70 high, 1.5px `--ledge` edge all round, no shadow,
-  14 from the sides, at most 440 wide, centred. Four items, 58 high: Home, Games, Mirror, Board.
-  Icons 25 (stroke 2.0), words 11/700 `--text-2`; the selected item on `--accent-tint` with icon
-  and word in `--accent-deep` (stroke 2.4).
-- **Side rail** (`SideRail`, 1024 and up): white, 88 wide, full height, a hairline on its right;
-  the short wordmark "c.me" (15/600, the dot in the accent) at the top, then the same four places
-  as 56×56 squares, radius 14, icon 22. The selected one is chosen by section, not by address:
-  review → Games, Analysis → Board, Mirror play → Mirror, Settings → Home. Not shown on the
-  connect and open-a-link screens.
-- **Keyboard shortcuts** (`src/ui/app/shortcuts.ts`, the review and the Analysis board, every
-  size): next → j n · previous ← k p · first Home ↑ · last End ↓ · f flip · Esc leaves a tried
-  line (review) · ? opens the list (`ShortcutsHelp`). Off while typing in a field or while a
-  sheet or dialog is open.
+## 10. Accessibility
 
-## Shared components (`src/ui/components`, `src/ui/board`)
+- **Contrast:** `src/styles/contrast.test.ts` reads the tokens (following `var()` to the value)
+  and checks every pair in light and dark: text at least 4.5, meaningful lines and icons at least
+  3. Exceptions: the locked quality icons (Inaccuracy 2.30 and Excellent 2.59 on white, always
+  beside their word), board coordinates, decorative hairlines and disabled buttons.
+- **axe-core** (`e2e/a11y.spec.ts`): WCAG 2.1 A/AA on every screen at 390×844 and 1280×820, and
+  the main screens in dark mode.
+- A visible focus ring everywhere (`--focus-ring`); the whole app works by keyboard; a row reached
+  with Tab is scrolled clear of the tab bar (`scroll-padding-bottom`). Shortcuts
+  (`src/ui/app/shortcuts.ts`): → j n next · ← k p previous · Home ↑ first · End ↓ last · F flip ·
+  Esc leaves a tried line · ? the list of shortcuts.
+- The move on the board is read out after every step (`aria-live`); spoken names contain the words
+  shown (WCAG 2.5.3); every visible control does something real and has a test.
 
-- **Card** (`.ledge-card`): white, a flat 1.5px `--ledge` edge all round, radius 18, no shadow.
-  Used for things you tap or single pieces of content (Home cards, Board entries, Settings groups,
-  ratings, the search field); never on the sheet under a board, player strips or the graph.
-- **Icon chip** (`.icon-chip`): `--chip-bg`, accent icon at 55% of the chip, stroke 2.3; large 46
-  (radius 15) on Board, small 36 (radius 12) in Settings, amber for the Mirror entry.
-- **Group card** (`GroupedList.tsx`, `card`): a group as one card, rows at least 56 high:
-  chip 36, name 16/700, value 15/600 `--text-2`, 1.5px rules. `SwitchRow` is a real checkbox with
-  `role="switch"`; the whole row flips it.
-- **BackButton**: a 40 circle on `--back-bg`, arrow 22, stroke 2.6, 44 touch area.
-- **Tabs** (`Tabs.tsx`): text tabs, full width, 44 high, a hairline under the row; 15px, the
-  selected one `--text` 800 on a 4px accent line, the others `--text-2` 700; arrow keys,
-  Home and End move between them.
-- **Segmented**: a white row with a 1.5px `--border-strong` outline, radius 12; the selected
-  segment ink with white text; 14/600; large 36, small 32; colour changes in 150ms; an invisible
-  44-high touch area reaches above and below each segment, never sideways.
-- **Stepper** (`src/ui/review/Stepper.tsx`): a capsule like the menu, 72 high (66 on short
-  screens); 48 buttons with 24 icons; next is a 60 accent circle (56 on short screens) with a 4px
-  ledge and a white 28 arrow. Holding a button repeats. On 1024 and up it is a flat bar at the
-  bottom of the right column instead of a floating capsule.
-- **Sheet under the board** (`ReviewScreen.module.css`): white, top corners 20, from just under
-  the player strip to the bottom of the screen; tabs, then a panel that takes all the height the
-  board leaves and scrolls inside itself when needed; the page never scrolls.
-- **Player strip** (`PlayerRow.tsx`): 32 high, against the board: a colour dot, title, name 700,
-  rating 600 `--text-3`, captured pieces (cburnett 16, overlapping) with "+N" when ahead in
-  material, the clock on the right. Mirror play uses it with a live clock (22/700 in a 32-high
-  box, radius 12; the side to move on `--primary`).
-- **Evaluation bar** (`EvalBar.tsx`): vertical, 10 wide on every screen, against the left of the
-  board with no gap, as high as the board; its outer corners and the board's join as one shape
-  (radius 12); a 1.5px `--ledge` edge outside. Length is White's expected score; a mate fills it;
-  White's side is at White's end of the board; 300ms ease-out; at 50% and 0.45 opacity before
-  analysis. The numbers live in the Move panel, not on the bar.
-- **Board coordinates** (big boards only): about 2.7% of the board, a–h in the bottom-right
-  corner of the bottom row, 1–8 in the top-left corner of the left file, in the colour of the
-  opposite square; they follow the orientation and sit under the badges.
-- **Move badges** (`BoardBadge.tsx`): at the top-right corner of the current move's destination
-  square, a circle 41% of a square, 5% in from the edges, white 1.5 ring, `--shadow-badge`, above
-  the piece, never clipped by the board's edge. Every category has a badge on the board. In move
-  lists only Brilliant, Great, Inaccuracy, Mistake, Miss and Blunder get an 18px badge (Book only
-  on the first and last book move). Animation: once, only when stepping forward one move; a pop
-  of 160ms ease-out; Brilliant first shows a white name tag ("!!" and "Brilliant") over the square
-  for about a second, then the badge. Web Animations only; off with reduced motion.
-- **Category pill** (Move panel): 30 high, a 20 circle in the icon colour with the white mark,
-  the name 14/700 in its `-text` shade on its `--q-*-tint`; grey while a move is being checked.
-- **Summary**: both accuracies, then the evaluation graph (on `--fill`, radius 12; tap or drag to
-  go to a move), then up to three turning-point chips.
-- **All Moves** (`MoveTable`, `compact`): move number | White | Black, 32-high rows, the current
-  move on `--fill` at 600; it always scrolls by whole rows so no row is cut in half.
-- **Try your own move** (review, once analysed): drag a piece, or tap it and tap a square. Legal
-  squares show a dot (empty) or a ring (capture) in `--board-dest`; an illegal move springs back;
-  a promotion opens a four-piece list in the pawn's file. Another move than the game's starts a
-  line: a "Your line · from move 8" bar with "Back to game" replaces the tabs; while the engine
-  checks, a grey turning ring sits in the badge's place; the result shows the usual badge and, for
-  the first move, "Better than / As good as / Worse than the game move" and the best reply.
-  Nothing of a line is saved.
-- **MiniBoard**: a still SVG board from a FEN, cburnett pieces, last move highlighted.
-- **Every control**: hover; pressed fades to 0.6 and back in 150ms; a 2px `--text` focus ring 2px
-  away, shown for the keyboard only; disabled 0.4; touch target at least 44×44 (`.tap-area` adds
-  an invisible one around smaller drawings). Exceptions: All Moves rows (32) and the e-mail link
-  inside a sentence on Privacy.
+## 11. Rules for further work
 
-## Screens
-
-- **Home**: a 60-high header with the wordmark "chessby.me" (23/800, the dot in the accent; the
-  page's `h1`) and a settings button. Then the **Play your Mirror** card (the 84 espresso Mirror
-  tile with a caramel knight and its cream mirror image, title 21/800, one line, the "Play Mirror" primary
-  button and a line under it read from what is stored: analysed games, level, Serious games
-  played) → **Continue review** (mini board 76, "Paused at …", accuracy, a progress bar) →
-  **Your ratings** (three equal cards: name, 24/800 figure, ▲/▼ change; tap to switch site) →
-  **Recent games** (one card, three rows: W/L/D chip, players 15/700, opening · date) and "See all".
-- **My Games** (2026-12-01): title and account line · **Last N games** (up to 20 of the user's
-  newest games on the device: a won / drawn / lost bar and the counts; not shown without games) ·
-  filter pills All / Blitz / Rapid / Bullet / Others · groups by date (overlines) · one card
-  per game: a 60px picture of the final position with the W/L/D at its corner, "White – Black"
-  16/800, opening · date, a time-class chip and, once reviewed, the accuracy chip; a chevron, or
-  an **Analyze** button (white, outlined, 32 high, 44 touch area) that shows progress.
-- **Board** (`/search`, 2026-12-01): title · **Review any game** (22/800, a line, one field for a
-  Chess.com or Lichess link or a PGN, the "Review game" primary button; a link is fetched from its
-  own site only, anything else is read on the device) · **Analysis board** (a 96px picture of the
-  start, radius 10, sized by its card, not by `--board-size`) · **Find a player** (icon chip, opens
-  the player search on its own view, Back returns) · **Recently reviewed** (the last two games
-  opened in the review; only when there are some; left out on a short phone).
-- **Review** on a phone or upright iPad (2026-12-01): header (back, title, Depth pill, share) ·
-  tabs Move / Summary / All Moves · the evaluation across the board (figure in White's part) ·
-  player strip · board · player strip · the **quality card** in the move's tint (large badge,
-  "Re1 is Excellent", the evaluation after the move, win chance and the move the engine preferred)
-  · the **move strip** (held arrows, the move on the board in a chip with its badge, underlined in
-  the deep green; a tap, or sliding the strip, puts the move nearest its middle on the board at
-  once, with the card, badge, Show arrow and evaluation following; the card keeps one height, 99
-  or 71 on a short phone, so the strip never moves under the finger) · the foot:
-  **Show** (the engine's best move as an arrow and a ring, again to hide), **Best** (as on
-  chess.com: plays the engine's best move in place of the game move, with its star badge, the card
-  "Nh6 is Best" and the evaluation, from the analysis already made; while it is shown the green
-  button is **Resume**, back to the game move, and Best is greyed, as it is at the start and when
-  the game move was already the best; a move made from there becomes the reader's own line),
-  **Flip**, and a green **Next** (20/800). Summary and All Moves take the
-  card's place. Wide screens keep the right column.
-- **Analysis board** on a phone (2026-12-01, for beginners): a line of help (the opening once
-  there are moves) · the evaluation across the board, the plain words ("White is slightly ahead":
-  equal under 0.3, slightly to 1.0, clearly to 2.5, winning beyond, mate in N) and whose move it is
-  · the board · **Engine suggestions**, one card per line (up to 3): the figure, the first move
-  17/800 with its tag (Best move; Good within 0.5 of a pawn of it; Weaker), "then …" in one grey
-  line; a tap plays the first move. The floating stepper never covers a card. Wide screens keep
-  the tabs Move / Lines and the move table; a settings sheet (arrows, engine, time per move).
-  Since the owner's review (2026-12-01) a phone has tabs **Suggestions / Move / Moves** above the
-  evaluation: Suggestions is "Tap to play the first move" and one-line cards (two on a short
-  phone), Move the opening and the Move panel, Moves the move table; nothing scrolls.
-- **One board place on a phone** (owner, 2026-12-01): the review, the analysis board and Mirror
-  play lay what is above the board in one room (`--above-board`, 109; 89 on a short phone), so the
-  board is the same size and in the same place on all three. Mirror's moves sit above its top
-  strip.
-- **Mirror setup** (`/mirror`, a hub): a status card (name · site, how close the Mirror is, a
-  four-step bar at 10 / 30 / 100 analysed games, built from / import line); a **Game** group
-  (Play as, Time control opening a sheet of six times, Mode Practice / Serious); a **Mirror** group
-  (Auto-adjust, Analyse games 15 / 30 / 100 / 200 with time estimates and what each would bring);
-  "Play Mirror" kept above the menu. Without an account: a Level (800–2700) and "Play".
-- **Mirror play** (`/mirror/play`, a phone since 2026-12-01): "Mirror" with the time control and
-  mode in a chip · player strips with clocks in neutral chips (the running one espresso) · the
-  board, centred · a banner of whose move it is ("Your move" in the green tint, "Your Mirror is
-  thinking…") · the moves · one line about the Mirror · Take back (Practice) / Offer draw / Resign
-  at the foot. No tab bar, no Mirror tile. The end of the game (result, reason, "From your book",
-  "A mistake like yours", Review / Share / Play again) takes the actions' place. Leaving a game in
-  progress asks first and counts as resigning.
-- **Settings**: back and title on one row; every group a group card with icon chips: Accounts,
-  General (Sound), Analysis (Engine, Depth), Storage, About (Add to Home Screen on iPhone/iPad,
-  Buy me a coffee when set up, Version, Contact, Privacy, Open-source licenses).
-
-## Big screens (1024 wide and up)
-
-Side rail | the board, centred in the space left | a white full-height column (420, down to 360)
-with a hairline on its left. In the column: a 56-high header, the panels without a card frame,
-the move table (always shown), and the flat stepper at the bottom. Hub screens keep their
-centred content beside the rail and no longer leave room for a bottom menu.
-
-## Icons
-
-- **App icon** (home screen, `public/icons/`): the white cburnett knight on a 2×2 board in the
-  board colours, square and opaque.
-- **Favicon** (`public/favicon.svg`, `icons/favicon-32.png`): "c." from the wordmark, the ink "c"
-  and the accent dot as Nunito Sans 800 outlines on a white square with radius 3.5 of 16, so it
-  reads at 16px and on a dark tab strip. Both from `node scripts/make-icons.mjs`.
-
-## Accessibility
-
-- `e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A and AA, contrast included) on every screen at
-  390×844 and 1280×820, with the Summary panel, the shortcuts list and Mirror play open: no
-  violations. axe cannot judge the board coordinates (kept at 2.06:1, above).
-- Checked by script at five sizes: every Tab stop shows a focus ring and is visible on screen; a
-  control reached with Tab is scrolled clear of the floating menu (`scroll-padding-bottom:
-  var(--float-clearance)` on the page and on the scrolling lists); no sideways scrolling at 320
-  wide; with reduced motion no transition or animation is left (chessground's piece animation is
-  turned off too).
-- The board has an aria-label naming the move and its category ("Board after 8... d5, a
-  mistake"); each step on the review and the Analysis board is read out through a hidden polite
-  live region, as are a tried move's result and Mirror play's status.
-- Moving pieces is by finger or mouse only; there is no keyboard way to make a move yet.
-
-## Motion
-
-Only pieces moving and state changes, 120–200ms ease-out: pieces 150ms, segmented 150ms,
-switches 200ms, the move badge 160ms, the Brilliant tag, the evaluation bar 300ms, and the turning
-ring while a tried move is checked. All of it is off under `prefers-reduced-motion`.
+- Components use tokens only; all user-facing text goes through `src/i18n`.
+- New groups use `Group` or the same white group with `--group-edge`; titles in sentence case.
+- A screen with a big board uses `--board-size` and `--above-board` only.
+- Every state is designed (loading, empty, error, success); motion where it means something, with
+  a reduced-motion alternative.
+- After a UI change: screenshots at phone, iPad (both orientations) and desktop
+  (`scripts/shoot.mjs`, `scripts/shoot-review.mjs`), a check against this file, the e2e tests.

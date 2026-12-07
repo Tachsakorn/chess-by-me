@@ -32,7 +32,18 @@ const screens: { name: string; open: (page: Page) => Promise<void> }[] = [
       await page.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor();
     },
   },
-  { name: 'Analysis', open: (page) => seed(page, '/analysis') },
+  {
+    name: 'Analysis',
+    open: async (page) => {
+      await seed(page, '/analysis');
+      // A phone opens on its three suggestions: they arrive when the engine has them, and ease in
+      // (2026-12-06), so the check waits for them instead of reading them half faded. (A wide
+      // screen opens on the Move tab.)
+      if ((page.viewportSize()?.width ?? 0) < 768) {
+        await expect(page.locator('#analysis-panel li')).toHaveCount(3, { timeout: 60_000 });
+      }
+    },
+  },
   { name: 'Mirror setup', open: (page) => seed(page, '/mirror') },
   {
     name: 'Mirror play',
@@ -61,7 +72,22 @@ const screens: { name: string; open: (page: Page) => Promise<void> }[] = [
 ];
 
 async function violations(page: Page): Promise<string[]> {
-  // Motion off, so a sheet or a piece is read where it ends, not half way.
+  // Motion off, so a sheet or a piece is read where it ends, not half way. Reduced motion still
+  // keeps short fades (Home's Continue group, a change of screen), so those are let finish first:
+  // read half way, faded text would count as low contrast. Twice, a moment apart: something that
+  // arrives a little later (Home's sync banner fading in once the update has failed, 2026-12-06)
+  // is let finish too. Endless ones (a spinner) are not waited for.
+  for (let round = 0; round < 2; round += 1) {
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+          .map((animation) => animation.finished.catch(() => {})),
+      ),
+    );
+    await page.waitForTimeout(300);
+  }
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -86,11 +112,35 @@ for (const size of sizes) {
   });
 }
 
+// Dark mode, chosen in Settings (2026-12-05): the redesigned screens read in dark, the review too
+// since its evaluation figure and Blunder word took dark-safe colours (owner's go-ahead).
+test.describe('a11y dark', () => {
+  // Dark is chosen in Settings › Appearance; Match device on a device set to dark.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cbm.theme', 'device'));
+  });
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+  for (const screen of screens.filter((s) =>
+    /^(Home|My Games|Board|Settings|Mirror setup|Review)/.test(s.name),
+  )) {
+    test(`a11y - ${screen.name} in dark has no WCAG A/AA violations`, async ({ page }) => {
+      await screen.open(page);
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+});
+
 test('a11y - a row reached with Tab is scrolled clear of the bottom menu (Home, phone)', async ({
   page,
 }) => {
   await seed(page, '/');
-  const row = page.getByRole('link', { name: /^Loss, EricRosen – ni5hu/ });
+  // Home settles first (2026-12-05): its rows ease in and its graph and figures arrive, which
+  // moves what is below them; the check is about where focus scrolls a still page.
+  await page.waitForTimeout(300);
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
+  );
+  const row = page.getByRole('link', { name: /^Loss, vs EricRosen[ ,]/ });
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
     if (await row.evaluate((el) => el === document.activeElement)) break;

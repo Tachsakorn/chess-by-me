@@ -197,7 +197,33 @@ test('sync - "Try again in a moment" is a button that asks the site again', asyn
   await page.clock.fastForward('01:05');
   await retry.click();
   await expect.poll(() => asked.length).toBeGreaterThan(before);
-  // On Home too.
+  // On Home, the sync banner (2026-12-06) says the site asked to wait, with Retry.
   await page.getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('button', { name: /Try again in a moment/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'asked us to wait' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry updating Lichess' })).toBeVisible();
+});
+
+test('sync - a failed update shows the banner on Home, and Retry asks the site again', async ({
+  page,
+}) => {
+  let fail = true;
+  const asked: string[] = [];
+  await lichessWithNewGames(page, 0, asked);
+  // Until Retry, every Lichess request fails (a later route wins; fallback hands it on).
+  await page.route('https://lichess.org/**', (route) =>
+    fail ? route.fulfill({ status: 500, headers: JSON_CORS, body: '{}' }) : route.fallback(),
+  );
+  await seed(page, '/');
+  const banner = page.getByRole('status').filter({ hasText: "Couldn't update Lichess" });
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText('Showing saved data.');
+  // The line above it keeps only the account.
+  await expect(page.getByText(/^Lichess · \S+$/)).toBeVisible();
+  const before = asked.length;
+  fail = false;
+  await page.getByRole('button', { name: 'Retry updating Lichess' }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(before);
+  // The update went through: the banner leaves, and the line says when updates come.
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByText(/Updates when you open the app/)).toBeVisible();
 });

@@ -5,31 +5,26 @@ import type { IconName } from './icons';
 import styles from './GroupedList.module.css';
 
 /**
- * A white list of rows with an optional uppercase heading and a note under it (UI v5). `card`
- * (v6, Settings): the rows in a ledge card inside the page margins instead, 56 high, each with an
- * icon chip.
+ * A white group of rows, its title in sentence case over it and a note under it (2026-12-05, after
+ * Home): Settings, Mirror, Licenses, Privacy and the analysis board's settings sheet. Rows are 56
+ * high; a row may carry an icon chip.
  */
 export function Group({
   title,
   note,
   children,
   className,
-  noteClassName,
-  card = false,
 }: {
   title?: string;
   note?: string;
   children: ReactNode;
   className?: string;
-  /** The note sits 16px in under Settings groups and flush under Search's (as drawn). */
-  noteClassName?: string;
-  card?: boolean;
 }) {
   return (
-    <section className={`${card ? styles.cardGroup : ''} ${className ?? ''}`}>
-      {title && <h2 className={`${styles.title} t-overline c-3`}>{title}</h2>}
-      <div className={card ? `${styles.card} ledge-card` : styles.group}>{children}</div>
-      {note && <p className={`${noteClassName ?? styles.note} t-caption c-3`}>{note}</p>}
+    <section className={className}>
+      {title && <h2 className={styles.title}>{title}</h2>}
+      <div className={styles.card}>{children}</div>
+      {note && <p className={`${styles.note} t-caption c-3`}>{note}</p>}
     </section>
   );
 }

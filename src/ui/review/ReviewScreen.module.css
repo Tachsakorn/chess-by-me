@@ -225,9 +225,10 @@
   min-width: 68px;
   padding: 2px 10px;
   border-radius: var(--r-control);
-  font-size: 22px;
+  font-family: var(--font-mono);
+  font-size: 20px;
   line-height: 28px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   color: var(--text);
 }
@@ -346,7 +347,7 @@
   color: var(--q-mistake-text);
 }
 .text-blunder {
-  color: var(--q-blunder);
+  color: var(--q-blunder-text);
 }
 
 /* ---- panels ---- */
@@ -467,7 +468,7 @@
 }
 .pill-blunder {
   background: var(--q-blunder-tint);
-  color: var(--q-blunder);
+  color: var(--q-blunder-text);
 }
 
 .eval {
@@ -481,9 +482,11 @@
 .line3 {
   margin-top: 2px;
 }
+/* "8... Nh6" never breaks between the move number and the move. */
 .best {
   color: var(--text);
-  font-weight: 800;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .retry {
@@ -577,6 +580,14 @@
 }
 .stepNext:active:not(:disabled) {
   background: var(--primary-pressed);
+}
+/* Nothing further: the app's disabled button (base.css), flat grey with grey words, not a faded
+   blue. Two class names so it wins over .pressable's dimming. */
+.stepNext.stepNext:disabled {
+  background: var(--button-disabled-bg);
+  border-bottom-color: var(--button-disabled-bg);
+  color: var(--button-disabled-text);
+  opacity: 1;
 }
 
 @media (hover: hover) {
@@ -893,16 +904,18 @@
   gap: 2px;
 }
 
-/* The quality card: a card (flat, drawn as .ledge-card in base.css) in the pale tint of the move's category (the category word in
-   its -text shade), white for the start and while the move is analysed. */
+/* The quality card: a group in the pale tint of the move's category (the category word in its
+   -text shade), white for the start and while the move is analysed. 2026-12-05, after Home: the
+   group radius and the hairline edge drawn inside; the clear border keeps its old size, so the
+   board above it keeps its own. It eases in for each move and each tab (keyed in ReviewScreen). */
 .qualityCard {
   flex: none;
-  border-radius: var(--r-ledge);
+  border-radius: var(--r-group);
   border: var(--card-border-clear);
   border-bottom-width: var(--ledge-width);
-  outline: var(--card-edge);
-  outline-offset: calc(-1 * var(--border-width));
+  box-shadow: var(--group-edge);
   background: var(--bg);
+  animation: card-in 200ms var(--ease-out) backwards;
   padding: 10px 12px;
   color: var(--text);
 }
@@ -966,9 +979,19 @@
 .cardTitle {
   flex: 1;
   min-width: 0;
+  display: flex;
   font-size: 18px;
   line-height: 24px;
-  font-weight: 800;
+  font-weight: 600;
+}
+/* The move keeps its whole name; the words after it take the ellipsis ("d5 is inacc…"). */
+.cardTitleMove {
+  flex: none;
+  white-space: nowrap;
+}
+.cardTitleRest {
+  min-width: 0;
+  white-space: pre;
 }
 .cardEval {
   flex: none;
@@ -976,13 +999,25 @@
   padding: 0 10px;
   border-radius: var(--r-control);
   background: var(--surface);
-  border: var(--hairline-thick);
+  border: var(--hairline);
   color: var(--text);
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   line-height: 1;
-  font-weight: 800;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
+}
+/* A fade only: the card never moves, so the move strip and the board around it stay put. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qualityCard {
+    animation: none;
+  }
 }
 .cardText {
   margin-top: 4px;
@@ -1054,7 +1089,7 @@
   background: var(--q-blunder-tint);
 }
 .qualityCard[data-tone='blunder'] .cardTitle {
-  color: var(--q-blunder);
+  color: var(--q-blunder-text);
 }
 
 @media (max-height: 759.98px) {

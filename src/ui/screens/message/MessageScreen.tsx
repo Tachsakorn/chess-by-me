@@ -6,7 +6,8 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /**
  * A whole screen that explains why the app cannot go on, with one way forward: the error screen
- * (Fable review A3-02) and the "cannot save" screen (A6-01). Laid out like Connect.
+ * (Fable review A3-02) and the "cannot save" screen (A6-01). Laid out like Connect; its parts
+ * ease in one after another (.stagger), as the lists do.
  */
 export function MessageScreen({
   title,
@@ -19,7 +20,7 @@ export function MessageScreen({
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} stagger`}>
       <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />
       <h1 className={`${styles.title} t-large-title`}>{title}</h1>
       <p className={`${styles.body} t-body-lg c-2`}>{body}</p>

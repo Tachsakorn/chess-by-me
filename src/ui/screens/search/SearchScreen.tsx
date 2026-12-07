@@ -23,6 +23,7 @@ import { MiniBoard } from '@/ui/board/MiniBoard';
 import { GameCard, GameRow } from '@/ui/screens/games/GamesScreen';
 import { RecentGames } from '@/ui/screens/home/HomeScreen';
 import type { SearchHandover } from '@/ui/screens/open/OpenGameScreen';
+import { LargeTitle } from '@/ui/components/LargeTitle';
 import styles from './SearchScreen.module.css';
 
 type View =
@@ -122,7 +123,7 @@ export function SearchScreen() {
     if (mine !== run.current) return;
     if (result.ok && result.games[0]) {
       await saveOpened(result.games[0]);
-      void navigate(reviewPath(result.games[0].id));
+      void navigate(reviewPath(result.games[0].id), { viewTransition: true });
       return;
     }
     const code = result.ok ? 'invalid-pgn' : result.error.code;
@@ -164,7 +165,7 @@ export function SearchScreen() {
       return true;
     }
     await saveOpened(result.games[0]);
-    void navigate(reviewPath(result.games[0].id));
+    void navigate(reviewPath(result.games[0].id), { viewTransition: true });
     return true;
   };
 
@@ -232,7 +233,7 @@ export function SearchScreen() {
       return;
     }
     await saveOpened(game);
-    void navigate(reviewPath(game.id));
+    void navigate(reviewPath(game.id), { viewTransition: true });
   };
 
   // A Chess.com link handed over without a question: opened as if Review game was tapped.
@@ -261,8 +262,8 @@ export function SearchScreen() {
   const finding = mode === 'find';
 
   return (
-    <Page mode="fixed">
-      <header className={styles.header}>
+    <Page mode="fixed" className={finding ? undefined : styles.twoColumn}>
+      <header className={`${styles.header}${finding ? ` ${styles.headerFind}` : ''}`}>
         {finding && (
           <div className={styles.back}>
             <BackButton
@@ -282,18 +283,20 @@ export function SearchScreen() {
         {noAccount && !finding ? (
           // Without an account Home is not there: Settings is reached from here (B4-03).
           <div className={styles.titleRow}>
-            <h1 className="t-large-title">{text.search.title}</h1>
+            <LargeTitle>{text.search.title}</LargeTitle>
             <SettingsButton label={text.settings.title} />
           </div>
         ) : (
-          <h1 className="t-large-title">{finding ? text.search.findPlayer : text.search.title}</h1>
+          <LargeTitle key={finding ? 'find' : 'board'}>
+            {finding ? text.search.findPlayer : text.search.title}
+          </LargeTitle>
         )}
       </header>
 
       {!finding && (
         <div className={styles.board}>
           {/* Review any game: one field for a link or a PGN, one primary button. */}
-          <div className={`${styles.reviewCard} ledge-card`}>
+          <div className={styles.reviewCard}>
             <form
               aria-labelledby="review-any"
               className={styles.reviewForm}
@@ -343,7 +346,7 @@ export function SearchScreen() {
                 />
               </div>
               {shownError ? (
-                <p id="review-error" role="alert" className={`${styles.error} t-caption`}>
+                <p id="review-error" role="alert" className={`${styles.error} t-caption appear`}>
                   {shownError === 'unsupported'
                     ? text.search.pgnUnsupported
                     : shownError === 'tooLong'
@@ -367,12 +370,13 @@ export function SearchScreen() {
                   <p className={`${styles.note} t-caption c-2`}>{text.search.searching}</p>
                 )}
                 {view.kind === 'message' && (
-                  <p className={`${styles.note} t-caption c-2`}>{view.text}</p>
+                  <p className={`${styles.note} t-caption c-2 appear`}>{view.text}</p>
                 )}
               </div>
               <button
                 type="submit"
                 disabled={pasted.trim() === '' || view.kind === 'busy'}
+                aria-busy={view.kind === 'busy'}
                 className={`${styles.reviewButton} btn-primary`}
               >
                 <Icon name="play" size={22} stroke={2.4} />
@@ -381,7 +385,7 @@ export function SearchScreen() {
             </form>
             {view.kind === 'chesscom-name' && (
               <form
-                className={styles.nameForm}
+                className={`${styles.nameForm} appear`}
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (name.trim()) void openChessCom(view.link, name);
@@ -418,43 +422,47 @@ export function SearchScreen() {
             )}
           </div>
 
-          {/* The analysis board (owner, 2026-11-26), with a picture of where it starts. */}
-          <button
-            type="button"
-            className={`${styles.rowCard} ledge-card pressable`}
-            onClick={() => void navigate('/analysis')}
-          >
-            <MiniBoard
-              fen={START}
-              lastMove={null}
-              palette={DEFAULT_PALETTE}
-              className={styles.thumb}
-            />
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>{text.search.analysisBoard}</span>
-              <span className={`${styles.rowSub} c-3`}>{text.search.analysisBoardSub}</span>
-            </span>
-            <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
-          </button>
+          {/* The analysis board (owner, 2026-11-26) and Find a player: one white group of two
+              rows split by a hairline (2026-12-05, after Home), each a picture or chip, two lines
+              and a chevron. */}
+          <div className={`${styles.rows} stagger`}>
+            <button
+              type="button"
+              className={`${styles.rowCard} pressable`}
+              onClick={() => void navigate('/analysis', { viewTransition: true })}
+            >
+              <MiniBoard
+                fen={START}
+                lastMove={null}
+                palette={DEFAULT_PALETTE}
+                className={styles.thumb}
+              />
+              <span className={styles.rowText}>
+                <span className={styles.rowTitle}>{text.search.analysisBoard}</span>
+                <span className={`${styles.rowSub} c-3`}>{text.search.analysisBoardSub}</span>
+              </span>
+              <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
+            </button>
 
-          {/* Find a player: the player search, on its own view. */}
-          <button
-            type="button"
-            className={`${styles.rowCard} ${styles.findCard} ledge-card pressable`}
-            onClick={() => {
-              setMode('find');
-              setView({ kind: 'start' });
-            }}
-          >
-            <span aria-hidden="true" className="icon-chip icon-chip-lg">
-              <Icon name="player" size={25} stroke={2.3} />
-            </span>
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>{text.search.findPlayer}</span>
-              <span className={`${styles.rowSub} c-3`}>{text.search.findPlayerSub}</span>
-            </span>
-            <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
-          </button>
+            {/* Find a player: the player search, on its own view. */}
+            <button
+              type="button"
+              className={`${styles.rowCard} ${styles.findCard} pressable`}
+              onClick={() => {
+                setMode('find');
+                setView({ kind: 'start' });
+              }}
+            >
+              <span aria-hidden="true" className={`${styles.chip} icon-chip`}>
+                <Icon name="player" size={24} stroke={2.2} />
+              </span>
+              <span className={styles.rowText}>
+                <span className={styles.rowTitle}>{text.search.findPlayer}</span>
+                <span className={`${styles.rowSub} c-3`}>{text.search.findPlayerSub}</span>
+              </span>
+              <Icon name="chevron" size={18} stroke={2.2} className={styles.chevron} />
+            </button>
+          </div>
 
           {reviewed.length > 0 && (
             <div className={styles.recent}>
@@ -468,7 +476,7 @@ export function SearchScreen() {
         <>
           <form
             role="search"
-            className={`${styles.field} ledge-card`}
+            className={styles.field}
             onSubmit={(event) => {
               event.preventDefault();
               void search(query);
@@ -500,30 +508,32 @@ export function SearchScreen() {
               <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
             )}
             {view.kind === 'message' && (
-              <p className={`${styles.message} t-body c-2`}>{view.text}</p>
+              <p className={`${styles.message} t-body c-2 appear`}>{view.text}</p>
             )}
             {view.kind === 'players' && (
               <div className={styles.results}>
                 {(['lichess', 'chesscom'] as const).map((site) =>
                   view[site].length > 0 ? (
                     <section key={site} className={styles.resultGroup}>
-                      <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
-                        {text.sites[site]}
-                      </h2>
-                      {view[site].map((player) => (
-                        <button
-                          key={player.username}
-                          type="button"
-                          className={`${styles.playerRow} pressable`}
-                          onClick={() => void showPlayer(player)}
-                        >
-                          <span className="t-row w-600">
-                            {player.title && <span className={styles.title}>{player.title} </span>}
-                            {player.username}
-                          </span>
-                          <Icon name="chevron" size={14} stroke={3} className={styles.chevron} />
-                        </button>
-                      ))}
+                      <h2 className={styles.groupTitle}>{text.sites[site]}</h2>
+                      <div className={`${styles.list} stagger`}>
+                        {view[site].map((player) => (
+                          <button
+                            key={player.username}
+                            type="button"
+                            className={`${styles.playerRow} pressable`}
+                            onClick={() => void showPlayer(player)}
+                          >
+                            <span className={styles.playerName}>
+                              {player.title && (
+                                <span className={styles.title}>{player.title} </span>
+                              )}
+                              {player.username}
+                            </span>
+                            <Icon name="chevron" size={14} stroke={3} className={styles.chevron} />
+                          </button>
+                        ))}
+                      </div>
                     </section>
                   ) : null,
                 )}
@@ -531,7 +541,7 @@ export function SearchScreen() {
             )}
             {view.kind === 'player' && (
               <div className={styles.results}>
-                <h2 className={`${styles.groupTitle} t-caption w-600 c-3`}>
+                <h2 className={styles.groupTitle}>
                   {text.games.accountLine(view.player.source, view.player.username)}
                 </h2>
                 {view.games === null ? (

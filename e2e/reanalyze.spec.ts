@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './support';
+import { seed, choose } from './support';
 
 /**
  * The depth pill of the review (1.2): it shows the depth of the analysis on screen, and a tap
@@ -76,10 +76,10 @@ test('reanalyze - at the depth it already has, the sheet leads to Settings', asy
 test('reanalyze - Settings warns under the Depth row at 20 and 22 only', async ({ page }) => {
   await page.goto('/settings');
   const depth = page.getByRole('combobox', { name: 'Depth' });
-  await depth.selectOption('20');
+  await choose(depth, '20');
   await expect(depth).toHaveAccessibleDescription(
     'Depth 20 takes about twice as long as depth 18.',
   );
-  await depth.selectOption('16');
+  await choose(depth, '16');
   await expect(page.getByText(/as long as depth 18/)).toHaveCount(0);
 });

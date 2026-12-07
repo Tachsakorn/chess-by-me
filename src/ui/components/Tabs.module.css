@@ -29,11 +29,11 @@
   transition: background-color 150ms ease-out;
 }
 .tab[aria-selected='true'] {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
 }
 .tab[aria-selected='true']::after {
-  /* the deep green (owner, 2026-12-01): the accent is 3.00:1 on the cream ground */
+  /* the deep blue: the swatch itself is under 3:1 on the grey ground */
   background: var(--accent-deep);
 }
 
@@ -65,8 +65,8 @@
   }
 }
 
-/* Pills (Games, Walnut + Forest 2026-12-01): 36 high, round ends, white on a hairline and a 3px
-   ledge; the chosen one in the green tint, its word the deep green (4.54:1). */
+/* Pills (Games): 36 high, round ends, the surface on an even hairline (flat since 2026-12-05, no
+   3px bottom edge); the chosen one in the tint, its word the deep accent. */
 .pills {
   display: flex;
   gap: 6px;
@@ -82,11 +82,13 @@
   align-items: center;
   font-size: 14px;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
   background: var(--surface);
   color: var(--text-2);
   border: var(--hairline-thick);
-  border-bottom: 3px solid var(--ledge);
+  transition:
+    background-color var(--motion-press) var(--ease-out),
+    color var(--motion-press) var(--ease-out);
   position: relative;
 }
 .pill::after {

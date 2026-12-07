@@ -1,0 +1,99 @@
+/*
+ * Dark (2026-12-05): chosen in Settings › Appearance (Light by default; Dark; or Match device).
+ * When <html> carries data-theme="dark" (public/theme.js and src/ui/app/theme.ts set it), these
+ * values replace the ones in tokens.css; everything else (sizes, radii, motion, the wood board, the
+ * move-quality icon colours) stays as it is. Obsidian grounds stepped by surface, hairlines instead
+ * of shadows, near-white text, and an off-white primary button with dark words on it. Checked
+ * against WCAG AA in contrast.test.ts like the light values.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* grounds: the page, then each raised surface one step lighter */
+  --ground: #0b0b0d;
+  --bg: #151517;
+  --surface: #1d1d20;
+  --fill: #1d1d20;
+
+  /* text */
+  --text: #f2f2f5;
+  --text-2: #a5a5ad;
+  --text-3: #a5a5ad;
+  --text-clock: #f2f2f5;
+
+  /* edges: hairlines, never shadows */
+  --hairline-color: #2a2a2e;
+  --ledge: #303035;
+  --border-strong: #8b8b93;
+  --hover-fill: rgba(255, 255, 255, 0.04);
+
+  /* the slate-blue accent (owner, 2026-12-06): the swatch for marks, a light blue for words and
+     lines, a dark slate wash for what is chosen; the primary button the same deeper blue with
+     white words as in light (5.0:1, deeper still on hover and press) */
+  --accent: #839bbc;
+  --accent-deep: #b4c6de;
+  --accent-tint: #1f2a38;
+  --accent-tint-2: #2a3749;
+  --primary: #57709a;
+  --primary-pressed: #4c6489;
+  --on-primary: #ffffff;
+  --selected: #f2f2f5;
+  --on-selected: #0b0b0d;
+  --switch-on: var(--accent);
+
+  /* neutral chips, tracks, the dark card */
+  --chip-bg: #232327;
+  --chip-neutral: #232327;
+  --graph-bg: #232327;
+  --dark-card: #232327;
+  --dark-card-text-2: #c7c7cc;
+  --chip-amber-bg: #3a2f14;
+  --chip-amber: #f2c55c;
+  --warning-edge: #574619;
+  --graph-white: #f2f2f5;
+  /* the White label stays dark on the light area (it was light grey on it, 2.4:1) */
+  --graph-white-label: #5f5f64;
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --mirror-tile: #232327;
+
+  /* changes and results: toned for a dark ground */
+  --positive: #5fd394;
+  --negative: #ff7a66;
+  --danger: #ff7a66;
+  --result-win-bg: #15301f;
+  --result-win: #6fdc9f;
+  --result-loss-bg: #3a1914;
+  --result-loss: #ff8a78;
+  --result-draw: #a5a5ad;
+  --result-draw-bar: #5f5f64;
+
+  /* move quality: the icons keep their colours (owner, 2026-11-30); only the words take lighter
+       shades so they read on the dark grounds, and the pills a dark tint of each colour */
+  --q-brilliant-text: #45c8d2;
+  --q-great-text: #4fcb87;
+  --q-best-text: #8fca6c;
+  --q-excellent-text: #a7d181;
+  --q-good-text: #9fc28c;
+  --q-book-text: #cdab84;
+  --q-inaccuracy-text: #f0c24e;
+  --q-mistake-text: #ff9150;
+  --q-blunder-text: #ff7a66;
+  --q-good-bg: #24301e;
+  --q-brilliant-tint: #102a2c;
+  --q-great-tint: #112a1d;
+  --q-best-tint: #1b2716;
+  --q-excellent-tint: #1f2a18;
+  --q-good-tint: #1d241a;
+  --q-book-tint: #2a221a;
+  --q-inaccuracy-tint: #2e2611;
+  --q-mistake-tint: #33200f;
+  --q-blunder-tint: #33160f;
+  --q-checking: #9a8a7c;
+
+  /* the floating bars: dark frosted glass, a hairline instead of the light shadow */
+  --glass-bg: rgba(21, 21, 23, 0.72);
+  --shadow-glass: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  /* where a picked-up piece can go, on the wood board */
+  --board-dest: rgba(28, 28, 30, 0.32);
+}

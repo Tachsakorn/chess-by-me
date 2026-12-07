@@ -1,5 +1,6 @@
 /* The analysis board's settings (2026-11-26): the bottom sheet of Paste PGN and ConfirmSheet,
-   with a heading row and a round close button, then the grey groups of Settings. */
+   with a heading row and a round close button, then the white groups of Settings on the grey
+   ground (2026-12-06), so the sheet reads as Settings does. */
 .sheet {
   margin: auto auto 0;
   width: 100%;
@@ -8,7 +9,7 @@
   border: 0;
   padding: 0;
   border-radius: var(--r-box) var(--r-box) 0 0;
-  background: var(--bg);
+  background: var(--ground);
   color: var(--text);
   box-shadow: var(--shadow-hero);
   overflow-y: auto;
@@ -17,20 +18,13 @@
 .sheet::backdrop {
   background: transparent;
 }
-.sheet[open] {
-  animation: rise var(--sheet-slide);
-}
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
-}
+/* rises and sinks: .sheet-motion (base.css) */
 
 .body {
-  padding: 20px var(--gutter) var(--pad-bottom-34);
+  padding: 20px var(--group-side) var(--pad-bottom-34);
   display: flex;
   flex-direction: column;
-  gap: var(--section-gap);
+  gap: 24px;
 }
 
 .head {
@@ -39,7 +33,13 @@
   justify-content: space-between;
   gap: var(--title-gap);
   /* The groups start a section gap below; the heading sits closer. */
-  margin-bottom: calc(var(--title-gap) - var(--section-gap));
+  margin: 0 4px -8px;
+}
+.heading {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
 }
 
 .close {
@@ -47,19 +47,12 @@
   height: var(--tap);
   flex: none;
   border-radius: var(--r-pill);
-  background: var(--fill);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
   color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-}
+/* The choice row uses the shared .row-select (base.css). */

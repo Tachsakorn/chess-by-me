@@ -60,6 +60,10 @@ for (const [width, height] of [
       .boundingBox())!;
     for (const name of ['Move', 'Summary', 'All Moves']) {
       await tab(page, name).click();
+      // Measured once the new content has eased in (4px rise, useSwapMotion.ts).
+      await page
+        .locator('#review-panel')
+        .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       const panel = (await page.locator('#review-panel').boundingBox())!;
       // Above the foot bar (Walnut + Forest, 2026-12-01: the bar is in the page, not floating).
       expect(panel.y + panel.height, name).toBeLessThanOrEqual(stepper.y + 0.5);
@@ -114,4 +118,24 @@ test('review sheet - a sideways swipe on the board does not step through the gam
     await expect(title(page)).toHaveAttribute('aria-label', /^8\.\.\. d5/);
   }
   await expect(page.getByRole('tab')).toHaveCount(3);
+});
+
+test('review sheet - 320x568: the move name in the card stays whole, the words after it are cut', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seed(page, REVIEW, 'LAGvRNey', 16);
+  const move = page.locator('[class*="cardTitleMove"]').first();
+  await expect(move).toBeVisible();
+  const fit = await move.evaluate((name) => {
+    const rest = name.nextElementSibling as HTMLElement;
+    return {
+      name: name.textContent,
+      nameCut: name.scrollWidth > name.clientWidth + 0.5,
+      restCut: rest.scrollWidth > rest.clientWidth + 0.5,
+    };
+  });
+  expect(fit.name).toBeTruthy();
+  expect(fit.nameCut).toBe(false);
+  expect(fit.restCut).toBe(true);
 });

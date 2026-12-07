@@ -15,6 +15,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { Tabs } from '@/ui/components/Tabs';
+import { useSwapMotion } from '@/ui/components/useSwapMotion';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { material } from '@/ui/board/material';
 import { boardSide, moveLabel } from '@/ui/model/games';
@@ -338,6 +339,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   );
   // iPad in landscape shows the move table all the time, so its tabs are Move and Summary only.
   const shown: Panel = wide && panel === 'moves' ? 'move' : panel;
+  const panelRef = useSwapMotion<HTMLElement>(line ? 'try' : shown);
   const tabsOrLine = line ? (
     <div className={styles.tryBar}>
       <span className={`${styles.tryTitle} t-caption w-600 c-2`}>
@@ -374,6 +376,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   );
   const panelBody = (
     <section
+      ref={panelRef}
       id="review-panel"
       role={line ? 'group' : 'tabpanel'}
       aria-label={line ? text.review.tryLine.title(line.moves[0]!.moveNumber) : undefined}
@@ -504,6 +507,8 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       </div>
       <div className={styles.phonePanel} data-tab={line ? 'try' : shown}>
         <div
+          // A new move or a new tab: the card eases in again (ReviewScreen.module.css).
+          key={moveTab ? `move-${line ? 'try' : nav.ply}` : shown}
           className={styles.qualityCard}
           data-card={moveTab ? 'move' : shown}
           data-tone={moveTab && category ? category : undefined}

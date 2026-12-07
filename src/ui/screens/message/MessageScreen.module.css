@@ -9,12 +9,12 @@
   flex-direction: column;
 }
 
+/* flat, as every board in the app (2026-12-06) */
 .board {
   width: 88px;
   height: 88px;
   flex: none;
-  border-radius: var(--r-box);
-  box-shadow: var(--shadow-cover);
+  border-radius: var(--r-board);
 }
 
 .title {

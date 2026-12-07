@@ -20,7 +20,7 @@ export type TryText =
       kind: 'result';
       /** "8... Nh6", with its mark once the category is known ("8... Nxf2??"). */
       label: string;
-      /** The move alone, "Nh6": the phone's card title ("Nh6 is Best"). */
+      /** The move alone, "Nh6": the phone's card title ("Nh6 is best"). */
       san: string;
       category: MoveCategory;
       /** "+1.2 → +1.2", White's side. */

@@ -72,7 +72,10 @@ test("accuracy - a dash on Home's Continue card and in the account's games", asy
   await expect(page.getByText('— accuracy', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Analyze/ })).toHaveCount(0);
 
-  // Home: the Continue card, the newest analysed game.
+  // Home: the Continue card, the newest analysed game: White's figure in Mover's cell, the dash
+  // in the user's ("You", Black).
   await page.goto('/');
-  await expect(page.getByText(/^Accuracy \d+\.\d \/ —$/)).toBeVisible();
+  const cells = page.getByRole('region', { name: 'Continue' }).locator('dl > div');
+  await expect(cells.nth(0)).toHaveText(/^Mover\s*\d+\.\d$/);
+  await expect(cells.nth(1)).toHaveText(/^You\s*—$/);
 });

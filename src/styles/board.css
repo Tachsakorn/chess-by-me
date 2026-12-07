@@ -44,6 +44,15 @@
     --above-board: 89px;
   }
 }
+/* A tablet held upright, 600-899px wide (2026-12-05): the review's card and step bar sit lower
+   than on a phone, so 366 left the move strip running into the step bar where the height is what
+   limits the board (768x1024 608 → 584, 893x1007 600 → 568). Where the width limits it, as at
+   820x1180 (608), nothing changes; under 600px wide, nothing changes. */
+@media (min-width: 600px) and (min-height: 760px) {
+  :root {
+    --board-fixed: 398px;
+  }
+}
 /* Two columns (the board on the left): the same query as useWide.ts. */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 499.98px) {
   :root {

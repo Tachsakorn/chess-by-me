@@ -59,6 +59,7 @@ describe('token contrast', () => {
     ['q-inaccuracy-text', 'the Inaccuracy word'],
     ['q-mistake-text', 'the Mistake word'],
     ['q-blunder', 'the Blunder word'],
+    ['q-blunder-text', 'the Blunder word (its own token)'],
   ];
   for (const ground of GROUNDS) {
     it.each(text)(`%s (%s) on --${ground}: 4.5:1`, (fg) => {
@@ -79,17 +80,31 @@ describe('token contrast', () => {
   }
 
   const pairs: [string, string, string, number][] = [
-    // Walnut + Forest (owner, 2026-12-01): white on the accent is 3.23:1, large bold text only; the
-    // primary button's word is 19/800 (base.css) and the review's Next 20/800.
-    ['white on a primary button', 'on-primary', 'primary', 3],
-    ['white on a pressed primary button', 'on-primary', 'primary-pressed', 4.5],
+    // Slate blue (owner, 2026-12-06): white words on the deeper blue primary button, at any size.
+    ['the word on a primary button', 'on-primary', 'primary', 4.5],
+    ['the word on a pressed primary button', 'on-primary', 'primary-pressed', 4.5],
     ['the selected tab on its tint', 'accent-deep', 'accent-tint', 4.5],
     ['a selected segment or chip', 'on-selected', 'selected', 4.5],
     ['grey text on the dark card', 'dark-card-text-2', 'dark-card', 4.5],
     // v6 (owner, 2026-11-30)
-    ['white on a primary button with its ledge', 'on-primary', 'accent-ledge', 4.5],
+    ['the word over the primary button edge', 'on-primary', 'accent-ledge', 4.5],
+    ['words on the save-failed card', 'on-dark', 'dark-card', 4.5],
+    // Buttons (2026-12-06): the destructive one, the secondary one, a disabled one
+    ['white on a destructive button', 'on-primary', 'danger-fill', 4.5],
+    ['white on a pressed destructive button', 'on-primary', 'danger-fill-pressed', 4.5],
+    ['the word on a secondary button', 'text', 'button-2-bg', 4.5],
+    ['the word on a pressed secondary button', 'text', 'button-2-pressed', 4.5],
+    ['the word on a disabled button', 'button-disabled-text', 'button-disabled-bg', 4.5],
+    // Home (2026-12-06): the sync warning and the graph's White label
+    ['words on the sync warning', 'text', 'warning-bg', 4.5],
+    ['the sync warning icon', 'chip-amber', 'warning-bg', 3],
+    ['the Retry word on the sync warning', 'accent-deep', 'warning-bg', 4.5],
+    ['the White label on the graph', 'graph-white-label', 'graph-white', 4.5],
     ['grey text on a neutral chip', 'text-2', 'chip-neutral', 4.5],
-    ['the accent on white (a fill, an icon of 24px and more)', 'accent', 'bg', 3],
+    // The swatch #839bbc is 2.84:1 on white: a fill with words on it (above) or a mark that words
+    // explain, never a lone line or icon; those take --accent-deep, 3:1 at least.
+    ['a blue line or icon on white', 'accent-deep', 'bg', 3],
+    ['a blue line or icon on the ground', 'accent-deep', 'ground', 3],
     ['a secondary button word', 'accent-deep', 'surface', 4.5],
     ['an icon in its chip', 'accent-deep', 'chip-bg', 3],
     ['the amber chip icon', 'chip-amber', 'chip-amber-bg', 3],
@@ -153,5 +168,122 @@ describe('token contrast', () => {
   it('measures a known pair as WCAG does', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+  });
+});
+
+/**
+ * Dark (2026-12-05): tokens-dark.css replaces some values when the device is dark. The same pairs
+ * are checked with those values (a token it does not set keeps its light value). The Blunder word
+ * is checked through --q-blunder-text, since the icon colour itself stays as on main.
+ */
+const darkCss = readFileSync(new URL('./tokens-dark.css', import.meta.url), 'utf8');
+
+function darkToken(name: string): string {
+  // A token dark mode does not set keeps its light value, but a var(...) in it is followed in dark
+  // (--primary is var(--accent), and --accent is dark's).
+  const match =
+    darkCss.match(new RegExp(`\\s--${name}:\\s*([^;]+);`)) ??
+    css.match(new RegExp(`\\s--${name}:\\s*([^;]+);`));
+  if (!match) throw new Error(`no value for --${name}`);
+  const value = match[1]!.trim();
+  const alias = value.match(/^var\(--([a-z0-9-]+)\)$/);
+  if (alias) return darkToken(alias[1]!);
+  if (!/^#[0-9a-fA-F]{6}$/.test(value))
+    throw new Error(`dark --${name} is not a hex colour: ${value}`);
+  return value;
+}
+
+describe('token contrast, dark', () => {
+  const text = [
+    'text',
+    'text-2',
+    'text-3',
+    'accent-deep',
+    'danger',
+    'positive',
+    'negative',
+    'q-excellent-text',
+    'q-brilliant-text',
+    'q-great-text',
+    'q-best-text',
+    'q-good-text',
+    'q-book-text',
+    'q-inaccuracy-text',
+    'q-mistake-text',
+    'q-blunder-text',
+  ];
+  const graphics = ['border-strong', 'switch-off', 'switch-on', 'q-checking'];
+  for (const ground of GROUNDS) {
+    it.each(text)(`%s on dark --${ground}: 4.5:1`, (fg) => {
+      expect(contrast(darkToken(fg), darkToken(ground))).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(graphics)(`%s on dark --${ground}: 3:1`, (fg) => {
+      expect(contrast(darkToken(fg), darkToken(ground))).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  const pairs: [string, string, number][] = [
+    ['on-primary', 'primary', 4.5],
+    ['on-primary', 'primary-pressed', 4.5],
+    ['text', 'warning-bg', 4.5],
+    ['on-primary', 'danger-fill', 4.5],
+    ['on-primary', 'danger-fill-pressed', 4.5],
+    ['text', 'button-2-bg', 4.5],
+    ['text', 'button-2-pressed', 4.5],
+    ['button-disabled-text', 'button-disabled-bg', 4.5],
+    ['chip-amber', 'warning-bg', 3],
+    ['accent-deep', 'warning-bg', 4.5],
+    ['graph-white-label', 'graph-white', 4.5],
+    ['accent-deep', 'accent-tint', 4.5],
+    ['on-selected', 'selected', 4.5],
+    ['dark-card-text-2', 'dark-card', 4.5],
+    ['text-2', 'chip-neutral', 4.5],
+    ['accent', 'bg', 3],
+    ['accent-deep', 'surface', 4.5],
+    ['accent-deep', 'chip-bg', 3],
+    ['chip-amber', 'chip-amber-bg', 3],
+    ['text', 'back-bg', 3],
+    ['text-2', 'back-bg', 4.5],
+    ['result-win', 'result-win-bg', 4.5],
+    ['result-loss', 'result-loss-bg', 4.5],
+    ['result-draw', 'result-draw-bg', 4.5],
+    ['text-2', 'bg', 4.5],
+    ['q-brilliant-text', 'q-brilliant-tint', 4.5],
+    ['q-great-text', 'q-great-tint', 4.5],
+    ['q-best-text', 'q-best-tint', 4.5],
+    ['q-excellent-text', 'q-excellent-tint', 4.5],
+    ['q-good-text', 'q-good-tint', 4.5],
+    ['q-book-text', 'q-book-tint', 4.5],
+    ['q-inaccuracy-text', 'q-inaccuracy-tint', 4.5],
+    ['q-mistake-text', 'q-mistake-tint', 4.5],
+    ['q-blunder-text', 'q-blunder-tint', 4.5],
+    ['course-red', 'fill', 3],
+    ['course-blue', 'fill', 3],
+    ['course-pink', 'fill', 3],
+    ['course-green', 'fill', 3],
+  ];
+  it.each(pairs)('%s on %s (dark)', (fg, bg, min) => {
+    expect(contrast(darkToken(fg), darkToken(bg))).toBeGreaterThanOrEqual(min);
+  });
+
+  it('keeps the move-quality icon colours of main', () => {
+    for (const name of [
+      'q-brilliant',
+      'q-great',
+      'q-best',
+      'q-excellent',
+      'q-good',
+      'q-book',
+      'q-inaccuracy',
+      'q-mistake',
+      'q-blunder',
+    ]) {
+      expect(darkToken(name)).toBe(token(name));
+    }
+  });
+
+  // On dark the card edge is the lighter line: it must still show on the card and the page.
+  it.each(['bg', 'ground'])('the card edge shows on dark --%s: at least 1.3:1', (ground) => {
+    expect(contrast(darkToken('ledge'), darkToken(ground))).toBeGreaterThanOrEqual(1.3);
   });
 });

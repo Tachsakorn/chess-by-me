@@ -112,6 +112,8 @@ test.describe('1280x820', () => {
     await page.getByRole('radio', { name: 'White' }).click();
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page).toHaveURL(/\/mirror\/play$/);
+    // The board first: "Getting the engine ready" is also absent before the screen is drawn.
+    await page.locator('cg-board').waitFor();
     await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: 30_000 });
     // e2-e4 by two clicks on the board.
     for (const [file, rank] of [

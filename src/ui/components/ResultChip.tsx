@@ -7,14 +7,21 @@ import styles from './ResultChip.module.css';
  * Unknown (a game whose side is not the user's): the neutral chip with a dash. The letter is
  * hidden from screen readers; the word is read instead, before the rest of the row.
  */
-export function ResultChip({ outcome }: { outcome: Outcome | null }) {
+export function ResultChip({
+  outcome,
+  spoken = true,
+}: {
+  outcome: Outcome | null;
+  /** False when the row reads the result itself, first, and shows the chip at its end. */
+  spoken?: boolean;
+}) {
   const text = useMessages();
   return (
     <>
       <span aria-hidden="true" className={`${styles.chip} ${styles[outcome ?? 'draw']}`}>
         {outcome ? text.game.outcomeLetter[outcome] : text.game.noValue}
       </span>
-      {outcome && <span className="visually-hidden">{text.game.outcome[outcome]}, </span>}
+      {spoken && outcome && <span className="visually-hidden">{text.game.outcome[outcome]}, </span>}
     </>
   );
 }

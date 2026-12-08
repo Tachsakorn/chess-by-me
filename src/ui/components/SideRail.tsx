@@ -11,21 +11,26 @@ const NO_RAIL = /^\/(connect|share|lichess\/|chesscom\/)/;
 
 /**
  * The menu of a big screen (U7, 1024px wide and more): an 88px white rail on the left with the
- * short wordmark and the five places of the tab bar, on every screen (the review too, as drawn).
+ * app's icon and the five places of the tab bar, on every screen (the review too, as drawn).
  * Hidden by CSS below 1024px, where the tab bar capsule is the menu.
  */
 export function SideRail() {
-  const text = useMessages().nav;
+  const messages = useMessages();
+  const text = messages.nav;
   const { pathname } = useLocation();
   if (NO_RAIL.test(pathname)) return null;
   const section = sectionOf(pathname);
   return (
     <nav aria-label={text.mainMenu} className={styles.rail}>
-      <p className={styles.mark} aria-label={text.railMarkLabel} role="img">
-        {text.railMark.name}
-        <span className={styles.dot}>{text.railMark.dot}</span>
-        {text.railMark.end}
-      </p>
+      {/* The app's icon, as it is (owner, 2026-12-08): a link to Home, named for the app. */}
+      <Link
+        to="/"
+        viewTransition
+        aria-label={messages.app.name}
+        className={`${styles.mark} pressable`}
+      >
+        <img src="/icons/icon.svg" alt="" width={56} height={56} className={styles.markIcon} />
+      </Link>
       {TABS.map((tab) => {
         const on = tab.to === section;
         return (

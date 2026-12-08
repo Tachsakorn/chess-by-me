@@ -1,6 +1,6 @@
 /*
  * The side rail of a big screen (U7, the v5 desktop drawing): 88px of white along the left edge,
- * a hairline on its right, the short wordmark, then the four places as 56px squares, the chosen
+ * a hairline on its right, the app's icon, then the five places as 56px squares, the chosen
  * one a tinted square with its icon and label in the deep accent (as the tab bar's pill).
  * Only from 1024px wide; below that the tab bar capsule is the menu.
  */
@@ -24,14 +24,21 @@
   }
 }
 
+/* The app's icon at the top (owner, 2026-12-08, in place of the "c.me" wordmark): the knight of
+   public/icons/icon.svg as it is, 56px as the places below, its corners as theirs; a link to Home. */
 .mark {
-  margin: 8px 0 14px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  margin: 6px 0 12px;
+  border-radius: var(--r-button);
 }
-.dot {
-  color: var(--accent);
+.markIcon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .item {

@@ -35,6 +35,9 @@ const CREDITS = `Credits that are not packages
   Lichess) and continued past the ends of the table; not endorsed by the author.
 - Chess pieces "cburnett" by Colin M.L. Burnett (GPL-2.0-or-later), as shipped by Chessground;
   also used for the app icon.
+- Inter by The Inter Project Authors (OFL-1.1), https://github.com/rsms/inter: the marks of the
+  move-quality badges are drawn from the outlines of three of its glyphs (no font is shipped);
+  its licence follows below, after the packages.
 - Stockfish by the Stockfish developers (see the AUTHORS list below), GPL-3.0; Stockfish.js
   (c) Chess.com, LLC, https://github.com/nmrugg/stockfish.js, version 17.1.0; NNUE network by
   Linmiao Xu. The source of the WebAssembly engine this app serves is at
@@ -81,6 +84,15 @@ export function buildNotices(packages) {
         : '';
     sections.push(`${'='.repeat(78)}\n${head.join('\n')}\n${'-'.repeat(78)}\n${body}${extra}`);
   }
+  // Inter is not a package of the build either: the badge marks are drawings of its outlines
+  // (src/ui/review/markGlyphs.ts, owner 2026-12-08). Its licence file, with the copyright notice,
+  // is served with the app as public/licenses/inter.txt and repeated here.
+  const inter = readFileSync(join(root, 'public/licenses/inter.txt'), 'utf8')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  sections.push(
+    `${'='.repeat(78)}\nInter (outlines of three glyphs of Inter ExtraBold 800)\nLicence: OFL-1.1\nHome: https://github.com/rsms/inter\n${'-'.repeat(78)}\n${inter}`,
+  );
   const gpl = readFileSync(join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n').trim();
   return [
     'Chess by me: third-party notices',

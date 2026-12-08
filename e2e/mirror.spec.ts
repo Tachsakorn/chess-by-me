@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './support';
+import { seed, stepBar } from './support';
 
 /**
  * Mirror mode (1.4, plan M4): the way in from Search and Home, the setup screen with and without
@@ -123,7 +123,7 @@ test('mirror - without an account: Search, a level, a game with a take-back and 
 
   await page.getByRole('button', { name: 'Review' }).click();
   await expect(page).toHaveURL(/\/review\/pgn/);
-  await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible();
+  await expect(stepBar(page)).toBeVisible();
   // On the review too, next to Back; still there after a reload (read from storage).
   // The title stays in the middle of the header with the Share button there (BRIEF-UI 1.2).
   const title = await page.getByRole('heading', { name: 'Game Review' }).boundingBox();
@@ -162,7 +162,7 @@ test('mirror - with an account: the Mirror tab and the facts of the mirror', asy
 
   // A game that is not a Mirror game has no Share button on its review.
   await page.goto(`/review/${encodeURIComponent('lichess:LAGvRNey')}`);
-  await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible();
+  await expect(stepBar(page)).toBeVisible();
   await expect(page.getByText('Depth 18')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Share this game' })).toHaveCount(0);
 });

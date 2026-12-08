@@ -25,6 +25,35 @@ export function shortcutFor(key: string): Shortcut | null {
   return BY_KEY.get(key) ?? (key.length === 1 ? (BY_KEY.get(key.toLowerCase()) ?? null) : null);
 }
 
+/**
+ * The keys of a Study puzzle (R3, owner 2026-12-08). Enter is the move field's own; the letters,
+ * Escape and ? act only while their button is on the screen (Escape: Try again; ?: this list).
+ */
+export type StudyShortcut = 'play' | 'hint' | 'skip' | 'nextPuzzle' | 'tryAgain' | 'help';
+
+/** In the order the help lists them; `keys` are `KeyboardEvent.key` values. */
+export const STUDY_SHORTCUT_GROUPS: readonly { action: StudyShortcut; keys: readonly string[] }[] =
+  [
+    { action: 'play', keys: ['Enter'] },
+    { action: 'hint', keys: ['h'] },
+    { action: 'skip', keys: ['s'] },
+    { action: 'nextPuzzle', keys: ['n'] },
+    { action: 'tryAgain', keys: ['Escape'] },
+    { action: 'help', keys: ['?'] },
+  ];
+
+const STUDY_BY_KEY = new Map<string, StudyShortcut>(
+  STUDY_SHORTCUT_GROUPS.flatMap(({ action, keys }) => keys.map((key) => [key, action] as const)),
+);
+
+/** The Study puzzle shortcut of a key, letters in either case (Caps Lock on). */
+export function studyShortcutFor(key: string): StudyShortcut | null {
+  return (
+    STUDY_BY_KEY.get(key) ??
+    (key.length === 1 ? (STUDY_BY_KEY.get(key.toLowerCase()) ?? null) : null)
+  );
+}
+
 /** True while the reader types into a field: no shortcut then. */
 export function typingInto(target: EventTarget | null): boolean {
   return (

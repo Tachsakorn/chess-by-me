@@ -49,7 +49,16 @@ test.describe('1280x820', () => {
   test('study - the side rail has Study, chosen on /study', async ({ page }) => {
     await seed(page, '/study');
     const rail = page.locator('nav[aria-label="Main menu"]').filter({ visible: true });
-    await expect(rail.getByRole('link')).toHaveText(['Home', 'Games', 'Study', 'Mirror', 'Board']);
+    // The app's icon opens the rail (owner, 2026-12-08), then the five places.
+    await expect(rail.getByRole('link')).toHaveCount(6);
+    await expect(rail.getByRole('link').first()).toHaveAccessibleName('Chess by me');
+    await expect(rail.getByRole('link').filter({ hasText: /\S/ })).toHaveText([
+      'Home',
+      'Games',
+      'Study',
+      'Mirror',
+      'Board',
+    ]);
     await expect(rail.getByRole('link', { name: 'Study' })).toHaveAttribute('aria-current', 'page');
   });
 });

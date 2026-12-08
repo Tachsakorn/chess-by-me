@@ -1,6 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
+ * The step bar of the review (and of the Analysis board). It is drawn with the review itself, so
+ * waiting for it, not for a title, is the sign the review is there: a title can still be the one
+ * of the screen before for a moment, and keys pressed then are lost (2026-12-08).
+ */
+export const stepBar = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'Step through the game' });
+
+/**
  * Fills the app's storage with the fixtures as the Lichess account of the fixture games
  * (dev/seed), with the analyses of `analyzed` saved, then opens `go`. `paused` is the move the
  * user left LAGvRNey at (16 unless given).
@@ -14,7 +22,8 @@ export async function seed(
   const left = paused === undefined ? '' : `&paused=${paused}`;
   await page.goto(`/dev/seed/?analyzed=${analyzed}${left}&go=${encodeURIComponent(go)}`);
   await page.waitForURL((url) => !url.pathname.startsWith('/dev/'));
-  await page.locator('h1').first().waitFor();
+  if (go.startsWith('/review/')) await stepBar(page).waitFor();
+  else await page.locator('h1').first().waitFor();
 }
 
 /** Collects the requests the page sends to any site other than the app's own. */

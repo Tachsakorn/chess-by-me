@@ -10,6 +10,7 @@ import {
   play,
   results,
   arrowBrushes,
+  arrowLook,
   toolbarButtons,
   progressRow,
   mainTool,
@@ -138,9 +139,13 @@ test('study puzzle - the advantage slipped: the move named, then the answer for 
   const badge = card(page).locator('span[aria-hidden="true"]').first();
   await expect(badge).toHaveClass(/fill-(blunder|mistake|miss)/);
   await expect(badge).not.toHaveClass(/fill-inaccuracy/);
-  // The reply that punishes Qxf6, in red.
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  // The reply that punishes Qxf6, in red: ...Qxf6, onto the queen it takes.
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
   expect(await arrowBrushes(page)).toEqual(['threat']);
+  // Drawn as the green answer, only its colour differs (owner, 2026-12-08): one see-through layer
+  // under the pieces, so the queen it takes keeps its own colours; nothing over the pieces.
+  const red = await arrowLook(page);
+  expect(red).toMatchObject({ under: true, layer: '0.6', above: 0 });
   expect((await results(page))['lichess:f6WkG3uO#15']).toMatchObject({ result: 'failed' });
   // Over: Open in Game Review is offered.
   await expect(page.getByRole('button', { name: 'Open in Game Review' })).toBeVisible();
@@ -153,8 +158,11 @@ test('study puzzle - the advantage slipped: the move named, then the answer for 
   await expect(card(page)).toHaveAttribute('data-stage', 'slip-shown');
   await expect(card(page)).toContainText('The answer: ');
   await expect(card(page)).toContainText(/kept the advantage\. You played Qxf6\./);
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
   expect(await arrowBrushes(page)).toEqual(['best']);
+  const green = await arrowLook(page);
+  expect({ ...green, colour: red.colour }).toEqual(red);
+  expect(green.colour).not.toBe(red.colour);
   await expect(page.locator('cg-board piece.white.queen')).toHaveCount(1);
   await expect(toolbarButtons(page)).toHaveText(['Try again', 'Game review', 'Next puzzle']);
   // Still failed: the answer came after a slip.
@@ -163,7 +171,7 @@ test('study puzzle - the advantage slipped: the move named, then the answer for 
   // Try again: the puzzle position, the arrow gone.
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(card(page)).toContainText('Find a better move for White');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
 });
 
 test('study puzzle - after Show answer the puzzle stays shown, whatever is played next', async ({

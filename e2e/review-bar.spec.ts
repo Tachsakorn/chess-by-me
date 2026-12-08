@@ -15,21 +15,21 @@ test('review bar - Show draws the best move, a second tap hides it', async ({ pa
   await seed(page, review);
   const show = page.getByRole('button', { name: "Show the engine's best move" });
   await expect(show).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
 
   await show.click();
   await expect(show).toHaveAttribute('aria-pressed', 'true');
   // The arrow, and the ring on the square it goes to.
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
-  await expect(page.locator('svg.cg-shapes circle')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below circle')).toHaveCount(1);
 
   // It follows the position: still one arrow after a step.
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
 
   await show.click();
   await expect(show).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
 });
 
 test('review bar - Best plays the best move as a line of your own', async ({ page }) => {

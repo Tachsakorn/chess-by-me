@@ -22,12 +22,14 @@ import {
 import type { GameRecord, MoveCategory, MoveReview } from '@/contract';
 import { local, type StudyResult } from '@/data/local';
 import { reviewPath } from '@/ui/app/paths';
+import { dialogOpen, studyShortcutFor, typingInto, type StudyShortcut } from '@/ui/app/shortcuts';
 import { peekCurrentAnalysis } from '@/ui/app/savedAnalysis';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
 import { BackButton } from '@/ui/components/BackButton';
 import { Icon } from '@/ui/components/Icon';
 import type { IconName } from '@/ui/components/icons';
 import { Page } from '@/ui/components/Page';
+import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { stateFromAnalysis, type AnalysisState } from '@/ui/review/analysisState';
 import { badgeFor } from '@/ui/review/badge';
@@ -52,6 +54,7 @@ import {
   slippedAt,
   type PuzzleState,
 } from './puzzleFlow';
+import { MoveField, keysPressed, noteKeysPressed } from './MoveField';
 import { nextPuzzle, puzzlePath, topicOf } from './studyText';
 import { useStudyPuzzles } from './useStudyPuzzles';
 import styles from './StudyPuzzleScreen.module.css';
@@ -206,6 +209,8 @@ interface Tool {
   label: string;
   aria: string;
   primary?: boolean;
+  /** Its key on the keyboard (R3): it works only while the button is on the screen. */
+  key?: StudyShortcut;
   run(): void;
 }
 
@@ -433,12 +438,39 @@ function PuzzleView({
   const slipShow =
     state.stage === 'slipped' && line ? slipAnswer(line, tried.reviews, tried.evals) : null;
 
-  // Escape: back to the position, where Try again is offered (as Escape leaves a line on review).
+  // The keys of the screen (R3, owner 2026-12-08). Escape: back to the position, where Try again
+  // is offered (as Escape leaves a line on review); h, s and n press Hint, Skip and Next puzzle
+  // while those buttons show; ? lists the keys. None while a move is typed into the field (but
+  // Escape from an empty one, and all of them while it takes no move), nor while a sheet is open.
+  // Any key also shows the move field on a touch-only device, for the rest of the session.
+  const [revealed, setRevealed] = useState(keysPressed);
+  const [help, setHelp] = useState(false);
+  const toolsNow = useRef<readonly Tool[]>([]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      setReplay(0);
-      dispatch({ type: 'try-again' });
+      if (event.key !== 'Unidentified' && !event.isComposing) {
+        noteKeysPressed();
+        setRevealed(true);
+      }
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (dialogOpen()) return;
+      const target = event.target;
+      const field =
+        target instanceof HTMLInputElement && target.closest('[data-move-field]') !== null;
+      if (typingInto(target) && !(field && (target.readOnly || event.key === 'Escape'))) return;
+      const action = studyShortcutFor(event.key);
+      if (action === 'tryAgain') {
+        setReplay(0);
+        dispatch({ type: 'try-again' });
+      } else if (action === 'help') {
+        event.preventDefault();
+        setHelp(true);
+      } else if (action) {
+        const tool = toolsNow.current.find((each) => each.key === action);
+        if (!tool) return;
+        event.preventDefault();
+        tool.run();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -466,7 +498,7 @@ function PuzzleView({
   // The buttons of the toolbar under the board (owner, 2026-12-07): at most three, the main one
   // of the moment (Try again, Play on, Next puzzle, Retry) filled with the accent.
   const hintTool = (run: () => void): Tool[] =>
-    hintSquare ? [{ icon: 'bulb', label: text.hint, aria: text.hint, run }] : [];
+    hintSquare ? [{ icon: 'bulb', label: text.hint, aria: text.hint, key: 'hint', run }] : [];
   const answerTool: Tool[] = bestUci
     ? [{ icon: 'hint', label: text.answer, aria: text.showAnswer, run: show }]
     : [];
@@ -488,6 +520,7 @@ function PuzzleView({
     label: text.nextPuzzle,
     aria: text.nextPuzzle,
     primary: true,
+    key: 'nextPuzzle',
     run: goNext,
   };
   if (tried.failed && (state.stage === 'checking' || replying)) {
@@ -526,7 +559,15 @@ function PuzzleView({
           tools: [
             ...hintTool(showHint),
             ...(state.tries === 0
-              ? [{ icon: 'last' as const, label: text.skip, aria: text.skip, run: goNext }]
+              ? [
+                  {
+                    icon: 'last' as const,
+                    label: text.skip,
+                    aria: text.skip,
+                    key: 'skip' as const,
+                    run: goNext,
+                  },
+                ]
               : answerTool),
           ],
         };
@@ -650,6 +691,10 @@ function PuzzleView({
     }
   }
   const badge = card.category ? badgeFor(card.category) : null;
+  // The buttons of the moment, for their keys.
+  useEffect(() => {
+    toolsNow.current = card.tools;
+  });
 
   // The board: the reader moves in the position, and on their turns while playing on. While the
   // game move is replayed, that move with its badge, and nothing can be moved.
@@ -808,6 +853,25 @@ function PuzzleView({
       area.querySelector<HTMLButtonElement>('[data-primary]') ?? area.querySelector('button');
     next?.focus();
   }, [actionLabels]);
+  // The move field (R3), and the engine's reply spoken while playing on: only the board shows it.
+  const moveField = (
+    <MoveField
+      fen={fen}
+      active={movable}
+      onMove={(uci, on) => dispatch({ type: 'move', uci, on })}
+      help={wide}
+      revealed={revealed}
+      className={styles.moveField}
+    />
+  );
+  const replyNote = (
+    <p className="visually-hidden" aria-live="polite">
+      {state.stage === 'playing' && last && length >= 2 && !readerLast
+        ? text.engineReplied(last.san)
+        : ''}
+    </p>
+  );
+  const keysSheet = <ShortcutsHelp list="study" open={help} onClose={() => setHelp(false)} />;
   const actions = (
     <nav
       ref={actionsRef}
@@ -844,8 +908,11 @@ function PuzzleView({
         <div className={styles.wideSide}>
           {header}
           {resultCard}
+          {moveField}
+          {replyNote}
           {actions}
         </div>
+        {keysSheet}
       </Page>
     );
   }
@@ -856,8 +923,11 @@ function PuzzleView({
       <div className={styles.column}>
         {board}
         {progress}
+        {moveField}
+        {replyNote}
       </div>
       {actions}
+      {keysSheet}
     </Page>
   );
 }

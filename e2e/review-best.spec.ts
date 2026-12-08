@@ -109,9 +109,9 @@ test.describe('review best', () => {
     const show = page.getByRole('button', { name: "Show the engine's best move" });
     await show.click();
     await expect(show).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+    await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
     await show.click();
-    await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+    await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
   });
 
   test('Best is greyed on a move that was the best already (9. exd6)', async ({ page }) => {

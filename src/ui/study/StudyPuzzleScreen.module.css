@@ -264,6 +264,12 @@
   }
 }
 
+/* The move field (R3, MoveField.tsx) under the progress row, the board's width; beside the board
+   on a wide screen, under the card. It takes no room while hidden (a touch-only device). */
+.moveField {
+  margin: 12px 0 0;
+}
+
 /* ---- two columns (iPad in landscape, desktop, a phone on its side), as Mirror play ---- */
 .page.page.wide {
   max-width: none;
@@ -303,6 +309,9 @@
   gap: 4px;
   padding-top: 6px;
 }
+.wide .moveField {
+  margin: 16px 0 0;
+}
 /* the toolbar at the foot of the side column, level with the board's foot */
 .wide .toolbar {
   width: 100%;
@@ -334,6 +343,10 @@
     margin: 16px 16px 0;
     box-shadow: none;
     background: var(--ground);
+  }
+  .wide .moveField {
+    margin: 16px 16px 0;
+    --move-field-bg: var(--ground);
   }
   .wide .toolbar {
     width: auto;

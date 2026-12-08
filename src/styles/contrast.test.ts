@@ -148,6 +148,12 @@ describe('token contrast', () => {
     expect(token(name).toLowerCase()).toBe(hex);
   });
 
+  // The badge's white ring and its shadow are 1.4.1's (owner, 2026-12-08).
+  it('the badge ring and shadow are as on 1.4.1', () => {
+    expect(css).toMatch(/\s--badge-border-width:\s*1\.5px;/);
+    expect(css).toMatch(/\s--shadow-badge:\s*0 1px 3px rgba\(17, 24, 39, 0\.3\);/);
+  });
+
   // Flat cards (owner, 2026-12-01): a card's only edge is a thin 1.5px line of --ledge, decorative
   // like the hairline (a card is not told apart by its edge alone), but it must still show on the
   // white card and the cream page, and be the darker of the two lines.
@@ -256,6 +262,27 @@ describe('token contrast, dark', () => {
   ];
   it.each(pairs)('%s on %s (dark)', (fg, bg, min) => {
     expect(contrast(darkToken(fg), darkToken(bg))).toBeGreaterThanOrEqual(min);
+  });
+
+  // Dark changes colours only: the board badges keep their colours, ring and shadow (DESIGN.md).
+  // Good's pale ground is the one badge colour dark sets.
+  it.each([
+    'q-brilliant',
+    'q-great',
+    'q-best',
+    'q-excellent',
+    'q-good',
+    'q-book',
+    'q-inaccuracy',
+    'q-mistake',
+    'q-miss',
+    'q-blunder',
+    'badge-mark',
+  ])('dark keeps the badge colour --%s', (name) => {
+    expect(darkToken(name)).toBe(token(name));
+  });
+  it('dark keeps the badge ring and shadow', () => {
+    expect(darkCss).not.toMatch(/--badge-border-width|--shadow-badge/);
   });
 
   it('keeps the move-quality icon colours of main', () => {

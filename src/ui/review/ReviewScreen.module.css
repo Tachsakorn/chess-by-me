@@ -433,9 +433,8 @@
   flex: none;
   border-radius: 50%;
   color: var(--badge-mark);
-  font-size: 11px;
+  font-size: 11px; /* the written mark's size (BadgeMark) */
   line-height: 1;
-  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -443,9 +442,6 @@
 .qmarkIcon {
   width: 12px;
   height: 12px;
-}
-.qmarkText::before {
-  content: attr(data-mark);
 }
 .pill-brilliant {
   background: var(--q-brilliant-tint);
@@ -772,9 +768,9 @@
   justify-content: center;
   border-radius: 50%;
   color: var(--badge-mark);
-  /* 800, as the board badge (owner, 2026-12-01) */
-  font: 800 11px / 1 var(--font-num);
-  letter-spacing: 0;
+  /* the written mark's size: Inter ExtraBold's outline, as on the board (owner, 2026-12-08) */
+  font-size: 11px;
+  line-height: 1;
 }
 
 .tableIcon {
@@ -1008,9 +1004,8 @@
   flex: none;
   border-radius: 50%;
   color: var(--badge-mark);
-  font-size: 15px;
+  font-size: 15px; /* the written mark's size (BadgeMark) */
   line-height: 1;
-  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;

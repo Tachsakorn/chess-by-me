@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHORTCUT_GROUPS, shortcutFor } from './shortcuts';
+import { SHORTCUT_GROUPS, STUDY_SHORTCUT_GROUPS, shortcutFor, studyShortcutFor } from './shortcuts';
 
 describe('shortcutFor', () => {
   it('steps back with the left arrow, k and p', () => {
@@ -38,5 +38,31 @@ describe('shortcutFor', () => {
       expect(listed).toContain(key);
     }
     expect(listed).toEqual(expect.arrayContaining(['ArrowDown', 'f', 'Escape', '?']));
+  });
+});
+
+describe('studyShortcutFor (a Study puzzle)', () => {
+  it('gives h Hint, s Skip, n Next puzzle, in either case', () => {
+    for (const key of ['h', 'H']) expect(studyShortcutFor(key)).toBe('hint');
+    for (const key of ['s', 'S']) expect(studyShortcutFor(key)).toBe('skip');
+    for (const key of ['n', 'N']) expect(studyShortcutFor(key)).toBe('nextPuzzle');
+  });
+
+  it('tries again with Escape, opens the help with ?, plays a typed move with Enter', () => {
+    expect(studyShortcutFor('Escape')).toBe('tryAgain');
+    expect(studyShortcutFor('?')).toBe('help');
+    expect(studyShortcutFor('Enter')).toBe('play');
+  });
+
+  it('knows no other key', () => {
+    for (const key of ['a', 'j', 'ArrowLeft', ' ', 'Tab', 'Shift', 'f']) {
+      expect(studyShortcutFor(key), key).toBeNull();
+    }
+  });
+
+  it('lists every key it knows in the help', () => {
+    for (const { action, keys } of STUDY_SHORTCUT_GROUPS) {
+      for (const key of keys) expect(studyShortcutFor(key), key).toBe(action);
+    }
   });
 });

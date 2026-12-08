@@ -274,7 +274,7 @@
   --shadow-cover-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 12px -8px rgba(0, 0, 0, 0.22);
   --shadow-tile: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 10px 20px -12px rgba(0, 0, 0, 0.18);
   --shadow-hero: 0 16px 32px -20px rgba(0, 0, 0, 0.4);
-  --shadow-badge: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-badge: 0 1px 3px rgba(17, 24, 39, 0.3); /* as on 1.4.1 (owner, 2026-12-08) */
   /* a small control that must read as a button on the ground (Home's account circle) */
   --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.12);
   --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.28);

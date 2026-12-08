@@ -166,7 +166,7 @@ test('study puzzle - Hint picks up the piece to move, its squares marked, not wh
   await expect
     .poll(() => marked(page, 'move-dest'))
     .toEqual(['c1', 'd2', 'e3', 'f4', 'f6', 'h4', 'h6']);
-  expect(await page.locator('svg.cg-shapes line').count()).toBe(0);
+  expect(await page.locator('svg.cg-shapes-below line').count()).toBe(0);
   expect(await results(page)).toEqual({});
   // The hint is not a try, and the puzzle goes on: a wrong move, kept with hint: true.
   await tap(page, 'h4');
@@ -225,7 +225,7 @@ test('study puzzle - the game move again: look again, try again, then the answer
   await expect(card(page)).toContainText('Bh4 is');
   await expect(card(page)).toContainText('The same move as in your game. Look again.');
   // The reply that punishes Bh4, in red; no words about it.
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
   expect(await arrowBrushes(page)).toEqual(['threat']);
   expect((await results(page))['lichess:f6WkG3uO#15']).toMatchObject({
     result: 'failed',
@@ -234,14 +234,14 @@ test('study puzzle - the game move again: look again, try again, then the answer
   // Try again: back to the position.
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(card(page)).toContainText('Find a better move for White');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
   // Escape does the same.
   await play(page, 'g5', 'h4');
   await expect(card(page)).toHaveAttribute('data-stage', 'wrong', { timeout: ENGINE });
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(card(page)).toContainText('Find a better move for White');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
   // After a try, the find card keeps Show answer (no Skip), Hint beside it.
   await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();

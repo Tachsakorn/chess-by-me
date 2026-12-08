@@ -10,8 +10,9 @@ import { qualityTone, type QualityTone } from './panel';
 export interface Badge {
   tone: QualityTone;
   /**
-   * The mark as text ("!", "?!", "?", "??", "×"), or an icon (BADGE_ICONS): 'sparkle' (Brilliant),
-   * 'star' (Best), 'check' (Excellent, Good) or 'book' (Book).
+   * The written mark ("!", "?!", "?", "??", "×"), drawn from Inter's outlines (markGlyphs.ts), or
+   * an icon (BADGE_ICONS): 'sparkle' (Brilliant), 'star' (Best), 'check' (Excellent, Good) or
+   * 'book' (Book).
    */
   mark: string;
   /** Brilliant only: a white callout with the name rises above the square for a moment. */
@@ -29,7 +30,7 @@ const ICON_MARKS: Partial<Record<QualityTone, string>> = {
   good: 'check',
 };
 
-/** The marks that are drawn as icons (BadgeMark); every other mark is written as text. */
+/** The marks that are icons (BadgeMark); every other mark is one of Inter's glyphs. */
 export const BADGE_ICONS: ReadonlySet<string> = new Set(['sparkle', 'star', 'check', 'book']);
 
 /** Every category has a badge on the board (owner, 2026-11-15, second design). */

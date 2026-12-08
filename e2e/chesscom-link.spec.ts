@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { stepBar } from './support';
 
 /**
  * Chess.com game links (1.2): opened through a player's monthly archives on the public API. The
@@ -59,7 +60,7 @@ test('chesscom link - without a known player, asks for a name, then opens the ga
   await name.fill('Hikaru');
   await page.getByRole('button', { name: 'Find game' }).click();
   await page.waitForURL(/\/review\/chesscom%3A/);
-  await expect(page.locator('h1')).toHaveText('Game Review');
+  await expect(stepBar(page)).toBeVisible();
   expect(asked).toEqual(['https://api.chess.com/pub/player/hikaru/games/archives', NEWEST]);
 });
 

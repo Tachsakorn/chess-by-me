@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { Color, MoveCategory } from '@/contract';
 import { getMessages } from '@/i18n';
 import { badgeFor, badgeSpot, calloutPlace } from './badge';
+import { MARK_BASELINE, MARK_EM, MARK_GLYPHS } from './markGlyphs';
 import styles from './ReviewBoard.module.css';
 
 // The timing the owner approved (2026-11-15, third version), in milliseconds.
@@ -117,9 +118,11 @@ const BOOK_PATH =
 const SPARKLE_PATH = 'M50 20 Q55 45 80 50 Q55 55 50 80 Q45 55 20 50 Q45 45 50 20 Z';
 
 /**
- * What a quality badge shows: its mark, or an icon. Also used by the move lists. Book and
- * Brilliant are drawn for the whole circle (the figure spans 20 to 80 of 100), so they fill the
- * badge (`.badge-drawing`); the star and the tick keep `iconClassName`.
+ * What a quality badge shows: its mark, or an icon. Also used by the move lists, the label dots
+ * and Study. Book and Brilliant are drawn for the whole circle (the figure spans 20 to 80 of 100),
+ * so they fill the badge (`.badge-drawing`); the star and the tick keep `iconClassName`. The
+ * written marks (??, ?, ?!, !, ×) are Inter ExtraBold's outlines (markGlyphs.ts), one em high in
+ * the badge's own font size, where the text sat on 1.4.1 (owner, 2026-12-08).
  */
 export function BadgeMark({ mark, iconClassName }: { mark: string; iconClassName?: string }) {
   if (mark === 'book') {
@@ -164,5 +167,18 @@ export function BadgeMark({ mark, iconClassName }: { mark: string; iconClassName
   );
   if (mark === 'star') return icon(STAR_PATH, { fill: 'currentColor', strokeWidth: 1.6 });
   if (mark === 'check') return icon(CHECK_PATH, { fill: 'none', strokeWidth: 3 });
-  return <>{mark}</>;
+  const glyph = MARK_GLYPHS[mark];
+  if (!glyph) return null;
+  return (
+    <svg
+      viewBox={`0 ${-MARK_BASELINE} ${glyph.advance} ${MARK_EM}`}
+      width={`${glyph.advance / MARK_EM}em`}
+      height="1em"
+      className="badge-glyph"
+      data-mark={mark}
+      fill="currentColor"
+    >
+      <path d={glyph.d} />
+    </svg>
+  );
 }

@@ -12,6 +12,12 @@ export const LICENSES: { name: string; license: string; href?: string }[] = [
   { name: 'Zustand', license: 'MIT' },
   { name: 'idb', license: 'ISC' },
   { name: 'Fraunces (titles) · The Fraunces Project Authors', license: 'OFL-1.1' },
+  // The badge marks are drawings of Inter's outlines, not the font (owner, 2026-12-08).
+  {
+    name: 'Inter (badge marks) · The Inter Project Authors',
+    license: 'OFL-1.1',
+    href: '/licenses/inter.txt',
+  },
   { name: 'chess.js', license: 'BSD-2-Clause' },
   { name: 'Chessground', license: 'GPL-3.0' },
   { name: 'Stockfish 17.1', license: 'GPL-3.0' },

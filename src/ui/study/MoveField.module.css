@@ -1,0 +1,69 @@
+/* The move field of a Study puzzle (R3, drawn 2026-12-08 and approved): a field as Board's
+   search field (SearchScreen.module.css), the move in monospace. Hidden on a touch-only device
+   until a key is pressed there (data-revealed); then it takes no room at all. */
+.form {
+  display: none;
+  flex: none;
+  flex-direction: column;
+}
+@media (any-pointer: fine) {
+  .form {
+    display: flex;
+  }
+}
+.form[data-revealed] {
+  display: flex;
+}
+
+.field {
+  height: 48px;
+  border-radius: var(--r-control);
+  /* the white of a group; the ground inside the big screen's white column (StudyPuzzleScreen) */
+  background: var(--move-field-bg, var(--bg));
+  box-shadow: var(--group-edge);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+}
+.field:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.field[data-invalid] {
+  box-shadow: inset 0 0 0 1px var(--q-blunder-text);
+}
+/* No move to take now: flat grey, as a disabled button (DESIGN.md), still focusable. */
+.field[data-idle] {
+  background: var(--button-disabled-bg);
+  box-shadow: none;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  /* 17px: Safari zooms into a field under 16px */
+  font-size: 17px;
+  outline: none;
+  appearance: none;
+}
+.input::placeholder {
+  color: var(--text-3);
+  font-family: var(--font);
+}
+.field[data-idle] .input,
+.field[data-idle] .input::placeholder {
+  color: var(--button-disabled-text);
+}
+
+.line {
+  margin: 6px 0 0;
+}
+.error {
+  color: var(--q-blunder-text);
+}

@@ -51,6 +51,9 @@ their licences in `docs/STACK.md`.
   opening names.
 - **Fonts**: the device's own system font for text; Fraunces (SIL Open Font License 1.1) for
   titles, through [Fontsource](https://fontsource.org), bundled with the app.
+- **[Inter](https://github.com/rsms/inter)** by The Inter Project Authors (SIL Open Font License
+  1.1): the marks on the move-quality badges are drawn from the outlines of three of its glyphs
+  (no font file is shipped); see `public/licenses/inter.txt`.
 
 The full licence texts of everything the app ships are collected into `THIRD-PARTY-NOTICES.txt`
 at build time (`scripts/third-party-notices.mjs`) and linked from the app's licences page.

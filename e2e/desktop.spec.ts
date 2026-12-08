@@ -34,6 +34,50 @@ test.describe('1280x820', () => {
     );
   });
 
+  // Owner, 2026-12-08: the app's icon in place of the "c.me" wordmark, a link to Home named for
+  // the app, reached by mouse and by keyboard.
+  test('desktop - the rail opens with the app icon, a link to Home', async ({ page }) => {
+    await seed(page, '/games');
+    const icon = rail(page).getByRole('link', { name: 'Chess by me' });
+    await expect(icon).toBeVisible();
+    const box = (await icon.boundingBox())!;
+    expect(box).toMatchObject({ width: 56, height: 56 });
+    const picture = icon.locator('img');
+    await expect(picture).toHaveAttribute('src', '/icons/icon.svg');
+    await expect(picture).toHaveAttribute('alt', '');
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(rail(page).getByText('c.me')).toHaveCount(0);
+    // It stands above the places, Home first among them, in line with them.
+    const home = (await rail(page).getByRole('link', { name: 'Home' }).boundingBox())!;
+    expect(box.x).toBe(home.x);
+    expect(box.y + 56).toBeLessThanOrEqual(home.y);
+
+    // The mouse.
+    await icon.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+    await expect(rail(page).getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    // The keyboard: one step back from Home is the icon, with its ring; Enter opens Home.
+    await rail(page).getByRole('link', { name: 'Games' }).click();
+    await expect(page).toHaveURL(/\/games$/);
+    await rail(page).getByRole('link', { name: 'Home' }).focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(icon).toBeFocused();
+    expect(
+      await icon.evaluate((link) => ({
+        ring: link.matches(':focus-visible'),
+        outline: getComputedStyle(link).outlineStyle,
+      })),
+    ).toEqual({ ring: true, outline: 'solid' });
+    await page.keyboard.press('Enter');
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+  });
+
   test('desktop - review: rail | board 688 | white column, the step bar inside the screen', async ({
     page,
   }) => {

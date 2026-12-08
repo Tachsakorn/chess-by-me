@@ -5,7 +5,7 @@ import { reloadApp, useAppUpdate } from '@/ui/app/appUpdate';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { sideAccuracy } from '@/ui/model/games';
 import type { AnalysisState } from './analysisState';
-import { BADGE_ICONS, badgeFor, bookRange, listBadge, type Badge } from './badge';
+import { badgeFor, bookRange, listBadge, type Badge } from './badge';
 import { BadgeMark } from './BoardBadge';
 import {
   moveRows,
@@ -55,14 +55,9 @@ function CategoryPill({
           category ? toneClass(category, 'fill') : styles['fill-checking']
         }`}
       >
-        {/* A written mark ("?!") is drawn by CSS, so it stays out of the panel's text: the
-            move label already ends with it. */}
-        {badge &&
-          (BADGE_ICONS.has(badge.mark) ? (
-            <BadgeMark mark={badge.mark} iconClassName={styles.qmarkIcon} />
-          ) : (
-            <span className={styles.qmarkText} data-mark={badge.mark} />
-          ))}
+        {/* A written mark ("?!") is a drawing, so it stays out of the panel's text: the move
+            label already ends with it. */}
+        {badge && <BadgeMark mark={badge.mark} iconClassName={styles.qmarkIcon} />}
       </span>
       {label}
     </span>
@@ -218,12 +213,7 @@ export function MovePanel({
             aria-hidden="true"
             className={`${styles.cardBadge} ${toneClass(shown.category, 'fill')}`}
           >
-            {badge &&
-              (BADGE_ICONS.has(badge.mark) ? (
-                <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />
-              ) : (
-                <span className={styles.qmarkText} data-mark={badge.mark} />
-              ))}
+            {badge && <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />}
           </span>
           <TitleOfMove san={move.san} category={shown.category} />
           {after && <span className={`${styles.cardEval} tabular`}>{after}</span>}
@@ -326,12 +316,7 @@ export function TryPanel({
             aria-hidden="true"
             className={`${styles.cardBadge} ${toneClass(shown.category, 'fill')}`}
           >
-            {badge &&
-              (BADGE_ICONS.has(badge.mark) ? (
-                <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />
-              ) : (
-                <span className={styles.qmarkText} data-mark={badge.mark} />
-              ))}
+            {badge && <BadgeMark mark={badge.mark} iconClassName={styles.cardBadgeIcon} />}
           </span>
           <TitleOfMove san={shown.san} category={shown.category} />
           {shown.evalText && <span className={`${styles.cardEval} tabular`}>{shown.evalText}</span>}

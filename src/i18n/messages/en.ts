@@ -67,12 +67,11 @@ export const en = {
     back: 'Back',
     /** The gear at the top of Home (v6 drawing). */
     settings: 'Settings',
-    /** The short wordmark at the top of the side rail on a big screen (U7); the dot in the accent. */
-    railMark: { name: 'c', dot: '.', end: 'me' },
-    /** Spoken name of the short wordmark. */
-    railMarkLabel: 'chessby.me',
   },
-  /** The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board. */
+  /**
+   * The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board, and
+   * on a Study puzzle (R3) with its own keys.
+   */
   shortcuts: {
     title: 'Keyboard shortcuts',
     close: 'Close',
@@ -84,6 +83,15 @@ export const en = {
       last: 'Go to end',
       flip: 'Flip board',
       exit: 'Back to the game from your own moves',
+      help: 'Show this list',
+    },
+    /** On a Study puzzle; a key works only while its button is on the screen. */
+    studyActions: {
+      play: 'Play the move you typed',
+      hint: 'Hint',
+      skip: 'Skip (before your first try)',
+      nextPuzzle: 'Next puzzle',
+      tryAgain: 'Try again',
       help: 'Show this list',
     },
     /** How a key is drawn on its key cap; letters are drawn as they are. */
@@ -503,6 +511,25 @@ export const en = {
       nextPuzzle: 'Next puzzle',
       retry: 'Retry',
       backToStudy: 'Back to Study',
+      /**
+       * The move field (R3, owner 2026-12-08): a move typed in the usual notation or from square
+       * to square, played with Enter as if dragged.
+       */
+      moveField: 'Your move',
+      movePlaceholder: 'Type a move, as Nf3 or g1f3',
+      /** Under the field on a wide screen. */
+      moveHelp: 'Enter plays it · ? lists the keys',
+      moveIllegal: (typed: string) => `${typed} isn't a legal move here.`,
+      moveUnknown: (typed: string) => `${typed} isn't a move. Type one as Nf3 or g1f3.`,
+      /** "Nd2 could be Nbd2 or Nfd2." */
+      moveAmbiguous: (typed: string, options: readonly string[]) =>
+        `${typed} could be ${
+          options.length > 1
+            ? `${options.slice(0, -1).join(', ')} or ${options[options.length - 1]}`
+            : options.join('')
+        }.`,
+      /** Spoken (not shown) while playing on: the engine's reply, which only the board shows. */
+      engineReplied: (san: string) => `The engine replied ${san}.`,
       /** Spoken while the puzzle is read (its screen's placeholders show). */
       loading: 'Loading the puzzle',
       missingTitle: "This puzzle isn't here",

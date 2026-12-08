@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './support';
+import { seed, stepBar } from './support';
 
 /**
  * Show and Best on a wide screen (owner, 2026-12-08, option B): the phone's two actions, icon-only,
@@ -13,7 +13,7 @@ const showButton = (page: Page) =>
   page.getByRole('button', { name: "Show the engine's best move" });
 const bestButton = (page: Page) =>
   page.getByRole('button', { name: "Play the engine's best move" });
-const arrows = (page: Page) => page.locator('svg.cg-shapes line');
+const arrows = (page: Page) => page.locator('svg.cg-shapes-below line');
 
 /** The position after `ply` half-moves, by the keyboard (Home, then right arrow). */
 async function at(page: Page, ply: number): Promise<void> {
@@ -25,14 +25,11 @@ async function at(page: Page, ply: number): Promise<void> {
 async function states(page: Page, id: string, ply: number) {
   await seed(page, review(id), ALL);
   await at(page, ply);
-  await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible();
   return {
     show: await showButton(page).isEnabled(),
     best: await bestButton(page).isEnabled(),
   };
 }
-
-const stepBar = (page: Page) => page.getByRole('navigation', { name: 'Step through the game' });
 
 /** The seven buttons of the wide step bar, in order, with their boxes. */
 async function barButtons(page: Page) {
@@ -125,7 +122,7 @@ for (const size of [
       await expect(show).toHaveAttribute('aria-pressed', 'true');
       // The arrow, and the ring on the square it goes to.
       await expect(arrows(page)).toHaveCount(1);
-      await expect(page.locator('svg.cg-shapes circle')).toHaveCount(1);
+      await expect(page.locator('svg.cg-shapes-below circle')).toHaveCount(1);
 
       await show.click();
       await expect(show).toHaveAttribute('aria-pressed', 'false');

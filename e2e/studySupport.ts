@@ -97,7 +97,7 @@ export const results = (page: Page) =>
 /** The brushes of the arrows on the board, as chessground keys them (as analysis-board.spec.ts). */
 export const arrowBrushes = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('svg.cg-shapes line')].map((line) => {
+    [...document.querySelectorAll('svg.cg-shapes-below line')].map((line) => {
       let hash = '';
       for (let at: Element | null = line; at && !hash; at = at.parentElement) {
         hash = at.getAttribute('cgHash') ?? '';
@@ -105,6 +105,27 @@ export const arrowBrushes = (page: Page) =>
       return ['best', 'threat'].find((brush) => hash.includes(brush)) ?? '';
     }),
   );
+
+/**
+ * How the one arrow on the board is drawn: its colour and width, its head, the see-through of its
+ * layer, whether that layer is under the pieces, and how many shapes are over the pieces.
+ */
+export const arrowLook = (page: Page) =>
+  page.evaluate(() => {
+    const line = document.querySelector('svg.cg-shapes-below line')!;
+    const layer = line.closest('svg')!;
+    const head = layer.querySelector(`${line.getAttribute('marker-end')!.slice(4, -1)} path`)!;
+    const piece = document.querySelector('cg-board piece')!;
+    return {
+      colour: line.getAttribute('stroke'),
+      head: head.getAttribute('fill') === line.getAttribute('stroke') && head.getAttribute('d'),
+      width: line.getAttribute('stroke-width'),
+      opacity: line.getAttribute('opacity'),
+      layer: getComputedStyle(layer).opacity,
+      under: Number(getComputedStyle(layer).zIndex) < Number(getComputedStyle(piece).zIndex),
+      above: document.querySelectorAll('svg.cg-shapes line, svg.cg-shapes circle').length,
+    };
+  });
 
 /** The piece standing on a square ("white bishop"), read from where it is drawn; '' if none. */
 export const pieceOn = (page: Page, square: string) =>

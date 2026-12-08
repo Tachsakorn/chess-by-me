@@ -24,7 +24,8 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 - **Not used:** gradients, glows, emoji, shadows on cards, thick bottom edges, all-caps labels,
   decoration that carries no meaning.
 - **Locked:** the move-quality icon colours, the wood board, the shape and place of the board
-  badges, one board size on every screen.
+  badges (their shapes as the owner set them on 2026-12-08: as on 1.4.1, see section 8), one
+  board size on every screen.
 
 ## 2. Colour
 
@@ -68,7 +69,9 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 
 - `--font`: the system font (San Francisco on iPhone and iPad, Segoe on Windows). `--font-mono`:
   the system monospace (SF Mono, Consolas), nothing downloaded. `--font-display`: **Fraunces 600**
-  (one latin file, 18 KB, `src/styles/fonts.css`, OFL), never loaded from Google.
+  (one latin file, 18 KB, `src/styles/fonts.css`, OFL), never loaded from Google. The written
+  marks of the quality badges (?? ? ?! ! ×) are not a font: they are drawn from the outlines of
+  Inter ExtraBold (section 8).
 - **Monospace for:** moves (SAN), accuracies, ratings, evaluations, clocks, dates in game rows,
   move tables, the scores of the Analysis lines. Not for the turning-point chips (too wide at 390).
 - **Weights:** 400 body and values · 500 row labels, section titles, tabs · 600 group titles,
@@ -140,7 +143,10 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 - **Tab bar** (`TabBar`, under 1024 wide): Home / Games / Study / Mirror / Board on frosted glass
   (`--glass-bg`), 70 high; the chosen tab a pale blue pill (`--accent-tint`), icon and word in `--accent-deep` (the rail
   the same); solid when less
-  transparency is asked for. **Side rail** (`SideRail`, 1024 and up) replaces it.
+  transparency is asked for. **Side rail** (`SideRail`, 1024 and up) replaces it. At its top the
+  **app's icon** (`/icons/icon.svg` as it is), 56×56 with `--r-button` corners: a link to Home,
+  named "Chess by me" for screen readers, with the focus ring (owner, 2026-12-08, in place of the
+  "c.me" wordmark).
 - **Step bar** (`Stepper`): a floating capsule 72 high (66 on short phones); the round Next 60 (56)
   is the board screens' primary button. From 1024 wide it is a flat bar at the foot of the right
   column.
@@ -245,11 +251,23 @@ changes in place does so as a jump.
   Analysis show a horizontal bar above the board (`EvalLine`) with its figure in `--eval-black`.
   **Player rows:** 32 high against the board, colour dot, name 600, rating 400, clock in mono.
 - **Board badges** (`BoardBadge.tsx`): a coloured circle at the top-right corner of the move's
-  destination square, white symbol (Good green on a tint), 1.5 white rim, a small shadow. **Their
-  shape and place are kept**; Best is a star, Book and Brilliant are drawings, the Brilliant name
-  strip stays. Not to be redesigned.
+  destination square, white symbol (Good green on a tint), 1.5 white rim, the 1.4.1 shadow
+  (`--shadow-badge`). **The owner's decision of 2026-12-08 (replacing the earlier lock): the
+  symbols as on 1.4.1.** The written marks ?? ? ?! ! × are drawn from the outlines of Inter
+  ExtraBold 800 (`markGlyphs.ts`; no font is downloaded, so every device, Windows and iPhone, shows
+  the same shape), one em high in the font size each place sets (61% of the circle on the board),
+  where the text used to sit. **Except:** Brilliant keeps the four-pointed sparkle (from 1.5.0),
+  Best the star, Book the open book. The same marks wherever a badge shows: the board, the Brilliant
+  name strip, the label dot, the move strip and tables, the review and Study cards (the graph dots
+  are plain dots). Colours, circle size and place unchanged; the Brilliant name strip stays. Not
+  to be redesigned.
 - **Arrows:** the best move and the threat on Analysis, each switched in the settings sheet (the
-  review's Best arrow with Show). **Trying a move** on the review and Analysis (`tryLine.ts`) is
+  review's Best arrow with Show). **Every arrow is drawn the same way, only its colour differs**
+  (owner, 2026-12-08, `arrows.ts`): Study's red arrow for the reply that punishes a move is drawn
+  as the green Show/Best arrow: line and head one shape, the whole layer 60% see-through (never
+  darker where they meet), and **under the pieces**, so the piece it takes is not tinted. Green
+  `--q-great`, red `--q-blunder`, the same in light and dark (the wood board does not change in
+  dark). **Trying a move** on the review and Analysis (`tryLine.ts`) is
   checked by the engine, with a spinner while it checks.
 
 ## 9. Screens (summary)
@@ -284,7 +302,17 @@ changes in place does so as a jump.
 - **Study:** the Next puzzle card on top (small board, topic · date, "Find a better move for
   White", the game it came from, Start), then the topic list as Settings rows (icon, name, short
   line, count, chevron; a topic with "None yet" is not tappable). **A puzzle:** the result card
-  above the board, the board at the review's size, Show answer / Try again / Next puzzle.
+  above the board, the board at the review's size, Show answer / Try again / Next puzzle. **The
+  move field** (R3, `MoveField`): a field like Board's search field, 48 high, `--r-control`, the
+  move in monospace; a move typed in SAN or UCI and Enter plays it as a drag would. Under the
+  progress row on a phone, the board's width; on a wide screen in the side column under the card,
+  with a small line "Enter plays it · ? lists the keys". Shown where there is a mouse or trackpad
+  (`any-pointer: fine`), or after the first key pressed on a puzzle (kept for the session); hidden,
+  it takes no room and the phone screen is unchanged. A move that cannot be played: a thin red
+  edge and a `--q-blunder-text` line under the field. While the board takes no move (the engine
+  checking or replying, the puzzle over): flat grey like a disabled button, still focusable. Keys:
+  h Hint, s Skip, n Next puzzle, Esc Try again, ? the list (the review's sheet), each only while
+  its button shows.
 
 ## 10. Accessibility
 

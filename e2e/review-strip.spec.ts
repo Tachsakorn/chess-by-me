@@ -95,7 +95,7 @@ test('review strip - a swipe changes the move, and the card, board, evaluation a
   expect(await page.locator('[class*="badge"][style*="--col"]').first().innerHTML()).not.toBe(
     before.badge,
   );
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
 });
 
 test('review strip - Next centres the next move once, without the strip going back and forth', async ({

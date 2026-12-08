@@ -1,15 +1,28 @@
 import { Fragment, useId, useRef } from 'react';
-import { SHORTCUT_GROUPS } from '@/ui/app/shortcuts';
+import { SHORTCUT_GROUPS, STUDY_SHORTCUT_GROUPS } from '@/ui/app/shortcuts';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './ShortcutsHelp.module.css';
 import { useSheet } from './useSheet';
 
 /**
- * The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board: the
- * sheet of ConfirmSheet, so focus stays inside and Escape, Close or a click above it closes it.
+ * The list of keyboard shortcuts (U7), opened with ? on the review and the analysis board (the
+ * `board` list) and on a Study puzzle (`study`, R3): the sheet of ConfirmSheet, so focus stays
+ * inside and Escape, Close or a click above it closes it.
  */
-export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose(): void }) {
+export function ShortcutsHelp({
+  open,
+  onClose,
+  list = 'board',
+}: {
+  open: boolean;
+  onClose(): void;
+  list?: 'board' | 'study';
+}) {
   const text = useMessages().shortcuts;
+  const rows =
+    list === 'study'
+      ? STUDY_SHORTCUT_GROUPS.map(({ action, keys }) => ({ name: text.studyActions[action], keys }))
+      : SHORTCUT_GROUPS.map(({ action, keys }) => ({ name: text.actions[action], keys }));
   const close = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,9 +44,9 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose(): voi
           {text.title}
         </h2>
         <dl className={styles.list}>
-          {SHORTCUT_GROUPS.map(({ action, keys }) => (
-            <div key={action} className={styles.row}>
-              <dt className="t-body">{text.actions[action]}</dt>
+          {rows.map(({ name, keys }) => (
+            <div key={name} className={styles.row}>
+              <dt className="t-body">{name}</dt>
               <dd className={styles.keys}>
                 {keys.map((key, i) => (
                   <Fragment key={key}>

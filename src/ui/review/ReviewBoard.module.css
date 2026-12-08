@@ -120,6 +120,15 @@
   background: var(--board-hl-d);
 }
 
+/* ---- arrows (arrows.ts) ----
+   Under the pieces (owner, 2026-12-08), so the piece an arrow takes keeps its own colours; the
+   layer is as see-through as chessground's layer above the pieces, so an arrow on the squares looks
+   as before. The layer fades as a whole: line and head are one shape, never darker where they
+   meet, and the red reply is drawn as the green answer. */
+.board :global(.cg-shapes-below) {
+  opacity: 0.6;
+}
+
 /* ---- trying a move (owner, 2026-11-16) ----
    Where the picked-up piece can go: a dot in the middle of an empty square (12px on a phone's
    board, growing with a bigger one), a ring 4px thick inside a square whose piece it can take. */
@@ -204,10 +213,10 @@
   background: var(--tone);
   box-shadow: var(--shadow-badge);
   color: var(--tone-mark, var(--badge-mark));
-  /* 800 (owner, 2026-12-01): the written marks as thick as on 1.4.1 */
-  font: 800 calc(var(--d) * 0.61) / 1 var(--font-num);
-  letter-spacing: 0;
-  white-space: nowrap;
+  /* The written mark is Inter ExtraBold's outline, one em high (BadgeMark): this sets its size,
+     61% of the circle, as on 1.4.1 (owner, 2026-12-08). */
+  font-size: calc(var(--d) * 0.61);
+  line-height: 1;
 }
 
 .tone-brilliant {
@@ -282,7 +291,8 @@
   border-radius: 50%;
   background: var(--q-brilliant);
   color: var(--badge-mark);
-  font: 800 calc(var(--h) * 0.37) / 1 var(--font-num);
+  font-size: calc(var(--h) * 0.37); /* the written mark's size (BadgeMark) */
+  line-height: 1;
 }
 
 .calloutName {

@@ -96,7 +96,7 @@ test.describe('analysis board, wide', () => {
       timeout: RESULT,
     });
     await expect(panel(page)).toContainText('Depth 18 · 5 s per move.');
-    await expect(page.locator('svg.cg-shapes line')).toHaveCount(1);
+    await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
 
     // The move table jumps.
     await page.getByRole('list', { name: 'All Moves' }).getByRole('button', { name: 'e4' }).click();
@@ -144,7 +144,7 @@ test.describe('analysis board, wide', () => {
 
     await page.getByRole('tab', { name: 'Lines' }).click();
     await expect(panel(page)).toContainText('Depth 18 · 2 s per move.', { timeout: RESULT });
-    await expect(page.locator('svg.cg-shapes line')).toHaveCount(0);
+    await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
 
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cbm.analysis')!));
     expect(stored).toMatchObject({ evalBar: false, suggestion: false, seconds: 2 });
@@ -215,9 +215,9 @@ test('analysis board - the threat arrow, when turned on, shows what the other si
   await page.addInitScript(() => localStorage.setItem('cbm.analysis', '{"threat":true}'));
   // 1. e4 e5 2. Bc4 Nc6 3. Qh5: Black to move, and Qxf7 is mate if Black passes.
   await page.goto('/analysis?moves=e2e4,e7e5,f1c4,b8c6,d1h5');
-  await expect(page.locator('svg.cg-shapes line')).toHaveCount(2, { timeout: RESULT });
+  await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(2, { timeout: RESULT });
   const ends = await page.evaluate(() =>
-    [...document.querySelectorAll('svg.cg-shapes g')]
+    [...document.querySelectorAll('svg.cg-shapes-below g')]
       .map((group) => group.getAttribute('cgHash') ?? '')
       .join(' '),
   );

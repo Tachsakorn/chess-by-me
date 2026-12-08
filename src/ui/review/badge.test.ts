@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { MoveCategory } from '@/contract';
 import { BADGE_ICONS, badgeFor, badgeSpot, bookRange, calloutPlace, listBadge } from './badge';
+import { MARK_BASELINE, MARK_EM, MARK_GLYPHS } from './markGlyphs';
 
 describe('badgeFor', () => {
   it('gives a badge to the categories the owner chose, with their marks', () => {
@@ -128,5 +130,38 @@ describe('Book and Brilliant are drawings, not letters', () => {
     for (const category of ['great', 'inaccuracy', 'mistake', 'miss', 'blunder'] as const) {
       expect(BADGE_ICONS.has(badgeFor(category)!.mark), category).toBe(false);
     }
+  });
+});
+
+// Owner, 2026-12-08: the written marks as on 1.4.1, Inter ExtraBold, drawn from its outlines.
+describe('the written marks are drawings of Inter ExtraBold', () => {
+  const categories: MoveCategory[] = [
+    'brilliant',
+    'great',
+    'best',
+    'excellent',
+    'good',
+    'book',
+    'inaccuracy',
+    'mistake',
+    'miss',
+    'blunder',
+  ];
+  it('has an outline for every mark that is not an icon', () => {
+    for (const category of categories) {
+      const mark = badgeFor(category)!.mark;
+      if (BADGE_ICONS.has(mark)) continue;
+      expect(MARK_GLYPHS[mark]?.d, category).toMatch(/^M[-\d. MLQZ]+$/);
+    }
+    expect(Object.keys(MARK_GLYPHS).sort()).toEqual(['!', '?', '?!', '??', '×'].sort());
+  });
+  it('writes ?? and ?! as their glyphs side by side, as the text was (no kerning)', () => {
+    expect(MARK_GLYPHS['??']!.advance).toBe(2 * MARK_GLYPHS['?']!.advance);
+    expect(MARK_GLYPHS['?!']!.advance).toBe(MARK_GLYPHS['?']!.advance + MARK_GLYPHS['!']!.advance);
+  });
+  it('puts the baseline where Inter sits in a line one em high', () => {
+    // Inter: 2048 units to the em, ascender 1984, descender 494.
+    expect(MARK_EM).toBe(2048);
+    expect(MARK_BASELINE).toBe(1984 - (1984 + 494 - 2048) / 2);
   });
 });

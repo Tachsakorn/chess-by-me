@@ -265,8 +265,12 @@ changes in place does so as a jump.
 - **Board:** Review any game (one field for a link or PGN) · Analysis board and Find a player in
   one group · Recently reviewed · Find a player as its own view.
 - **Game Review:** tabs Move / Summary / All Moves · eval bar, player rows, board, quality card
-  ("d5 is inaccurate"), move strip · Show / Best / Flip / Next · Summary: accuracies, the graph
-  (tap or drag to a move), turning points.
+  ("d5 is inaccurate"), move strip · Show / Best / Flip / Next (wide screens: Show and Best
+  icon-only at the left of the step bar, a thin divider, every button 44px, Next 52px, a tooltip
+  on each; after Best the line's "Back to game" takes Resume's place; while the game is analysed
+  Best is greyed but pressable, and says "Available when analysis finishes" in the title's place
+  for a moment and as its tooltip) · Summary: accuracies, the graph (tap or drag to a move),
+  turning points.
 - **Analysis:** tabs Suggestions / Move / Moves · plain words for who is ahead + whose move · up to
   three suggestions in one white group (mono score, mono first move, Best move / Good / Weaker tag;
   a tap plays it) · the settings button opens the sheet (On the board, Engine, General).

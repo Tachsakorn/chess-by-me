@@ -28,7 +28,7 @@ import { PlayerRow } from './PlayerRow';
 import { EvalBar } from './EvalBar';
 import { EvalLine } from './EvalLine';
 import { MoveStrip } from './MoveStrip';
-import { ReviewBar } from './ReviewBar';
+import { ReviewBar, StepperShowBest } from './ReviewBar';
 import { ReviewBoard } from './ReviewBoard';
 import { MovePanel, MoveTable, SummaryPanel, TryPanel, tryWords } from './ReviewPanels';
 import { Stepper } from './Stepper';
@@ -38,7 +38,7 @@ import { useReviewActions, useReviewPosition } from './useReviewNavigation';
 import { useTryLine } from './useTryLine';
 import { useWide } from './useWide';
 import { useIsMirrorGame } from '@/ui/mirror/mirrorGames';
-import { useSharePgn } from '@/ui/mirror/useSharePgn';
+import { NOTE_MS, useSharePgn } from '@/ui/mirror/useSharePgn';
 import styles from './ReviewScreen.module.css';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
 
@@ -160,7 +160,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
     () => setHelp(true),
   );
   const helpSheet = <ShortcutsHelp open={help} onClose={() => setHelp(false)} />;
-  // Show (a phone, 2026-12-01): the engine's best move for the position on the board, drawn as an
+  // Show (a phone, 2026-12-01; a wide screen too, 2026-12-08): the engine's best move for the position on the board, drawn as an
   // arrow until Show is tapped again; Best plays it on the board as a move of one's own.
   const [showing, setShowing] = useState(false);
   const lineText = line
@@ -180,13 +180,24 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   const { fen, lastMove, turn } = boardPosition(game, { ...nav, line });
   const shownPosition = lineMove ? lineEval : state.positions[nav.ply];
   const bestUci = shownPosition?.lines[0]?.uci[0];
-  const arrows = !wide && showing && bestUci ? [{ uci: bestUci, kind: 'hint' as const }] : [];
+  const arrows = showing && bestUci ? [{ uci: bestUci, kind: 'hint' as const }] : [];
   // Best (2026-12-01, the chess.com reference): the engine's best move where the game move on the
   // board was played, from the analysis of the position before it. Not at the start, not in a
   // line, and not when the game move was that move already.
   const gameBest =
     !line && nav.ply > 0 ? state.positions[nav.ply - 1]?.lines[0]?.uci[0] : undefined;
   const canBest = analysed && gameBest !== undefined && gameBest !== game.moves[nav.ply - 1]?.uci;
+  // While the game is being analysed Best is greyed but says why when pressed (owner, 2026-12-08):
+  // a short note in the title's place, as "PGN copied". Not at the start, and not where the game
+  // move is already known to be the engine's best (greyed for that reason after the analysis too).
+  const waitingBest = !analysed && nav.ply > 0 && gameBest !== game.moves[nav.ply - 1]?.uci;
+  const [bestNote, setBestNote] = useState<number | null>(null);
+  useEffect(() => {
+    if (bestNote === null) return;
+    const timer = setTimeout(() => setBestNote(null), NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [bestNote]);
+  const note = sharing.note ?? (bestNote !== null ? text.review.bar.bestWaiting : null);
   const inBest = line?.best === true;
   const taken = material(fen);
   const clock = (side: 'white' | 'black') => {
@@ -241,9 +252,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           </button>
         )}
       </span>
-      <h1 className={`t-nav-title${sharing.note ? ` ${styles.titleAway}` : ''}`}>
-        {text.review.title}
-      </h1>
+      <h1 className={`t-nav-title${note ? ` ${styles.titleAway}` : ''}`}>{text.review.title}</h1>
       {/* The depth of this analysis (1.2): once it is done, a tap offers to analyse again. */}
       {state.depth === undefined ? (
         <span />
@@ -261,9 +270,10 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           {text.review.depth.pill(state.depth)}
         </span>
       )}
-      {/* "PGN copied" after Share: in the title's place for a moment, so nothing is covered. */}
+      {/* "PGN copied" after Share, or why Best is greyed: in the title's place for a moment, so
+          nothing is covered. */}
       <p className={`${styles.shareNote} t-caption w-600`} role="status">
-        {sharing.note}
+        {note}
       </p>
     </header>
   );
@@ -438,6 +448,21 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       {panelBody}
     </div>
   );
+  // Show and Best on a wide screen (owner, 2026-12-08, option B): the phone's two actions,
+  // icon-only, at the left of the step bar; after Best, the line's Back to game is the way back.
+  const showBest = (
+    <StepperShowBest
+      showing={showing && bestUci !== undefined}
+      canShow={bestUci !== undefined}
+      canPlay={canBest}
+      waiting={waitingBest}
+      onShow={() => setShowing((on) => !on)}
+      onBest={() => {
+        if (canBest && gameBest) go({ best: gameBest });
+      }}
+      onWaiting={() => setBestNote(Date.now())}
+    />
+  );
   const stepper = (
     <Stepper
       // In a line: back always (to the game in the end), on to its next move or the engine's
@@ -459,6 +484,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       }
       onAction={go}
       docked={wide}
+      lead={wide ? showBest : undefined}
     />
   );
 
@@ -538,6 +564,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
         showing={showing && bestUci !== undefined}
         canShow={bestUci !== undefined}
         canPlay={canBest}
+        waiting={waitingBest}
         canNext={
           inBest ||
           (line ? line.at < line.moves.length || replyUci !== undefined : nav.ply < lastPly)
@@ -549,6 +576,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
         }}
         onFlip={() => go('flip')}
         onNext={(repeat) => go('next', repeat)}
+        onWaiting={() => setBestNote(Date.now())}
         onResume={() => go('resume')}
       />
     </Page>

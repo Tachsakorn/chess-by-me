@@ -15,7 +15,9 @@ export default defineConfig({
   testIgnore: ['prod/**', 'release/**'],
   timeout: 180_000,
   fullyParallel: false,
-  workers: 1,
+  // 6 workers: 16.4 min at 1, 5.5 min at 6 on the owner's PC (test-speed round, 2026-12-08); more
+  // made real-engine tests time out. Still overridable with --workers.
+  workers: 6,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5317',

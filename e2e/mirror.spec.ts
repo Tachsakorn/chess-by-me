@@ -184,9 +184,12 @@ test('mirror - opened before the first games arrive, it waits for them and count
   ).pgn;
   const cors = { 'access-control-allow-origin': '*' };
   let gamesAsked = false;
+  // The games are held until the Mirror has been seen waiting for them.
+  let release = () => {};
+  const arrived = new Promise<void>((resolve) => (release = resolve));
   await page.route('https://lichess.org/api/games/user/**', async (route) => {
     gamesAsked = true;
-    await new Promise((resolve) => setTimeout(resolve, 8_000));
+    await arrived;
     const line = {
       id: 'FirstGame',
       createdAt: Date.now(),
@@ -224,6 +227,7 @@ test('mirror - opened before the first games arrive, it waits for them and count
   await expect(page.getByRole('status').filter({ hasText: 'Building your Mirror' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Play/ })).toBeDisabled();
   await expect(page.getByText(/Built from 0 games/)).toHaveCount(0);
+  release();
   // The game arrives: the Mirror is built from it, without opening the page again.
   await expect(page.getByText(/Built from 1 game · Updated today/)).toBeVisible({
     timeout: 30_000,

@@ -8,6 +8,8 @@ import styles from './ReviewScreen.module.css';
 interface StepperProps {
   /** At the foot of the right-hand column on a wide screen, instead of floating. */
   docked?: boolean;
+  /** Docked only: buttons at the left of the bar, before a thin divider (Show and Best). */
+  lead?: ReactNode;
   /** Which steps there are to take from here. */
   can: { first: boolean; previous: boolean; next: boolean; last: boolean };
   /** `repeat`: a step that repeats while the button is held down (it makes no sound). */
@@ -78,13 +80,22 @@ export function HoldButton({
 
 /** The floating capsule that steps through the game (UI v6): a 60px accent circle for next, on a
  *  deep blue ledge (56 on a short screen). */
-export function Stepper({ can, onAction, docked = false }: StepperProps) {
+export function Stepper({ can, onAction, docked = false, lead }: StepperProps) {
   const text = useMessages().review.stepper;
+  const withLead = docked && lead !== undefined;
   return (
     <nav
       aria-label={text.label}
-      className={`${floating.capsule} ${styles.stepper}${docked ? ` ${styles.docked}` : ''}`}
+      className={`${floating.capsule} ${styles.stepper}${docked ? ` ${styles.docked}` : ''}${
+        withLead ? ` ${styles.withLead}` : ''
+      }`}
     >
+      {withLead && (
+        <>
+          {lead}
+          <span aria-hidden="true" className={styles.stepDivider} />
+        </>
+      )}
       <button
         type="button"
         aria-label={text.start}

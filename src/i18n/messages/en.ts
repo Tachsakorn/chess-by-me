@@ -309,6 +309,9 @@ export const en = {
       showLabel: "Show the engine's best move",
       best: 'Best',
       bestLabel: "Play the engine's best move",
+      /** Best greyed while the game is still being analysed (owner, 2026-12-08): a tap on it, and
+       *  its tooltip, say why. */
+      bestWaiting: 'Available when analysis finishes',
       flip: 'Flip',
       next: 'Next',
       /** While Best's move is on the board (2026-12-01): back to the game move. */

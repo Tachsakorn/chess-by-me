@@ -66,6 +66,17 @@
 .header > :first-child {
   justify-self: start;
 }
+/* One row, each in its own column: Back (and Share), the title, the depth pill; the note shares
+   the title's column. */
+.header > * {
+  grid-row: 1;
+}
+.header > :nth-child(2) {
+  grid-column: 2;
+}
+.header > :nth-child(3) {
+  grid-column: 3;
+}
 
 /* Top left: Back, then Share on a Mirror game (2026-11-27), as round and as large as Back. */
 .header {
@@ -87,17 +98,20 @@
   align-items: center;
   justify-content: center;
 }
-/* "PGN copied" takes the title's place for a moment (the title stays for screen readers). */
+/* "PGN copied", or why Best is greyed, takes the title's place for a moment (the title stays for
+   screen readers). */
 .titleAway {
   opacity: 0;
 }
+/* In the title's own cell (2026-12-08), so a longer note ("Available when analysis finishes")
+   never covers Back, Share or the depth pill: it takes the room between them and wraps to two
+   lines on a small phone. */
 .shareNote {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--pad-top-52) + 22px);
-  transform: translate(-50%, -50%);
-  margin: 0;
-  white-space: nowrap;
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: center;
+  min-width: 0;
+  margin: 0 8px;
 }
 .shareNote:not(:empty) {
   padding: 4px 10px;
@@ -588,6 +602,35 @@
   border-bottom-color: var(--button-disabled-bg);
   color: var(--button-disabled-text);
   opacity: 1;
+}
+
+/* A wide screen with Show and Best at the left of the bar (owner, 2026-12-08, option B): eight
+   things in a row, spread evenly, every button 44px (Next 52px). Where the column is too narrow
+   for that (a phone on its side, 280-315px), the buttons give way down to 32px (Next 44px) rather
+   than run out of the bar. */
+.withLead {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+.withLead .stepButton,
+.withLead > button {
+  flex: 0 1 44px;
+  width: 44px;
+  min-width: 32px;
+  height: 44px;
+}
+.withLead .stepNext {
+  flex: 0 1 52px;
+  width: 52px;
+  min-width: 44px;
+  height: 52px;
+}
+.stepDivider {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  background: var(--hairline-color);
 }
 
 @media (hover: hover) {

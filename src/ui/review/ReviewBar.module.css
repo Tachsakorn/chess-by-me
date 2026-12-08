@@ -23,7 +23,8 @@
   font-weight: 600;
   color: var(--text-2);
 }
-.action:disabled {
+.action:disabled,
+.action[aria-disabled='true'] {
   opacity: var(--disabled-opacity);
 }
 /* Show while the best move is drawn: the green tint, the deep green word. */
@@ -32,7 +33,7 @@
   color: var(--accent-deep);
 }
 @media (hover: hover) {
-  .action:hover:not(:disabled):not(.on) {
+  .action:hover:not(:disabled):not([aria-disabled='true']):not(.on) {
     background: var(--hover-fill);
   }
 }
@@ -80,5 +81,29 @@
   }
   .next {
     height: 52px;
+  }
+}
+
+/* Show and Best on a wide screen (owner, 2026-12-08, option B): icon-only, round, 44px, at the
+   left of the step bar (Stepper's lead). The phone's states: the tint when on, faded when off. */
+.iconAction {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.iconAction:disabled,
+.iconAction[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+}
+.iconAction.on {
+  color: var(--accent-deep);
+}
+@media (hover: hover) {
+  .iconAction:hover:not(:disabled):not([aria-disabled='true']):not(.on) {
+    background: var(--hover-fill);
   }
 }

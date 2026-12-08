@@ -40,14 +40,15 @@ function monthGames(back: number, count: number, rules = 'chess') {
   }));
 }
 
-async function sparseChessCom(page: Page, asked: string[]): Promise<void> {
+/** The months from the third on wait for `hold`: the walk is seen half way, then goes on. */
+async function sparseChessCom(page: Page, asked: string[], hold: Promise<void>): Promise<void> {
   const months = [0, 1, 2, 3, 4, 5];
   await page.route('https://api.chess.com/**', async (route) => {
     const url = route.request().url();
     const back = months.find((m) => url === monthUrl(m));
     if (back !== undefined) {
       asked.push(url);
-      await new Promise((resolve) => setTimeout(resolve, 1500)); // a slow phone connection
+      if (back >= 2) await hold;
       const games = [...monthGames(back, 40), ...(back === 0 ? monthGames(0, 2, 'oddschess') : [])];
       return route
         .fulfill({ status: 200, headers: JSON_CORS, body: JSON.stringify({ games }) })
@@ -67,7 +68,8 @@ test('import depth - a sparse Chess.com account is read back to 200 games, with 
 }) => {
   test.setTimeout(90_000);
   const asked: string[] = [];
-  await sparseChessCom(page, asked);
+  let release = () => {};
+  await sparseChessCom(page, asked, new Promise<void>((resolve) => (release = resolve)));
   await page.goto('/dev/seed/?none=1&go=%2Fsettings');
   await page.waitForURL((url) => !url.pathname.startsWith('/dev/'));
   await page.evaluate(async () => {
@@ -84,6 +86,7 @@ test('import depth - a sparse Chess.com account is read back to 200 games, with 
   await expect(page.getByText(/^Reading Chess\.com: \w{3} \d{4} · 80 of 200 games$/)).toBeVisible({
     timeout: 20_000,
   });
+  release();
 
   // Done: five months read (40 a month), the sixth not, and the two variants left out.
   await expect(page.getByText(/Built from 200 games · Updated today/)).toBeVisible({

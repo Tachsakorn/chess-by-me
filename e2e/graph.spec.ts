@@ -52,7 +52,8 @@ for (const size of SIZES) {
     if (size.width >= 900) expect(box.height).toBeCloseTo(72, 0);
     else {
       expect(box.height).toBeGreaterThanOrEqual(24);
-      expect(box.height).toBeLessThanOrEqual(96);
+      // Half a pixel over for float rounding (seen once at 96.00006, test-speed round 2026-12-08).
+      expect(box.height).toBeLessThanOrEqual(96.5);
     }
     // Whole, inside the panel and above the step bar.
     const panel = (await page.locator('#review-panel').boundingBox())!;

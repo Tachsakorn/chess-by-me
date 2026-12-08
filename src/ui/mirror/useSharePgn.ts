@@ -3,7 +3,7 @@ import { useMessages } from '@/ui/i18n/LanguageContext';
 import { sharePgn } from './sharePgn';
 
 /** How long the short confirmation stays (as "Draw declined" on the play screen). */
-const NOTE_MS = 2500;
+export const NOTE_MS = 2500;
 
 /**
  * The Share button of a Mirror game: shares or copies the PGN, then shows a short note for a

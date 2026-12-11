@@ -72,13 +72,15 @@
   font-family: var(--font-mono);
 }
 
-/* A bot move from the user's own book: a small square in the Book colour. */
+/* A bot move from the user's own book: the Book badge's open book in the Book colour, no circle
+   (owner, 2026-12-11; it was a small square). The drawing fills 60% of its box, so a 20px box
+   shows a book about 12px wide, as tall as the move's letters. */
 .book {
-  width: 8px;
-  height: 8px;
-  margin-left: 4px;
-  border-radius: 2px;
-  background: var(--q-book);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 1px;
+  color: var(--q-book);
 }
 
 /* The white sheet under the moves, to the foot of the screen (as drawn: top corners 20). */
@@ -338,7 +340,12 @@
 }
 
 .page:not(.wide) .moves {
-  margin: 0 auto 4px;
+  /* as tall as its chips, 16px over the bot's strip (owner, 2026-12-11: at 6, then 8, the chosen
+     move still sat close to the bot's clock). The strip rises into the empty room under the
+     header: .above-board keeps its height, so the board does not move (32 + 16 + 32 = 80 fits
+     the 89 of a short phone). */
+  height: 32px;
+  margin: 0 auto 16px;
   width: var(--board);
   padding: 0 8px;
   border: 0;

@@ -56,9 +56,15 @@ export function headersFile({ noindex }) {
     '',
     // File names that carry a hash never change: keep them a year. "! Cache-Control" drops the
     // value of /* first; two values of one header would otherwise be joined.
+    // /assets/ has no "no-transform": it also turns off Cloudflare's compression, and these files
+    // (scripts, styles, the opening names) went out uncompressed, 923 KB on a first visit instead
+    // of about 300 KB (perf-live 2026-12-09). Cloudflare adds nothing to scripts and styles; the
+    // page above keeps "no-transform".
     '/assets/*',
     '  ! Cache-Control',
-    '  Cache-Control: public, max-age=31536000, immutable, no-transform',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    // The engine keeps "no-transform" for now: its download percentage reads the file's length,
+    // which a compressed answer may not carry (perf-live 2026-12-09, item 2, a separate change).
     '/engines/stockfish-*',
     '  ! Cache-Control',
     '  Cache-Control: public, max-age=31536000, immutable, no-transform',

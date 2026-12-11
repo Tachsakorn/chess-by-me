@@ -153,6 +153,9 @@ export function createLiveEvaluator(
       return await Promise.race([
         created.evaluate(fen, options.depth, signal, {
           movetimeMs: options.movetimeMs,
+          // The last line of every rank, not only the deepest: a search the time stops half way
+          // through a depth would otherwise drop lines 2 and 3 (as Mirror does, picker.ts).
+          latest: true,
           onProgress: (soFar) => {
             void toPosition(fen, soFar).then((position) => {
               // A later report or the final result may already be here.

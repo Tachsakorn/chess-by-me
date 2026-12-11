@@ -76,6 +76,15 @@ describe('createLiveEvaluator', () => {
     expect(asked[0]).toMatchObject({ fen: START, depth: 18, options: { movetimeMs: 5000 } });
   });
 
+  it('asks for the last line of every rank, so a search stopped by the time keeps all three lines (code review 2026-12-09, #2)', async () => {
+    // Without `latest`, a search cut short by movetimeMs reports lines of unequal depth and the
+    // engine keeps only the deepest ones: the Board showed 1-2 lines where 3 were drawn.
+    const { live, asked } = setup();
+    live.show(START);
+    await settle();
+    expect(asked[0]?.options?.latest).toBe(true);
+  });
+
   it('shows the result so far, then the finished result', async () => {
     const { live, asked } = setup();
     live.show(START);

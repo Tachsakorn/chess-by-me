@@ -115,6 +115,21 @@ describe('fetchLichessGames', () => {
     }
   });
 
+  it('skips and counts lines of the wrong shape instead of throwing (code review 2026-12-09, #4)', async () => {
+    // Hand-made variations of a real recorded line: a bare null, and no or a null createdAt.
+    const first = JSON.parse(lines[0]!) as Record<string, unknown>;
+    const noDate: Record<string, unknown> = { ...first, id: 'nodate1' };
+    delete noDate.createdAt;
+    const nullDate = JSON.stringify({ ...first, id: 'nulldate1', createdAt: null });
+    const body = ['null', '42', JSON.stringify(noDate), nullDate, ndjson].join('\n');
+    const r = await fetchLichessGames('EricRosen', { fetch: stub(ok(body)).fetch });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.games).toHaveLength(5);
+      expect(r.skipped).toBe(4);
+    }
+  });
+
   it('maps HTTP statuses to error codes', async () => {
     for (const [status, code] of [
       [404, 'user-not-found'],

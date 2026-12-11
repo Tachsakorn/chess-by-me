@@ -109,6 +109,16 @@ describe('fetchChessComGames', () => {
     if (r.ok) expect(r.games).toHaveLength(5);
   });
 
+  it('passes over entries of the month that are not games instead of throwing (code review 2026-12-09)', async () => {
+    // Hand-made variation of a real recorded month: a null and a number among the games.
+    const changed = structuredClone(month) as { games: unknown[] };
+    changed.games.splice(2, 0, null, 7);
+    const s = stub({ [ARCHIVES_URL]: archivesText, [newest]: JSON.stringify(changed) });
+    const r = await fetchChessComGames('hikaru', { fetch: s.fetch, minGames: 5 });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.games).toHaveLength(6);
+  });
+
   const table: [string, string, Termination][] = [
     ['checkmated', 'white', 'checkmate'],
     ['resigned', 'black', 'resignation'],

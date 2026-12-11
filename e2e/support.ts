@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The step bar of the review (and of the Analysis board). It is drawn with the review itself, so
@@ -26,11 +26,15 @@ export async function seed(
   else await page.locator('h1').first().waitFor();
 }
 
-/** Collects the requests the page sends to any site other than the app's own. */
+/**
+ * Collects the requests the page sends to any site other than the app's own (the config's
+ * baseURL, so the suite also runs on another port).
+ */
 export function outsideRequests(page: Page): string[] {
+  const own = test.info().project.use.baseURL ?? 'http://localhost:5317';
   const seen: string[] = [];
   page.on('request', (request) => {
-    if (!request.url().startsWith('http://localhost:5317')) seen.push(request.url());
+    if (!request.url().startsWith(own)) seen.push(request.url());
   });
   return seen;
 }

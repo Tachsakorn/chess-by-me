@@ -252,104 +252,122 @@ export const useApp = create<AppState>()((set, get) => {
       const busy: AccountSource[] = [];
       /** Whether any game was stored: if none, the lists on screen are already right (B5-01). */
       let stored = false;
-      // The two sites in parallel; each site's own requests go one at a time (src/data/http.ts).
-      await Promise.all(
-        list.map(async ({ source, username }) => {
-          const owner = ownerKey(source, username);
-          // The games stored that count towards the 200, by trim's rule: the walk goes back
-          // until these plus the new ones reach it (docs/import-depth-plan.md).
-          const kept = await local.keptCount(owner, queuedGames());
-          const known = new Set(await local.knownGameIds(owner));
-          const showProgress = (progress: ImportProgress) => {
-            if (current()) set({ importProgress: { ...get().importProgress, [source]: progress } });
-          };
-          showProgress({ month: null, games: kept, target: KEEP_PER_ACCOUNT });
-          const fetchGames = async () => {
-            if (source === 'lichess') {
-              // Since the newest game kept (Fable review A4-01), every game since the last visit
-              // (B5-03), then older ones before the oldest kept while under 200.
-              const mine = await local.listGames(owner);
-              const time = (game: GameRecord | undefined) =>
-                game?.playedAt ? Date.parse(game.playedAt) : undefined;
-              const since = time(mine[0]);
-              const oldest = time(mine.findLast((game) => game.playedAt !== null));
-              const before = await local.getImportSummary(owner);
-              // Once a back-fill found nothing older, asking again at every update is a request
-              // for nothing: games already played do not appear later.
-              const allRead = before?.olderNotRead === false;
-              const got = await fetchLichessAccount(username, {
-                ...(since !== undefined ? { since } : {}),
-                ...(oldest !== undefined && !allRead ? { oldest } : {}),
-                stored: kept,
-                known,
-              });
-              const merged = mergeLichess(before, got.report);
-              const summary = allRead ? { ...merged, olderNotRead: false } : merged;
-              return { result: got.result, closed: [] as string[], summary };
-            }
-            // Chess.com has no "since": the months already stored are skipped instead, and in the
-            // month read again, the games already stored (Fable review 1.1 B5-01).
-            const done = await local.getChessComMonths(owner);
-            const got = await fetchChessComRecent(username, {
-              done,
-              known,
+      const updateOne = async ({ source, username }: ConnectedAccount) => {
+        const owner = ownerKey(source, username);
+        // The games stored that count towards the 200, by trim's rule: the walk goes back
+        // until these plus the new ones reach it (docs/import-depth-plan.md).
+        const kept = await local.keptCount(owner, queuedGames());
+        const known = new Set(await local.knownGameIds(owner));
+        const showProgress = (progress: ImportProgress) => {
+          if (current()) set({ importProgress: { ...get().importProgress, [source]: progress } });
+        };
+        showProgress({ month: null, games: kept, target: KEEP_PER_ACCOUNT });
+        const fetchGames = async () => {
+          if (source === 'lichess') {
+            // Since the newest game kept (Fable review A4-01), every game since the last visit
+            // (B5-03), then older ones before the oldest kept while under 200.
+            const mine = await local.listGames(owner);
+            const time = (game: GameRecord | undefined) =>
+              game?.playedAt ? Date.parse(game.playedAt) : undefined;
+            const since = time(mine[0]);
+            const oldest = time(mine.findLast((game) => game.playedAt !== null));
+            const before = await local.getImportSummary(owner);
+            // Once a back-fill found nothing older, asking again at every update is a request
+            // for nothing: games already played do not appear later.
+            const allRead = before?.olderNotRead === false;
+            const got = await fetchLichessAccount(username, {
+              ...(since !== undefined ? { since } : {}),
+              ...(oldest !== undefined && !allRead ? { oldest } : {}),
               stored: kept,
-              onProgress: (p) => showProgress({ ...p }),
+              known,
             });
-            const summary = mergeChessCom(await local.getImportSummary(owner), got.report);
-            return { result: got.result, closed: got.closed, summary };
-          };
-          const [games, ratingsResult] = await Promise.all([
-            fetchGames(),
-            fetchRatings(source, username),
-          ]);
-          const gamesResult = games.result;
-          let ok = true;
-          if (!current()) return;
-          if (gamesResult.ok) {
-            if (gamesResult.games.length > 0) {
-              await local.putGames(gamesResult.games, owner);
-              await trim(owner);
-              stored = true;
-            }
-            await local.addChessComMonths(owner, games.closed);
-            await local.setImportSummary(owner, games.summary);
-            if (!current()) return;
-            set({ imports: { ...get().imports, [source]: games.summary } });
-          } else if (gamesResult.error.code !== 'no-games') {
-            ok = false;
-            if (gamesResult.error.code === 'rate-limited') busy.push(source);
+            const merged = mergeLichess(before, got.report);
+            const summary = allRead ? { ...merged, olderNotRead: false } : merged;
+            return { result: got.result, closed: [] as string[], summary };
           }
-          if (!current()) return;
-          if (ratingsResult.ok) {
-            const before = await local.getRatings(owner);
-            const shown = ratingsToShow(source, ratingsResult.ratings, before);
-            if (!current()) return;
-            await local.setRatings(owner, shown);
-            set({ ratings: { ...get().ratings, [source]: shown } });
-          } else {
-            ok = false;
-            if (ratingsResult.error.code === 'rate-limited' && !busy.includes(source)) {
-              busy.push(source);
-            }
+          // Chess.com has no "since": the months already stored are skipped instead, and in the
+          // month read again, the games already stored (Fable review 1.1 B5-01).
+          const done = await local.getChessComMonths(owner);
+          const got = await fetchChessComRecent(username, {
+            done,
+            known,
+            stored: kept,
+            onProgress: (p) => showProgress({ ...p }),
+          });
+          const summary = mergeChessCom(await local.getImportSummary(owner), got.report);
+          return { result: got.result, closed: got.closed, summary };
+        };
+        const [games, ratingsResult] = await Promise.all([
+          fetchGames(),
+          fetchRatings(source, username),
+        ]);
+        const gamesResult = games.result;
+        let ok = true;
+        if (!current()) return;
+        if (gamesResult.ok) {
+          if (gamesResult.games.length > 0) {
+            await local.putGames(gamesResult.games, owner);
+            await trim(owner);
+            stored = true;
           }
-          if (!ok) failed.push(source);
+          await local.addChessComMonths(owner, games.closed);
+          await local.setImportSummary(owner, games.summary);
+          if (!current()) return;
+          set({ imports: { ...get().imports, [source]: games.summary } });
+        } else if (gamesResult.error.code !== 'no-games') {
+          ok = false;
+          if (gamesResult.error.code === 'rate-limited') busy.push(source);
+        }
+        if (!current()) return;
+        if (ratingsResult.ok) {
+          const before = await local.getRatings(owner);
+          const shown = ratingsToShow(source, ratingsResult.ratings, before);
+          if (!current()) return;
+          await local.setRatings(owner, shown);
+          set({ ratings: { ...get().ratings, [source]: shown } });
+        } else {
+          ok = false;
+          if (ratingsResult.error.code === 'rate-limited' && !busy.includes(source)) {
+            busy.push(source);
+          }
+        }
+        if (!ok) failed.push(source);
+      };
+      // The two sites in parallel; each site's own requests go one at a time (src/data/http.ts).
+      // A step that throws (a full device refusing the save, a site answering in a shape the
+      // app does not read) counts that site as failed: the update must still end, or it would
+      // stay on "loading" and refuse every later one (code review 2026-12-09, #1).
+      await Promise.all(
+        list.map(async (account) => {
+          try {
+            await updateOne(account);
+          } catch {
+            if (!failed.includes(account.source)) failed.push(account.source);
+          }
         }),
       );
 
       if (!current()) return;
-      await fixChessComCase(started);
-      if (!current()) return;
-      set({
+      let lists: Partial<Pick<AppState, 'games' | 'otherGames'>> = {};
+      try {
+        await fixChessComCase(started);
+        if (!current()) return;
         // Read again only when something was stored (Fable review 1.1 B5-01: reading 200 games
         // back and drawing the lists again cost seconds on a slow phone, for nothing).
-        ...(stored
-          ? {
-              games: await gamesOf(connectedAccounts(get().accounts)),
-              // A game opened earlier may now belong to an account, and so leave Others.
-              otherGames: await local.listOtherGames(),
-            }
-          : {}),
+        if (stored) {
+          lists = {
+            games: await gamesOf(connectedAccounts(get().accounts)),
+            // A game opened earlier may now belong to an account, and so leave Others.
+            otherGames: await local.listOtherGames(),
+          };
+        }
+      } catch {
+        // The lists on screen stay as they were; the update says it failed so Retry is offered.
+        for (const { source } of list) if (!failed.includes(source)) failed.push(source);
+      }
+      if (!current()) return;
+      set({
+        ...lists,
         failed,
         busy,
         importProgress: {},

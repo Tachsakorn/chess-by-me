@@ -76,13 +76,20 @@ async function fetchPage(
   for (const text of body.split('\n')) {
     if (text.trim() === '') continue;
     lines += 1;
-    let line: LichessLine;
+    let parsed: unknown;
     try {
-      line = JSON.parse(text) as LichessLine;
+      parsed = JSON.parse(text);
     } catch {
       unreadable++;
       continue;
     }
+    // A line that is not an object (a bare null) is unreadable, not a reason to stop the update
+    // (code review 2026-12-09, #4).
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      unreadable++;
+      continue;
+    }
+    const line = parsed as LichessLine;
     if (typeof line.createdAt === 'number') {
       oldest = oldest === null ? line.createdAt : Math.min(oldest, line.createdAt);
     }
@@ -90,7 +97,12 @@ async function fetchPage(
       variants++;
       continue;
     }
-    if (typeof line.pgn !== 'string') {
+    // No date of play (missing, null, not a number, out of range): unreadable too.
+    if (
+      typeof line.pgn !== 'string' ||
+      typeof line.createdAt !== 'number' ||
+      Number.isNaN(new Date(line.createdAt).getTime())
+    ) {
       unreadable++;
       continue;
     }

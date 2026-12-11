@@ -32,8 +32,41 @@ async function start(page: Page) {
   await page.getByRole('radio', { name: 'White' }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page).toHaveURL(/\/mirror\/play$/);
+  // The board first: "Getting the engine ready" is also absent before the screen is drawn.
+  await page.locator('cg-board').waitFor();
   await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: REPLY });
 }
+
+test('mirror play - the move strip stands 16px above the top strip, the banner 8px below the bottom one', async ({
+  page,
+}) => {
+  await start(page);
+  await tap(page, 'e2', 'e4');
+  await expect(moves(page)).toHaveCount(2, { timeout: REPLY });
+  await expect(page.getByRole('status')).toHaveText('Your move');
+  // owner, 2026-12-10: the bot's clock sat right under the chosen move, cramped (6px); 8px was
+  // still close on an iPhone (2026-12-11), and there is room above the strip, so the strip moves
+  // up to 16px. The banner keeps its 8px; the two sides need not match.
+  for (const [width, height] of [
+    [390, 844],
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const gaps = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const chip = box('ol[aria-label="Moves"] li:last-child');
+      const top = box('[data-strip="black"]');
+      const bottom = box('[data-strip="white"]');
+      const banner = box('[role="status"]');
+      return { above: top.top - chip.bottom, below: banner.top - bottom.bottom };
+    });
+    expect(gaps.above, `${width}x${height}`).toBe(16);
+    expect(gaps.below, `${width}x${height}`).toBe(8);
+    // Still one screen, with nothing to scroll.
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBe(height);
+  }
+});
 
 test('mirror play - the banner, Offer draw and Resign', async ({ page }) => {
   await start(page);

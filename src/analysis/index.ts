@@ -3,6 +3,8 @@
 
 export {
   analyzeGame,
+  backgroundAnalyzeGame,
+  engineFileReady,
   lookAheadAnalysis,
   prefetchAnalysisEngine,
   releaseAnalysis,
@@ -10,6 +12,7 @@ export {
   createMirrorEngine,
   createTryEvaluator,
 } from './browser';
+export { onUserEngines, userEnginesInUse } from './userEngines';
 export { LIVE_LINES, type LiveEval, type LiveEvaluator } from './liveEvaluator';
 export {
   createPositionEvaluator,
@@ -30,6 +33,7 @@ export { rebuildAnalysis } from './rebuild';
 export { APP_ANALYSIS_OPTIONS } from './settings';
 export { ENGINE_VERSION } from './engine/engineFiles';
 export * from './study';
+export * from './background';
 import { RULES_VERSION } from './classify';
 export { RULES_VERSION };
 

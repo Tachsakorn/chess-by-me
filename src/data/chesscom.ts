@@ -236,7 +236,14 @@ export async function fetchChessComRecent(
       report.failedMonths.push(url);
       break;
     }
-    const games = Array.isArray(month.body.games) ? (month.body.games as ChessComGame[]) : [];
+    // Only entries that are objects: a null in the list is passed over, not a reason to stop the
+    // update (code review 2026-12-09, as Lichess #4).
+    const games = Array.isArray(month.body.games)
+      ? (month.body.games as unknown[]).filter(
+          (game): game is ChessComGame =>
+            typeof game === 'object' && game !== null && !Array.isArray(game),
+        )
+      : [];
     raw.push(...games);
     for (const game of games) fromMonth.set(game, monthOf(url));
     read.push(url);

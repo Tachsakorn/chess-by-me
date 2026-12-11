@@ -71,6 +71,8 @@ export const screens: { name: string; open: (page: Page) => Promise<void> }[] = 
       // "Play Mirror" once the Mirror is built from the account's games, "Play" before.
       await page.getByRole('button', { name: /^Play( Mirror)?$/ }).click();
       await page.waitForURL(/\/mirror\/play$/);
+      // The board first: "Getting the engine ready" is also absent before the screen is drawn.
+      await page.locator('cg-board').waitFor();
       await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: 30_000 });
     },
   },

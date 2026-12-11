@@ -98,7 +98,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     // deploy/: the site's Worker script (1.1.1, Fable review 1.1 B1-01).
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'deploy/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'deploy/**/*.test.ts',
+      // dev/: the pure maths of development pages (dev/bg-spike/measure.ts).
+      'dev/**/*.test.ts',
+    ],
     // The cburnett pieces are read from chessground's stylesheet with ?raw (src/ui/board/pieces.ts);
     // Vitest blanks stylesheets unless told to keep them.
     css: { include: [/chessground\.cburnett\.css/] },

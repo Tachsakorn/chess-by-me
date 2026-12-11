@@ -8,9 +8,15 @@
  * place of its .wasm (Fable review A8-01). The engine's 30-second start limit then counts only
  * once the file is here, and a retry or the next game uses the same copy instead of downloading
  * it again. The full engine (split in parts) still loads itself.
+ *
+ * R4 (plan Task 2): `backgroundAnalyzeGame` is a second analyser with one engine for the
+ * background analysis; it shares the device search store with the review's, and never downloads
+ * the engine file. The engines handed to the reader (try, Analysis board, Mirror) are counted
+ * (`userEngines.ts`) so the background yields while any is open.
  */
 import type { AnalysisOptions, EngineVariant, GameRecord } from '@/contract';
 import { createAnalyzeGame, type BatchAnalyzeGame } from './analyzeGame';
+import { NOT_ON_DEVICE } from './background/engineFile';
 import { loadOpeningBook } from './classify';
 import { createWorkerTransport, engineScriptUrl, UciEngine } from './engine';
 import { deviceEngineCount } from './engineCount';
@@ -18,6 +24,7 @@ import { createPositionEvaluator, type PositionEvaluator } from './positionEvalu
 import { createLiveEvaluator, type LiveEvaluator } from './liveEvaluator';
 import { perfMark } from './perfMark';
 import { APP_ANALYSIS_OPTIONS } from './settings';
+import { trackUserEngine } from './userEngines';
 import { searchStore } from '@/data/searchStore';
 
 const base = `${import.meta.env.BASE_URL}engines/`;
@@ -43,6 +50,8 @@ async function storedOnDevice(url: string): Promise<boolean> {
 
 /** The downloaded lite engine as a blob address: one download per session. */
 let liteWasm: Promise<string> | null = null;
+/** That download has finished this session. */
+let liteReady = false;
 /** Everyone waiting for that download, told of its progress. */
 const watchers = new Set<Progress>();
 
@@ -93,10 +102,26 @@ async function prepareEngine(variant: EngineVariant, progress: Progress): Promis
       throw error;
     });
     const wasm = await liteWasm;
+    liteReady = true;
     scripts.lite = `${engineScriptUrl('lite', base)}#${encodeURIComponent(wasm)}`;
   } finally {
     watchers.delete(progress);
   }
+}
+
+/**
+ * The lite engine file is here without a download: fetched this session, or kept on the device
+ * by the service worker (R4, owner question 6).
+ */
+export async function engineFileReady(): Promise<boolean> {
+  if (liteReady) return true;
+  return storedOnDevice(engineScriptUrl('lite', base).replace(/\.js$/, '.wasm'));
+}
+
+/** The background's preparation: refuses (NOT_ON_DEVICE) rather than download the file. */
+async function backgroundPrepare(variant: EngineVariant, progress: Progress): Promise<void> {
+  if (variant !== 'lite' || !(await engineFileReady())) throw new Error(NOT_ON_DEVICE);
+  await prepareEngine(variant, progress);
 }
 
 const onResume = (listener: () => void) => {
@@ -118,14 +143,16 @@ export function createTryEvaluator(
   onChange: () => void,
   depth: number = APP_ANALYSIS_OPTIONS.depth,
 ): PositionEvaluator {
-  return createPositionEvaluator(
-    {
-      prepareEngine,
-      createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
-      onResume,
-    },
-    { ...APP_ANALYSIS_OPTIONS, depth },
-    onChange,
+  return trackUserEngine(
+    createPositionEvaluator(
+      {
+        prepareEngine,
+        createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
+        onResume,
+      },
+      { ...APP_ANALYSIS_OPTIONS, depth },
+      onChange,
+    ),
   );
 }
 
@@ -138,13 +165,15 @@ export function createLiveBoardEvaluator(
   depth: number,
   movetimeMs: number,
 ): LiveEvaluator {
-  return createLiveEvaluator(
-    {
-      prepareEngine,
-      createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
-    },
-    { engine: APP_ANALYSIS_OPTIONS.engine, depth, movetimeMs },
-    onChange,
+  return trackUserEngine(
+    createLiveEvaluator(
+      {
+        prepareEngine,
+        createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
+      },
+      { engine: APP_ANALYSIS_OPTIONS.engine, depth, movetimeMs },
+      onChange,
+    ),
   );
 }
 
@@ -187,6 +216,20 @@ export const analyzeGame: BatchAnalyzeGame = createAnalyzeGame({
 });
 
 /**
+ * The background analysis's analyser (R4): one engine, the review's settings and the same device
+ * search store, so whichever of the two reaches a position first searches it for both. No R1
+ * performance marks (they measure the review only). Its engine file must already be here.
+ */
+export const backgroundAnalyzeGame: BatchAnalyzeGame = createAnalyzeGame({
+  engines: 1,
+  prepareEngine: backgroundPrepare,
+  createEngine: (variant) => new UciEngine(createWorkerTransport(scripts[variant])),
+  loadOpeningBook,
+  onResume,
+  store: searchStore,
+});
+
+/**
  * The games the queue will analyse after the running one (speed round 1.4.1, A3): the engines
  * stay open between them and search ahead. An empty list closes them when the running game ends.
  */
@@ -218,7 +261,7 @@ export async function createMirrorEngine(
   progress: Progress = () => {},
 ): Promise<UciEngine> {
   await prepareEngine('lite', progress);
-  const engine = new UciEngine(createWorkerTransport(scripts.lite));
+  const engine = trackUserEngine(new UciEngine(createWorkerTransport(scripts.lite)));
   try {
     await engine.start({ multiPv, hashMb: 16 });
   } catch (error) {

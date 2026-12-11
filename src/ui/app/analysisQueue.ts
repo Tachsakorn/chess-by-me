@@ -104,9 +104,14 @@ let token: object | null = null;
 export const useAnalysisQueue = create<QueueState>()((set, get) => {
   function start() {
     if (get().held) return;
-    const [id, ...rest] = get().waiting;
-    const game = id ? games.get(id) : undefined;
-    if (!id || !game) {
+    // A game no longer known (finished or dropped meanwhile) is passed over, never the whole
+    // line with it (code review 2026-12-09, #3).
+    const queued = get().waiting;
+    const at = queued.findIndex((waiting) => games.has(waiting));
+    const id = at < 0 ? undefined : queued[at];
+    const game = id === undefined ? undefined : games.get(id);
+    const rest = at < 0 ? [] : queued.slice(at + 1);
+    if (id === undefined || !game) {
       set({ running: null, percent: 0, download: null, waiting: [] });
       return;
     }
@@ -235,8 +240,14 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
       handle = null;
       token = null;
       stopped?.cancel();
+      // A game whose analysis is done and only being saved (no run left) is not put back.
       if (running)
-        set({ running: null, percent: 0, download: null, waiting: [running, ...waiting] });
+        set({
+          running: null,
+          percent: 0,
+          download: null,
+          waiting: stopped ? [running, ...waiting] : waiting,
+        });
     });
     window.addEventListener('pageshow', (event) => {
       if (event.persisted && !get().running && get().waiting.length > 0) start();
@@ -263,7 +274,10 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
         running: null,
         percent: 0,
         download: null,
-        waiting: running ? [running, ...waiting.filter((id) => id !== running)] : waiting,
+        // Only a game still being analysed goes back first; one that is done and only being
+        // saved would be forgotten once saved, and must not wait in line (code review #3).
+        waiting:
+          running && stopped ? [running, ...waiting.filter((id) => id !== running)] : waiting,
       });
     },
     release() {

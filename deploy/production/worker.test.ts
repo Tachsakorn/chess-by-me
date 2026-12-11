@@ -10,7 +10,7 @@ const handle = (worker as { fetch: Fetch }).fetch;
 
 const PAGE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
-  'Cache-Control': 'public, max-age=31536000, immutable, no-transform',
+  'Cache-Control': 'public, max-age=31536000, immutable',
   'Content-Security-Policy': "default-src 'self'",
   'X-Content-Type-Options': 'nosniff',
 };

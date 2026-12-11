@@ -1,7 +1,7 @@
 {
   "name": "chess-by-me",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Chess by me: in-browser chess game review.",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/copy-engines.mjs && tsc --noEmit && vite build",
-    "build:preview": "npm run build && node scripts/preview-files.mjs",
+    "build:preview": "npm run build && node scripts/build-dev-pages.mjs && node scripts/preview-files.mjs",
     "build:production": "npm run build && node scripts/production-files.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

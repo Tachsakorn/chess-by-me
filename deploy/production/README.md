@@ -27,9 +27,17 @@ Lichess and Chess.com; WebAssembly allowed for Stockfish; no framing), `X-Conten
 nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (Lichess and Chess.com still see the
 site's origin), `Permissions-Policy`, `X-Frame-Options: DENY`. Caching: `/assets/*` and
 `/engines/stockfish-*` a year (their names carry a hash); everything else (the page, every app
-address, `/sw.js`, `/manifest.webmanifest`) always asked again. Every `Cache-Control` also says
-`no-transform` (1.0.1), so Cloudflare does not change the page on its way (at the launch it added
-its analytics script, which the CSP blocked).
+address, `/sw.js`, `/manifest.webmanifest`) always asked again. The page and the other
+non-hashed files, and the engine, also say `no-transform` (1.0.1), so Cloudflare does not change
+the page on its way (at the launch it added its analytics script, which the CSP blocked).
+
+Compression (perf-live 2026-12-09): `no-transform` also turns off Cloudflare's gzip / Brotli, and
+every file went out uncompressed (923 KB on a first visit). `/assets/*` (the hashed scripts,
+styles and opening names) no longer says it, so Cloudflare compresses them (about 300 KB);
+Cloudflare does not add anything to scripts or styles. The engine (`/engines/stockfish-*`) keeps
+`no-transform` for now: its download percentage reads the file's length, which a compressed
+answer may not carry (a separate change). `wrangler dev` does not compress, so the release tests
+check only the header; the compression itself is checked on the trial copy or the site (step 3).
 
 `run_worker_first: true` makes every request go through `worker.js` (to catch www). On the free
 plan that counts against 100,000 Worker requests a day. If that ever matters: set it to `false`,
@@ -107,10 +115,16 @@ curl.exe -sI https://www.chessby.me/settings | Select-String -Pattern 'HTTP|loca
 curl.exe -s https://chessby.me/robots.txt
 curl.exe -sI https://chessby.me/assets/does-not-exist.js | Select-String -Pattern 'HTTP|content-type|cache-control'
 curl.exe -sI https://chessby.me/ | Select-String -Pattern 'strict-transport'
+# Compression of the app's script (its name: the src of the module script in the page).
+$js = ((curl.exe -s https://chessby.me/) | Select-String -Pattern 'src="(/assets/index-[^"]+\.js)"').Matches[0].Groups[1].Value
+curl.exe -s -o NUL -D - -H 'Accept-Encoding: br, gzip' "https://chessby.me$js" | Select-String -Pattern 'HTTP|content-encoding|cache-control'
 ```
 
 Since 1.1.1 also expected: `/assets/does-not-exist.js` answers `404` with `text/plain` and
 `Cache-Control: no-store`; every answer carries `Strict-Transport-Security: max-age=15552000`.
+Since the compression change (perf-live 2026-12-09): the app's script answers with
+`content-encoding: br` (or `gzip`) and `Cache-Control: public, max-age=31536000, immutable`
+(no `no-transform`); the page still says `no-cache, no-transform`.
 
 Expected: `200` with the CSP and no `x-robots-tag`; `text/html` for the review address;
 `application/wasm` with a year's cache; `301` to `https://chessby.me/settings`; `Allow: /`.

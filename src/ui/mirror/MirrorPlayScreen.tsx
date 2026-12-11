@@ -14,6 +14,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { material } from '@/ui/board/material';
 import { PlayerRow } from '@/ui/review/PlayerRow';
+import { BookMark } from './BookMark';
 import { useWide } from '@/ui/review/useWide';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';
@@ -77,9 +78,7 @@ function MoveList({ moves }: { moves: readonly PlayedMove[] }) {
         >
           {move.color === 'white' && <span>{i / 2 + 1}.</span>}
           <span>{move.san}</span>
-          {move.fromBook && (
-            <span className={styles.book} role="img" aria-label={t.bookMove} title={t.bookMove} />
-          )}
+          {move.fromBook && <BookMark />}
         </li>
       ))}
     </ol>
@@ -118,9 +117,7 @@ function MoveColumn({ moves, ended }: { moves: readonly PlayedMove[]; ended: boo
         className={`${styles.tableMove} ${on ? styles.tableOn : ''}`}
       >
         {move.san}
-        {move.fromBook && (
-          <span className={styles.book} role="img" aria-label={t.bookMove} title={t.bookMove} />
-        )}
+        {move.fromBook && <BookMark />}
       </span>
     );
   };
@@ -372,9 +369,23 @@ function PlayBoard({
       {/* Two columns: the moves as a table above the actions, which keep their place at the foot
           (none before the first move). A phone keeps the band, so its sheet never jumps. */}
       {!wide && !result && (
-        <p className={styles.banner} data-tone={userTurn ? 'move' : 'wait'} role="status">
+        // "Your move" only once the board takes moves (owner, 2026-12-10): until the engine is
+        // ready the banner says so, and a tap before then is not silently lost.
+        <p
+          className={`${styles.banner}${bot.engine === 'failed' ? ` ${styles.error}` : ''}`}
+          data-tone={userTurn && bot.engine === 'ready' ? 'move' : 'wait'}
+          role="status"
+        >
           <span aria-hidden="true" className={styles.bannerDot} />
-          {userTurn ? t.yourMove : state.level === null ? t.mirrorThinking : t.botThinking(botName)}
+          {bot.engine === 'loading'
+            ? t.engineLoading
+            : bot.engine === 'failed'
+              ? t.engineFailed
+              : userTurn
+                ? t.yourMove
+                : state.level === null
+                  ? t.mirrorThinking
+                  : t.botThinking(botName)}
         </p>
       )}
       {wide && game.moves.length > 0 && <MoveColumn moves={game.moves} ended={Boolean(result)} />}
@@ -493,8 +504,11 @@ function PlayBoard({
           </div>
         )}
         <div aria-live="polite" className={styles.status}>
-          {bot.engine === 'loading' && <p className="t-caption c-2">{t.engineLoading}</p>}
-          {bot.engine === 'failed' && (
+          {/* A phone says these in the banner during a game; said once, not twice. */}
+          {bot.engine === 'loading' && (wide || result) && (
+            <p className="t-caption c-2">{t.engineLoading}</p>
+          )}
+          {bot.engine === 'failed' && (wide || result) && (
             <p className={`${styles.error} t-caption appear`}>{t.engineFailed}</p>
           )}
           {declined && <p className="t-caption c-2 appear">{t.drawDeclined}</p>}

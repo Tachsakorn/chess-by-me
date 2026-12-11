@@ -153,6 +153,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Development pages (/dev/..., only on the trial copy: scripts/build-dev-pages.mjs) are not the
+  // app: the browser fetches them as without a service worker. Answering their navigation here
+  // would store such a page as the app shell ('/'), or show the app instead after
+  // NAVIGATION_WAIT. The app has no address under /dev/.
+  if (url.pathname.startsWith('/dev/')) return;
 
   if (request.mode === 'navigate') {
     // Something shared to the app on Android (1.2, Web Share Target, GET /share?text=...): the

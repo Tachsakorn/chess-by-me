@@ -35,7 +35,7 @@ test('focus ring - none on Cancel after a click, shown after the keyboard', asyn
   await check(page, false);
 });
 
-test('focus ring - none on Cancel after a tap in WebKit (Safari)', async () => {
+test('focus ring - none on Cancel after a tap in WebKit (Safari)', async ({ baseURL }) => {
   let browser: Browser;
   try {
     // The config's Edge channel is for Chromium only.
@@ -46,7 +46,7 @@ test('focus ring - none on Cancel after a tap in WebKit (Safari)', async () => {
   }
   try {
     const context = await browser.newContext({
-      baseURL: 'http://localhost:5317',
+      baseURL,
       viewport: { width: 390, height: 844 },
       hasTouch: true,
     });

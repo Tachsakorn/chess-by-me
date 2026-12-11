@@ -20,6 +20,14 @@ test('release - the headers of the site, and a missing script is a 404 never kep
   expect(headers['cache-control']).toBe('no-cache, no-transform');
   expect(headers['x-robots-tag']).toBeUndefined();
 
+  // The hashed files may be compressed by Cloudflare (no "no-transform", perf-live 2026-12-09);
+  // wrangler dev itself does not compress, so the compression is checked on the trial copy.
+  const script = /src="(\/assets\/[^"]+\.js)"/.exec(await page.text())?.[1];
+  expect(script).toBeDefined();
+  const asset = await request.get(script!);
+  expect(asset.status()).toBe(200);
+  expect(asset.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+
   for (const path of ['/assets/does-not-exist.js', '/engines/stockfish-17.1-single-0000000.wasm']) {
     const missing = await request.get(path);
     expect(missing.status(), path).toBe(404);

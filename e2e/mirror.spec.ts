@@ -382,6 +382,8 @@ const kvDelete = (page: Page, key: string) =>
 
 /** One move, the bot's reply, then resigning: a finished game of 2 moves at least (saved). */
 async function playAndResign(page: Page): Promise<void> {
+  // The board first: "Getting the engine ready" is also absent before the screen is drawn.
+  await page.locator('cg-board').waitFor();
   await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: REPLY });
   await tap(page, 'e2', 'e4');
   await expect(moves(page)).toHaveCount(2, { timeout: REPLY });

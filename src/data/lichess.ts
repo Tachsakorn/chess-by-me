@@ -207,6 +207,31 @@ export async function fetchLichessGames(
   return { ok: true, games: got.games, skipped };
 }
 
+/**
+ * One page of a player's older games for the back-fill (R4 Task 9): games started between `since`
+ * and `until` (ms since 1970), newest first, at most `max`, in one request. `full`: the page held
+ * `max` lines, so older games may be left; `oldest`: the start of its oldest line, variants
+ * included, where the next page begins.
+ */
+export async function fetchLichessOlder(
+  username: string,
+  range: { until: number; since: number; max: number },
+  options: FetchOptions = {},
+): Promise<
+  | { ok: false; result: ImportResult }
+  | { ok: true; games: GameRecord[]; full: boolean; oldest: number | null }
+> {
+  const page = await fetchPage(username, range, options);
+  if (!page.ok) return page;
+  const entries = [...page.entries].sort((a, b) => b.createdAt - a.createdAt);
+  return {
+    ok: true,
+    games: entries.map((entry) => entry.game),
+    full: page.lines >= range.max,
+    oldest: page.oldest,
+  };
+}
+
 /** What one Lichess update read, for Mirror setup's line (import depth plan 4.4). */
 export interface LichessReport {
   /** True when older games may be left on Lichess. */

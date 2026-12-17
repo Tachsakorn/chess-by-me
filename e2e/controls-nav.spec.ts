@@ -8,7 +8,7 @@ import { seed } from './support';
 const menu = (page: Page) => page.locator('nav[aria-label="Main menu"]').filter({ visible: true });
 
 const PLACES = [
-  { name: 'Games', path: '/games', title: 'My Games' },
+  { name: 'Games', path: '/games', title: 'Games' },
   { name: 'Study', path: '/study', title: 'Study' },
   { name: 'Mirror', path: '/mirror', title: 'Mirror' },
   { name: 'Board', path: '/search', title: 'Board' },

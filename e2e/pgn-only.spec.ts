@@ -38,9 +38,12 @@ test('pgn only - My Games shows the games opened, without an account', async ({ 
   await page.goto('/games');
   await expect(page).toHaveURL(/\/games$/);
   await expect(page.getByRole('link', { name: /Pasted White/ })).toBeVisible();
-  // No account filters to choose from; a way to connect one instead.
+  // No account filters to choose from; a way to connect one instead, under the title. It says
+  // what it does (2026-12-11: it had become the Connect screen's title, "Chess by me").
   await expect(page.getByRole('tab')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Connect your chess account' }).click();
+  const connect = page.locator('main header').getByRole('link');
+  await expect(connect).toHaveText('Connect your chess account');
+  await connect.click();
   await expect(page).toHaveURL(/\/connect$/);
 });
 

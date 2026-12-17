@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudyPuzzle } from '@/analysis/study';
 import type { StudyResult } from '@/data/local';
-import { hubState, leftIn, nextPuzzle, puzzlePath, topicOf } from './studyText';
+import { hubState, leftIn, nextPuzzle, openPuzzles, puzzlePath, topicOf } from './studyText';
 
 const puzzle = (id: string, category: StudyPuzzle['category'] = 'opening'): StudyPuzzle => ({
   id,
@@ -130,6 +130,16 @@ describe('leftIn', () => {
     const list = [puzzle('a#1'), puzzle('b#2', 'tactics'), puzzle('c#3')];
     expect(leftIn(list, { 'a#1': result('solved'), 'c#3': result('failed') }, 'opening')).toBe(1);
     expect(leftIn(list, {}, 'endgame')).toBe(0);
+  });
+});
+
+// R4 Task 9: the back-fill asks for older games when fewer than 20 of these are left.
+describe('openPuzzles', () => {
+  it('counts every puzzle not solved: failed, shown and untried', () => {
+    const list = [puzzle('a#1'), puzzle('b#2', 'tactics'), puzzle('c#3'), puzzle('d#4')];
+    const results = { 'a#1': result('solved'), 'b#2': result('failed'), 'c#3': result('shown') };
+    expect(openPuzzles(list, results)).toBe(3);
+    expect(openPuzzles([], {})).toBe(0);
   });
 });
 

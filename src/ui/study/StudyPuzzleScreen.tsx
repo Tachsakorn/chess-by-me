@@ -103,9 +103,9 @@ export function StudyPuzzleScreen() {
       }}
     />
   );
-  if (study.status === 'loading') return <PuzzleLoading puzzle={null} puzzles={[]} />;
+  if (study.status === 'loading') return <PuzzleLoading puzzle={null} />;
   if (study.status === 'error' || !puzzle || !game) return missing;
-  if (!loaded || loaded.id !== id) return <PuzzleLoading puzzle={puzzle} puzzles={study.puzzles} />;
+  if (!loaded || loaded.id !== id) return <PuzzleLoading puzzle={puzzle} />;
   if (!loaded.state) return missing;
   return (
     <PuzzleView
@@ -128,27 +128,17 @@ export function StudyPuzzleScreen() {
  * only after a moment (CSS), so a quick read shows no flash; they breathe as the hub's do, still
  * with reduced motion.
  */
-function PuzzleLoading({
-  puzzle,
-  puzzles,
-}: {
-  puzzle: StudyPuzzle | null;
-  puzzles: readonly StudyPuzzle[];
-}) {
+function PuzzleLoading({ puzzle }: { puzzle: StudyPuzzle | null }) {
   const messages = useMessages();
   const navigate = useNavigate();
   const wide = useWide();
-  const inTopic = puzzle ? puzzles.filter((p) => p.category === puzzle.category) : [];
   const header = (
     <header className={styles.header}>
       <BackButton onBack={() => void navigate('/study', { replace: true, viewTransition: true })} />
       <h1 className="t-nav-title">
         {puzzle ? (
           <>
-            {messages.study.topicNames[puzzle.category]}{' '}
-            <span className="c-3 tabular">
-              {messages.study.puzzle.of(inTopic.indexOf(puzzle) + 1, inTopic.length)}
-            </span>
+            {messages.study.topicNames[puzzle.category]}
           </>
         ) : (
           messages.study.title
@@ -479,7 +469,7 @@ function PuzzleView({
   // The card over the board: what happened, and what can be done next.
   const side = puzzle.color;
   const time = puzzle.timeClass ? messages.timeClass[puzzle.timeClass].toLowerCase() : null;
-  const fromGame = messages.study.fromGame(time, opponentOf(game, game[puzzle.color].name));
+  const fromGame = messages.study.fromGameShort(time, opponentOf(game, game[puzzle.color].name));
   const firstSan = first?.san ?? '';
   const bestSan = state.stage === 'shown' ? firstSan : '';
   const made = playOnMoves(state);
@@ -684,7 +674,7 @@ function PuzzleView({
         card = {
           category: 'best',
           title: text.shownTitle(bestSan),
-          line: text.shownLine(bestSan, gameMove.san),
+          line: text.shownLine(gameMove.san),
           tools: [tryAgainTool(false), reviewTool, nextTool],
         };
         break;
@@ -744,16 +734,14 @@ function PuzzleView({
     ? `${line.moves[lineIndex]!.moveNumber}${line.moves[lineIndex]!.color === 'white' ? '.' : '...'} ${line.moves[lineIndex]!.san}`
     : null;
   const category = messages.study.topicNames[puzzle.category];
-  const inTopic = puzzles.filter((p) => p.category === puzzle.category);
   const date = formatShortDate(puzzle.playedAt);
 
   const header = (
     <header className={styles.header}>
       <BackButton onBack={() => void navigate('/study', { replace: true, viewTransition: true })} />
-      <h1 className="t-nav-title">
-        {category}{' '}
-        <span className="c-3 tabular">{text.of(inTopic.indexOf(puzzle) + 1, inTopic.length)}</span>
-      </h1>
+      {/* The topic only: the row under the board counts the set being played (UX review
+          2026-12-11). */}
+      <h1 className="t-nav-title">{category}</h1>
     </header>
   );
   // The progress row under the board (owner, 2026-12-07): the set the puzzles come from (the topic

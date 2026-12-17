@@ -4,8 +4,9 @@ import { seed } from './support';
 /**
  * Best on the review of a phone (2026-12-01, the chess.com reference): on 8... d5?! the engine's
  * best move 8... Nh6 goes on the board in its place, from the analysis already made (no engine),
- * with its badge, its card, its evaluation, Best greyed and Next turned into Resume; Resume, Next,
- * Previous and the move strip go back to the game. The seed has LAGvRNey analysed at 8... d5.
+ * with its badge, its card, its evaluation and Best greyed; "Back to game" (one quiet pill, owner
+ * 2026-12-11: no Resume), Next, Previous and the move strip go back to the game. The seed has
+ * LAGvRNey analysed at 8... d5.
  */
 const REVIEW = `/review/${encodeURIComponent('lichess:LAGvRNey')}`;
 
@@ -17,7 +18,7 @@ const evalSays = (page: Page) =>
     .first()
     .getAttribute('aria-label');
 const best = (page: Page) => page.getByRole('button', { name: "Play the engine's best move" });
-const resume = (page: Page) => page.getByRole('button', { name: 'Resume the game move' });
+const back = (page: Page) => page.getByRole('button', { name: 'Back to game' });
 const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true });
 const strip = (page: Page) => page.getByRole('list', { name: 'Moves', exact: true });
 
@@ -28,7 +29,7 @@ async function atTheMistake(page: Page) {
   expect(await evalSays(page)).toContain('+2.0');
   expect(await boardSays(page)).toContain('8... d5');
   await expect(next(page)).toBeVisible();
-  await expect(resume(page)).toHaveCount(0);
+  await expect(back(page)).toHaveCount(0);
   await expect(best(page)).toBeEnabled();
 }
 
@@ -36,11 +37,13 @@ async function atTheMistake(page: Page) {
 async function inBest(page: Page) {
   await expect(card(page)).toContainText('Nh6 is best');
   await expect(card(page)).toContainText('+1.2 → +1.2');
-  await expect(card(page)).toContainText('Better than the game move 8... d5?!');
+  await expect(card(page)).toContainText('Better than 8... d5?! in the game');
   expect(await evalSays(page)).toContain('+1.2');
   expect(await boardSays(page)).toBe('Board after 8... Nh6, the best move');
-  await expect(resume(page)).toBeVisible();
-  await expect(next(page)).toHaveCount(0);
+  await expect(page.getByText(/^Best line · from move/)).toBeVisible();
+  await expect(back(page)).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Resume the game move' })).toHaveCount(0);
+  await expect(next(page)).toBeVisible();
   await expect(best(page)).toBeDisabled();
 }
 
@@ -68,7 +71,7 @@ for (const [width, height] of [
   [430, 932],
   [820, 1180],
 ] as const) {
-  test(`review best - ${width}x${height}: Best puts the best move in place, Resume brings the game move back`, async ({
+  test(`review best - ${width}x${height}: Best puts the best move in place, Back to game brings the game move back`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -93,7 +96,7 @@ for (const [width, height] of [
       height,
     );
 
-    await resume(page).click();
+    await back(page).click();
     await atTheMistake(page);
     expect(engine).toEqual([]);
   });
@@ -127,19 +130,23 @@ test.describe('review best', () => {
     await seed(page, REVIEW);
     await best(page).click();
     await inBest(page);
-    await next(page).or(resume(page)).first().waitFor();
-    // Resume is where Next was: the step forward is the strip's arrow, and the key.
+    // Next goes on in the game, as the strip's arrow does.
+    await next(page).click();
+    await expect(card(page)).toContainText('exd6 is');
+    await expect(back(page)).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Previous move', exact: true }).click(); // 8... d5
+    await best(page).click();
+    await inBest(page);
     await page.getByRole('button', { name: 'Next move', exact: true }).click();
     await expect(card(page)).toContainText('exd6 is');
-    await expect(next(page)).toBeVisible();
 
     await page.getByRole('button', { name: 'Previous move', exact: true }).click(); // 8... d5
     await best(page).click();
     await inBest(page);
     await page.getByRole('button', { name: 'Previous move', exact: true }).click();
     await expect(card(page)).toContainText('h3 is');
-    await expect(next(page)).toBeVisible();
-    await expect(resume(page)).toHaveCount(0);
+    await expect(back(page)).toHaveCount(0);
   });
 
   test('a tap or a slide on the move strip leaves it for the game', async ({ page }) => {
@@ -148,22 +155,30 @@ test.describe('review best', () => {
     await inBest(page);
     await strip(page).getByRole('button', { name: '9. exd6' }).click();
     await expect(card(page)).toContainText('exd6 is');
-    await expect(next(page)).toBeVisible();
+    await expect(back(page)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Previous move', exact: true }).click();
     await best(page).click();
     await inBest(page);
     await swipe(page, 200);
-    await expect(resume(page)).toHaveCount(0);
-    await expect(next(page)).toBeVisible();
+    await expect(back(page)).toHaveCount(0);
     await expect(card(page)).not.toContainText('Nh6 is best');
   });
 
-  test('Back to game is Resume', async ({ page }) => {
+  test('Back to game is a quiet pill, not the primary blue', async ({ page }) => {
     await seed(page, REVIEW);
     await best(page).click();
     await inBest(page);
-    await page.getByRole('button', { name: 'Back to game' }).click();
+    const colours = await back(page).evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.background = 'var(--primary)';
+      document.body.append(probe);
+      const primary = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { own: getComputedStyle(el).backgroundColor, primary };
+    });
+    expect(colours.own).not.toBe(colours.primary);
+    await back(page).click();
     await atTheMistake(page);
   });
 });

@@ -57,6 +57,10 @@ export interface BackgroundSignals {
   /** Resting after the last game until this time (ms, `restAfter`); 0 when not resting. */
   restUntil: number;
   now: number;
+  /** START_DELAY_MS unless given (the dev server's fast mode for the e2e tests). */
+  startDelayMs?: number;
+  /** RESUME_QUIET_MS unless given (the same). */
+  resumeQuietMs?: number;
 }
 
 /**
@@ -76,8 +80,8 @@ export function backgroundState(s: BackgroundSignals): BackgroundState {
     s.syncing ||
     !s.holdsLock ||
     !s.engineFileReady ||
-    s.now - s.openedAt < START_DELAY_MS ||
-    s.now - s.clearSince < RESUME_QUIET_MS
+    s.now - s.openedAt < (s.startDelayMs ?? START_DELAY_MS) ||
+    s.now - s.clearSince < (s.resumeQuietMs ?? RESUME_QUIET_MS)
   ) {
     return 'waiting';
   }

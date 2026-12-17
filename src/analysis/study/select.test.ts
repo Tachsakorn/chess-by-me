@@ -13,7 +13,14 @@ import type {
   TimeClass,
 } from '@/contract';
 import { RULES_VERSION } from '../classify';
-import { findStudyPuzzles, lowTimeBefore, STUDY_MIN_EXPECTED, type StudySource } from './select';
+import {
+  findStudyPuzzles,
+  lowTimeBefore,
+  orderStudyPuzzles,
+  STUDY_MIN_EXPECTED,
+  studyPuzzlesOf,
+  type StudySource,
+} from './select';
 
 const readJson = <T>(relative: string): T =>
   JSON.parse(readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')) as T;
@@ -371,6 +378,35 @@ describe('findStudyPuzzles', () => {
       ['lichess:HKl8S22m#11', 'opening', 'blunder', false],
       ['lichess:HKl8S22m#27', 'middlegame', 'mistake', false],
     ]);
+  });
+});
+
+// R4 Task 5: the puzzles of one game are kept in an index; the list is ordered across games after.
+describe('studyPuzzlesOf and orderStudyPuzzles', () => {
+  it('findStudyPuzzles equals orderStudyPuzzles of studyPuzzlesOf, on the fixtures', () => {
+    const sources = ['LAGvRNey', 'HKl8S22m', 'f6WkG3uO'].map(fixture);
+    const split = orderStudyPuzzles(sources.flatMap(studyPuzzlesOf));
+    expect(split).toEqual(findStudyPuzzles(sources));
+    expect(split).toHaveLength(5);
+  });
+
+  it('orders the same whatever order the games come in', () => {
+    const sources = ['f6WkG3uO', 'LAGvRNey', 'HKl8S22m'].map(fixture);
+    const reversed = [...sources].reverse().flatMap(studyPuzzlesOf);
+    expect(orderStudyPuzzles(reversed)).toEqual(findStudyPuzzles(sources));
+  });
+
+  it('one game of older rules has no puzzles', () => {
+    const old = fixture('HKl8S22m');
+    expect(studyPuzzlesOf({ ...old, analysis: { ...old.analysis, rulesVersion: 1 } })).toEqual([]);
+  });
+
+  it('does not change the list it is given', () => {
+    const puzzles = studyPuzzlesOf(fixture('HKl8S22m'));
+    const copy = [...puzzles].reverse();
+    const before = [...copy];
+    orderStudyPuzzles(copy);
+    expect(copy).toEqual(before);
   });
 });
 

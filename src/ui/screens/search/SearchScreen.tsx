@@ -308,7 +308,6 @@ export function SearchScreen() {
               <h2 id="review-any" className={styles.cardTitle}>
                 {text.search.reviewAny}
               </h2>
-              <p className={`${styles.cardSub} c-3`}>{text.search.reviewAnySub}</p>
               <div className={styles.pasteField}>
                 <Icon name="link" size={22} stroke={2.4} className={styles.fieldIcon} />
                 <label htmlFor="review-field" className="visually-hidden">
@@ -548,7 +547,7 @@ export function SearchScreen() {
                   <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
                 ) : view.games.length === 0 ? (
                   <p className={`${styles.message} t-body c-2`}>
-                    {view.failed ? text.search.offline : text.games.noGames}
+                    {view.failed ? text.search.offline : text.games.noGames(view.player.source)}
                   </p>
                 ) : (
                   <GameCard>

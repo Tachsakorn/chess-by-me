@@ -23,9 +23,9 @@ import {
 test('study puzzle - the move found, then proved against the best replies', async ({ page }) => {
   test.setTimeout(240_000);
   await openPuzzle(page);
-  await expect(page.getByRole('heading', { name: /Opening · 1 of 3/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Opening$/ })).toBeVisible();
   await expect(card(page)).toContainText('Find a better move for White');
-  await expect(card(page)).toContainText('From your blitz game vs HlalVLSI');
+  await expect(card(page)).toContainText('You played Bh4 · blitz vs HlalVLSI');
   await play(page, 'g5', 'f6');
   await expect(card(page)).toContainText('Bxf6 is best', { timeout: ENGINE });
   await expect(card(page)).toContainText('Move 1 of 3');
@@ -55,7 +55,7 @@ test('study puzzle - the move found, then proved against the best replies', asyn
   });
   await expect(page.getByRole('button', { name: 'Open in Game Review' })).toBeVisible();
   if (stage === 'proved') {
-    await expect(toolbarButtons(page)).toHaveText(['Game review', 'Next puzzle']);
+    await expect(toolbarButtons(page)).toHaveText(['Game Review', 'Next puzzle']);
     // The progress row counts it at once.
     await expect(progressRow(page)).toContainText('1 solved');
   }
@@ -152,7 +152,7 @@ test('study puzzle - the advantage slipped: the move named, then the answer for 
 
   // Show answer: the position before Qxf6, the engine's move there drawn as an arrow.
   // Three at most: Game review in place of Try again here.
-  await expect(toolbarButtons(page)).toHaveText(['Answer', 'Game review', 'Next puzzle']);
+  await expect(toolbarButtons(page)).toHaveText(['Answer', 'Game Review', 'Next puzzle']);
   await expect(mainTool(page)).toHaveAccessibleName('Next puzzle');
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(card(page)).toHaveAttribute('data-stage', 'slip-shown');
@@ -164,7 +164,7 @@ test('study puzzle - the advantage slipped: the move named, then the answer for 
   expect({ ...green, colour: red.colour }).toEqual(red);
   expect(green.colour).not.toBe(red.colour);
   await expect(page.locator('cg-board piece.white.queen')).toHaveCount(1);
-  await expect(toolbarButtons(page)).toHaveText(['Try again', 'Game review', 'Next puzzle']);
+  await expect(toolbarButtons(page)).toHaveText(['Try again', 'Game Review', 'Next puzzle']);
   // Still failed: the answer came after a slip.
   expect((await results(page))['lichess:f6WkG3uO#15']).toMatchObject({ result: 'failed' });
   await expect(page.getByRole('button', { name: 'Next puzzle' })).toBeVisible();

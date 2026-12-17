@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router';
 import type { Color, GameRecord, TimeClass } from '@/contract';
 import { useAnalysisQueue } from '@/ui/app/analysisQueue';
@@ -32,7 +40,8 @@ import styles from './GamesScreen.module.css';
  * 2026-11-15). Walnut + Forest (owner, 2026-12-01): the time classes of the drawing, and Others.
  */
 type Filter = 'all' | 'blitz' | 'rapid' | 'bullet' | 'others';
-const SPEEDS: readonly Extract<Filter, TimeClass>[] = ['blitz', 'rapid', 'bullet'];
+// Fastest first, as on Home (UX review 2026-12-11).
+const SPEEDS: readonly Extract<Filter, TimeClass>[] = ['bullet', 'blitz', 'rapid'];
 const PAGE = 20;
 /** The summary card counts the user's newest games, as many as this. */
 const LAST = 20;
@@ -72,6 +81,8 @@ export function GamesScreen() {
   const [shown, setShown] = useState(PAGE);
   const list = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const filterBar = useRef<HTMLDivElement>(null);
   useSwapMotion(filter, list);
 
   const others = filter === 'others';
@@ -96,26 +107,55 @@ export function GamesScreen() {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setShown((n) => n + PAGE);
       },
-      { root: list.current, rootMargin: '200px' },
+      { rootMargin: '200px' },
     );
     observer.observe(target);
     return () => observer.disconnect();
   }, [shown, filtered.length]);
 
+  // The whole page scrolls (owner, 2026-12-11): the title and the filter stay pinned at the top.
+  // How tall they are is measured, for where the filter pins and for how far the page keeps a
+  // focused row clear of them.
+  useLayoutEffect(() => {
+    const header = head.current;
+    const main = header?.parentElement;
+    if (!header || !main) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const top = header.offsetHeight;
+      main.style.setProperty('--games-head', `${top}px`);
+      root.style.scrollPaddingTop = `${top + (filterBar.current?.offsetHeight ?? 0)}px`;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    if (filterBar.current) observer.observe(filterBar.current);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingTop = '';
+    };
+  }, [noAccount]);
+
   const choose = (next: Filter) => {
     setFilter(next);
     setShown(PAGE);
-    list.current?.scrollTo({ top: 0 });
+    // Another filter's list starts right under the pinned filter, as it starts at the top.
+    const bar = filterBar.current;
+    const box = list.current;
+    if (!bar || !box) return;
+    const start =
+      box.getBoundingClientRect().top + window.scrollY - bar.getBoundingClientRect().bottom;
+    if (window.scrollY > start) window.scrollTo({ top: Math.max(0, start) });
   };
 
   return (
-    <Page mode="fixed" className={styles.page}>
-      <header className={styles.header}>
+    <Page mode="scroll" className={styles.page}>
+      <header ref={head} className={styles.header}>
         <LargeTitle>{text.games.title}</LargeTitle>
         <p className={`${styles.sub} t-caption c-3`}>
           {noAccount ? (
             <Link viewTransition to="/connect" className="inline-action pressable">
-              {text.connect.title}
+              {text.games.connectLink}
             </Link>
           ) : onlyBusy ? (
             <>
@@ -142,103 +182,120 @@ export function GamesScreen() {
           )}
         </p>
       </header>
-      {/* Last 20 games (Walnut + Forest, 2026-12-01): won, drawn and lost among the user's newest
+      {/* Under the title: on a wide screen two columns, Last 20 games | the filter and the list. */}
+      <div className={styles.body}>
+        {/* Last 20 games (Walnut + Forest, 2026-12-01): won, drawn and lost among the user's newest
           games on the device; not there without them. */}
-      {!noAccount && !firstLoad && counted > 0 && (
-        <section aria-labelledby="last-games" className={styles.summary}>
-          <div className={styles.summaryHead}>
-            <h2 id="last-games" className={styles.summaryTitle}>
-              {text.games.lastGames(Math.min(games.length, LAST))}
-            </h2>
-            {!both && username && <span className="t-caption c-3">{username}</span>}
-          </div>
-          <div aria-hidden="true" className={styles.summaryBar}>
-            {results.win > 0 && <span className={styles.barWin} style={{ flex: results.win }} />}
-            {results.draw > 0 && <span className={styles.barDraw} style={{ flex: results.draw }} />}
-            {results.loss > 0 && <span className={styles.barLoss} style={{ flex: results.loss }} />}
-          </div>
-          <p className={`${styles.summaryCounts} tabular`}>
-            <span className={styles.countWin}>{text.games.won(results.win)}</span>
-            <span className="c-3">{text.games.drawn(results.draw)}</span>
-            <span className={styles.countLoss}>{text.games.lost(results.loss)}</span>
-          </p>
-        </section>
-      )}
-      {/* Pills (as drawn): All, the three time classes, and Others (owner, 2026-12-01). */}
-      {!noAccount && (
-        <Tabs
-          variant="pills"
-          label={text.games.filterLabel}
-          value={filter}
-          onChange={choose}
-          className={styles.filter}
-          options={[
-            { value: 'all', label: text.games.filter.all, controls: 'games-list' },
-            ...SPEEDS.map((speed) => ({
-              value: speed,
-              label: text.timeClass[speed],
-              controls: 'games-list',
-            })),
-            { value: 'others', label: text.games.filter.others, controls: 'games-list' },
-          ]}
-        />
-      )}
-      <div
-        id="games-list"
-        role={noAccount ? undefined : 'tabpanel'}
-        ref={list}
-        className={styles.list}
-      >
-        {firstLoad ? (
-          <Skeleton />
-        ) : others ? (
-          filtered.length === 0 ? (
-            <EmptyState title={text.games.noOthers} hint={text.games.noOthersHint} />
-          ) : (
-            <section>
-              <h2 className={styles.groupTitle}>{text.games.recentlyOpened}</h2>
-              <GameCard>
-                {visible.map((game) => (
-                  <GameRow key={game.id} game={game} username={null} other />
-                ))}
-              </GameCard>
-            </section>
-          )
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            title={games.length === 0 ? text.games.noGames : text.games.nothingHere}
-            hint={
-              games.length === 0
-                ? both
-                  ? text.games.noGamesHintBoth
-                  : text.games.noGamesHint(site)
-                : text.games.tryAnotherFilter
-            }
-          />
-        ) : (
-          groups.map((group, index) => (
-            <section key={group.id} className={index > 0 ? styles.laterGroup : undefined}>
-              <h2 className={styles.groupTitle}>
-                {group.key.kind === 'thisWeek'
-                  ? text.games.thisWeek
-                  : group.key.kind === 'lastWeek'
-                    ? text.games.lastWeek
-                    : formatMonth(group.key.date)}
+        {!noAccount && !firstLoad && counted > 0 && (
+          <section aria-labelledby="last-games" className={styles.summary}>
+            <div className={styles.summaryHead}>
+              <h2 id="last-games" className={styles.summaryTitle}>
+                {text.games.lastGames(Math.min(games.length, LAST))}
               </h2>
-              <GameCard>
-                {group.games.map((game) => (
-                  <GameRow
-                    key={game.id}
-                    game={game}
-                    username={usernameFor(game, accounts)}
-                    showSite={both}
-                  />
-                ))}
-              </GameCard>
-            </section>
-          ))
+            </div>
+            <div aria-hidden="true" className={styles.summaryBar}>
+              {results.win > 0 && <span className={styles.barWin} style={{ flex: results.win }} />}
+              {results.draw > 0 && (
+                <span className={styles.barDraw} style={{ flex: results.draw }} />
+              )}
+              {results.loss > 0 && (
+                <span className={styles.barLoss} style={{ flex: results.loss }} />
+              )}
+            </div>
+            <p className={`${styles.summaryCounts} tabular`}>
+              <span className={styles.countWin}>{text.games.won(results.win)}</span>
+              <span aria-hidden="true" className="c-3">
+                ·
+              </span>
+              <span className="c-3">{text.games.drawn(results.draw)}</span>
+              <span aria-hidden="true" className="c-3">
+                ·
+              </span>
+              <span className={styles.countLoss}>{text.games.lost(results.loss)}</span>
+            </p>
+          </section>
         )}
-        <div ref={end} />
+        <div className={styles.column}>
+          {/* Pills (as drawn): All, the three time classes, and Opened (owner, 2026-12-01; renamed
+          from Others in the UX review, 2026-12-11). Pinned under the title. */}
+          {!noAccount && (
+            <div ref={filterBar} className={styles.filterBar}>
+              <Tabs
+                variant="pills"
+                label={text.games.filterLabel}
+                value={filter}
+                onChange={choose}
+                className={styles.filter}
+                options={[
+                  { value: 'all', label: text.games.filter.all, controls: 'games-list' },
+                  ...SPEEDS.map((speed) => ({
+                    value: speed,
+                    label: text.timeClass[speed],
+                    controls: 'games-list',
+                  })),
+                  { value: 'others', label: text.games.filter.others, controls: 'games-list' },
+                ]}
+              />
+            </div>
+          )}
+          <div
+            id="games-list"
+            role={noAccount ? undefined : 'tabpanel'}
+            ref={list}
+            className={styles.list}
+          >
+            {firstLoad ? (
+              <Skeleton />
+            ) : others ? (
+              filtered.length === 0 ? (
+                <EmptyState title={text.games.noOthers} hint={text.games.noOthersHint} />
+              ) : (
+                <section>
+                  <h2 className={styles.groupTitle}>{text.games.recentlyOpened}</h2>
+                  <GameCard>
+                    {visible.map((game) => (
+                      <GameRow key={game.id} game={game} username={null} other />
+                    ))}
+                  </GameCard>
+                </section>
+              )
+            ) : filtered.length === 0 ? (
+              <EmptyState
+                title={
+                  games.length > 0
+                    ? text.games.nothingHere(text.timeClass[filter as TimeClass])
+                    : both
+                      ? text.games.noGamesBoth
+                      : text.games.noGames(site)
+                }
+                hint={games.length === 0 ? text.games.noGamesHint : undefined}
+              />
+            ) : (
+              groups.map((group, index) => (
+                <section key={group.id} className={index > 0 ? styles.laterGroup : undefined}>
+                  <h2 className={styles.groupTitle}>
+                    {group.key.kind === 'thisWeek'
+                      ? text.games.thisWeek
+                      : group.key.kind === 'lastWeek'
+                        ? text.games.lastWeek
+                        : formatMonth(group.key.date)}
+                  </h2>
+                  <GameCard>
+                    {group.games.map((game) => (
+                      <GameRow
+                        key={game.id}
+                        game={game}
+                        username={usernameFor(game, accounts)}
+                        showSite={both}
+                      />
+                    ))}
+                  </GameCard>
+                </section>
+              ))
+            )}
+            <div ref={end} />
+          </div>
+        </div>
       </div>
       <TabBar />
     </Page>
@@ -395,7 +452,11 @@ export function GameRow({
           }
           onClick={() => enqueue(game)}
         >
-          {running || waiting ? text.games.analyzing(percent) : text.games.analyze}
+          {running
+            ? text.games.analyzing(percent)
+            : waiting
+              ? text.games.waiting
+              : text.games.analyze}
         </button>
       )}
     </div>

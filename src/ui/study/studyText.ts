@@ -48,6 +48,17 @@ export function leftIn(
     .length;
 }
 
+/**
+ * How many puzzles are not solved yet, every topic (failed, shown and untried ones count). The
+ * background asks for older games when fewer than 20 are left (R4 Task 9).
+ */
+export function openPuzzles(
+  puzzles: readonly StudyPuzzle[],
+  results: Readonly<Record<string, StudyResult>>,
+): number {
+  return puzzles.filter((p) => results[p.id]?.result !== 'solved').length;
+}
+
 export type HubState = 'no-games' | 'outdated' | 'no-puzzles' | 'ready';
 
 /**

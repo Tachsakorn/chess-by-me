@@ -2,23 +2,28 @@
    with hairline edges, sentence-case group titles, rows split by hairlines instead of a card per
    game, and the figures (dates, accuracy, counts) in the notation face. */
 
+/* The whole page scrolls (owner, 2026-12-11: a swipe anywhere moves the list, not only one on
+   the list). The title stays pinned at the top on the ground colour, so what scrolls goes under
+   it; the filter pins right under it (--games-head, its height, measured in GamesScreen.tsx). */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ground);
   padding: var(--safe-top) var(--gutter) 0;
   min-height: calc(var(--safe-top) + 56px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  flex: none;
 }
 
 .sub {
   margin-top: 2px;
 }
 
-/* Last 20 games: a white group with the title, a bar of the results and their counts. It stays
-   put; only the list under it scrolls. */
+/* Last 20 games: a white group with the title, a bar of the results and their counts. On a phone
+   it scrolls away under the title; on a wide screen it stays in place on the left. */
 .summary {
-  flex: none;
   margin: 16px var(--group-side) 0;
   padding: 14px 16px;
   border-radius: var(--r-group);
@@ -68,26 +73,37 @@
   color: var(--result-loss);
 }
 
-/* The filter pills, inside the margin of the groups. */
+/* The filter pills, inside the margin of the groups, pinned under the title on the ground
+   colour. A row scrolled up melts away under them in a 16px fade of the ground instead of being
+   cut off flush against them. */
+.filterBar {
+  position: sticky;
+  top: var(--games-head, 0px);
+  z-index: 2;
+  background: var(--ground);
+  padding: 12px 0 4px;
+}
+.filterBar::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(to bottom, var(--ground), transparent);
+  pointer-events: none;
+}
 .filter {
-  margin: 12px var(--group-side) 0;
-  flex: none;
+  margin: 0 var(--group-side);
 }
 
-/* Only the list scrolls; its last row clears the floating menu. It starts 4px under the filter
-   pills with 8 of its own room, and its top 16px fade out, so a row scrolled up melts away under
-   the pills instead of being cut off flush against them (a mask reads only how opaque its colour
-   is: any solid token does). */
+/* The list, 8 under the filter; the page keeps its last row clear of the floating menu
+   (Page.module.css .scroll). It holds the words of its rows hidden for screen readers
+   (position: relative): they are placed against it, never against the page, which they made far
+   longer than the screen (owner's iPad, 2026-12-11). */
 .list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin-top: 4px;
-  padding: 8px var(--group-side) var(--float-clearance);
-  scroll-padding-bottom: var(--float-clearance);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--text) 16px);
-  mask-image: linear-gradient(to bottom, transparent 0, var(--text) 16px);
+  position: relative;
+  padding: 8px var(--group-side) 0;
 }
 
 /* A group title in sentence case, as Home's section titles: 16 over, 8 under, 4 in. */
@@ -311,32 +327,34 @@
   }
 }
 
+/* Under the title on a phone: one column, as if these boxes were not there. */
+.body,
+.column {
+  display: contents;
+}
+
 /* Wide screens (1024 and up, 2026-12-06), as Home: Last 20 games in a column of its own on the
-   left, the filter and the list on the right; only the list scrolls. */
+   left, the filter and the list on the right. The page scrolls; Last 20 games stays in place
+   (2026-12-11), 16 under the title, as the filter pins under it. */
 @media (min-width: 1024px) {
   .page.page {
     --content-max: 1040px;
+  }
+  .body {
     display: grid;
     grid-template-columns: 340px minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas:
-      'header header'
-      'summary filter'
-      'summary list';
-  }
-  .header {
-    grid-area: header;
   }
   .summary {
-    grid-area: summary;
+    position: sticky;
+    top: calc(var(--games-head, 0px) + 16px);
     align-self: start;
   }
-  .filter {
-    grid-area: filter;
-    margin-top: 16px;
+  .column {
+    display: block;
+    min-width: 0;
   }
-  .list {
-    grid-area: list;
+  .filterBar {
+    padding-top: 16px;
   }
 }
 

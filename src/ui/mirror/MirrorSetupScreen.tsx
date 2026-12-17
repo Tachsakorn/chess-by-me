@@ -32,7 +32,10 @@ function updated(iso: string, today: string): string {
 /** How the account's games were imported, or how far the update running now has got. */
 function ImportNote({ source, className }: { source: AccountSource; className: string }) {
   const t = useMessages().mirror.imported;
-  const used = useApp((s) => s.games.filter((game) => game.source === source).length);
+  // Mirror's games: the older ones brought for Study are left out (R4 Task 9).
+  const used = useApp(
+    (s) => s.games.filter((game) => game.source === source && !s.backfilled.has(game.id)).length,
+  );
   const summary = useApp((s) => s.imports[source] ?? null);
   const progress = useApp((s) => s.importProgress[source] ?? null);
   const line = importLine(t, { source, used, summary, progress });
@@ -91,26 +94,37 @@ function StatusCard({ source }: { source: MirrorSource }) {
   const { profile, account } = source;
   const { confidence } = profile;
   const moves = Math.round(confidence.bookDepthPlies / 2);
+  const analyzed = t.analyzedGames(confidence.analysedGames);
+  // Four lines (UX review 2026-12-11, with the owner's #5): the account and when it was updated;
+  // the label of the bar on the bar; the bar; the book and the games it was built from. The
+  // import line only when games were left out.
   return (
     // a new element (key), so the profile eases in where "Building…" was
     <div key="ready" className={`${styles.card} appear`}>
-      <p className={styles.cardTitle}>{t.account(account.username, account.source)}</p>
-      {confidence.tier === 'rough' && (
-        <p className={`${styles.rough} t-caption w-600`}>
-          {t.rough} <span className="w-400 c-2">· {t.roughNote}</span>
+      <div className={styles.cardHead}>
+        <p className={`${styles.cardTitle} ${styles.ellipsis}`}>
+          {t.account(account.username, account.source)}
         </p>
-      )}
+        <p className={`${styles.updated} t-caption c-2`}>
+          {t.updated(updated(profile.builtAt, t.today))}
+        </p>
+      </div>
+      <p className={`${styles.rough} t-caption w-600`}>
+        {confidence.tier === 'rough' ? (
+          <>
+            {t.rough} <span className="w-400 c-2">· {analyzed}</span>
+          </>
+        ) : (
+          <span className="w-400 c-2">{analyzed}</span>
+        )}
+      </p>
       {confidence.tier === 'rough' && (profileRating(profile) ?? 0) >= STRONG_RATING && (
         <p className="t-caption c-2">{t.nearEngine}</p>
       )}
-      <ul className={styles.facts}>
-        <li className="t-body c-2">{moves > 0 ? t.bookDepth(moves) : t.noBook}</li>
-        <li className="t-body c-2">{t.learntFrom(confidence.analysedGames)}</li>
-      </ul>
       <StepBar tier={confidence.tier} games={confidence.analysedGames} />
       <div className={styles.built}>
         <p className="t-caption c-2">
-          {t.builtFrom(confidence.games, updated(profile.builtAt, t.today))}
+          {moves > 0 ? t.bookDepth(moves) : t.noBook} · {t.builtFrom(confidence.games)}
         </p>
         <ImportNote source={account.source} className="t-caption c-2" />
       </div>
@@ -157,13 +171,18 @@ export function MirrorSetupScreen() {
         <LargeTitle>{t.title}</LargeTitle>
       </header>
       {/* A wide screen (1024 and up) sets the status and Play on the left, the groups on the right;
-          a phone keeps one column in this order, Play last above the menu. */}
+          a phone keeps one column: the status, the Game group, Play, then the tuning group (UX
+          review 2026-12-11, owner: no bar stuck above the menu). */}
       <div aria-live="polite" className={styles.lead}>
         <StatusCard source={source} />
       </div>
 
       <div className={styles.side}>
-        <Group title={t.gameGroup} className={styles.group} note={t.modeNote}>
+        <Group
+          title={t.gameGroup}
+          className={`${styles.group} ${styles.gameGroup}`}
+          note={t.modeNote}
+        >
           {(source.status === 'none' || source.status === 'error') && (
             <Row
               label={t.level}
@@ -210,10 +229,21 @@ export function MirrorSetupScreen() {
           </ControlRow>
         </Group>
 
+        <div className={styles.playBar}>
+          <button
+            type="button"
+            className={`${styles.primary} btn-primary`}
+            disabled={source.status === 'loading'}
+            aria-busy={source.status === 'loading'}
+            onClick={play}
+          >
+            {source.status === 'ready' ? t.playMirror : t.play}
+          </button>
+        </div>
+
         {source.status === 'ready' && (
-          // No heading (owner, 2026-12-01): above the Play bar it showed alone while the card scrolled
-          // under the bar; Auto-adjust and Analyse games name themselves.
-          <Group className={`${styles.group} appear`}>
+          // No heading (owner, 2026-12-01): Auto-adjust and Analyse games name themselves.
+          <Group className={`${styles.group} ${styles.tuning} appear`}>
             <div className={styles.mirror}>
               <AutoAdjust
                 owner={ownerKey(source.account.source, source.account.username)}
@@ -225,18 +255,6 @@ export function MirrorSetupScreen() {
         )}
       </div>
 
-      <div className={styles.spacer} />
-      <div className={styles.playBar}>
-        <button
-          type="button"
-          className={`${styles.primary} btn-primary`}
-          disabled={source.status === 'loading'}
-          aria-busy={source.status === 'loading'}
-          onClick={play}
-        >
-          {source.status === 'ready' ? t.playMirror : t.play}
-        </button>
-      </div>
       <TimeSheet
         open={sheet}
         value={time}

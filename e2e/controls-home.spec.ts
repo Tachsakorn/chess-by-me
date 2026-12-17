@@ -19,7 +19,7 @@ test('home controls - See all opens My Games', async ({ page }) => {
   await seed(page, '/');
   await page.getByRole('link', { name: 'See all games' }).click();
   await expect(page).toHaveURL(/\/games$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'My Games' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible();
 });
 
 test('home controls - a row of Recent games opens that game’s review', async ({ page }) => {

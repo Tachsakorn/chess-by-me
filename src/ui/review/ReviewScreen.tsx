@@ -297,7 +297,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
               .join(' ')
       }
       confirmLabel={plan.kind === 'same' ? text.review.depth.openSettings : text.review.depth.again}
-      cancelLabel={text.review.depth.cancel}
+      cancelLabel={plan.kind === 'same' ? text.review.depth.close : text.review.depth.cancel}
       tone="primary"
       onCancel={() => setAgain({ open: false, plan })}
       onConfirm={() => {
@@ -350,10 +350,15 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
   // iPad in landscape shows the move table all the time, so its tabs are Move and Summary only.
   const shown: Panel = wide && panel === 'moves' ? 'move' : panel;
   const panelRef = useSwapMotion<HTMLElement>(line ? 'try' : shown);
+  // "Best line" after Best: the engine's move, not the reader's (owner, 2026-12-11).
+  const lineTitle = (shownLine: NonNullable<typeof line>) =>
+    shownLine.best
+      ? text.review.tryLine.bestTitle(shownLine.moves[0]!.moveNumber)
+      : text.review.tryLine.title(shownLine.moves[0]!.moveNumber);
   const tabsOrLine = line ? (
     <div className={styles.tryBar}>
       <span className={`${styles.tryTitle} t-caption w-600 c-2`}>
-        {text.review.tryLine.title(line.moves[0]!.moveNumber)}
+        {lineTitle(line)}
       </span>
       <button
         type="button"
@@ -389,7 +394,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       ref={panelRef}
       id="review-panel"
       role={line ? 'group' : 'tabpanel'}
-      aria-label={line ? text.review.tryLine.title(line.moves[0]!.moveNumber) : undefined}
+      aria-label={line ? lineTitle(line) : undefined}
       data-tab={line ? 'try' : shown}
       className={styles.panel}
     >
@@ -569,7 +574,6 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           inBest ||
           (line ? line.at < line.moves.length || replyUci !== undefined : nav.ply < lastPly)
         }
-        resume={inBest}
         onShow={() => setShowing((on) => !on)}
         onBest={() => {
           if (canBest && gameBest) go({ best: gameBest });
@@ -577,7 +581,6 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
         onFlip={() => go('flip')}
         onNext={(repeat) => go('next', repeat)}
         onWaiting={() => setBestNote(Date.now())}
-        onResume={() => go('resume')}
       />
     </Page>
   );

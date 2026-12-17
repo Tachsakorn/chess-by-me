@@ -40,6 +40,11 @@ interface AppState {
   /** The games of every connected account, newest first. */
   games: GameRecord[];
   /**
+   * Of those, the older ones the background brought (R4 Task 9, `backfill:<owner>`). Mirror
+   * leaves them out: the bot plays as the reader plays now.
+   */
+  backfilled: ReadonlySet<string>;
+  /**
    * Games opened from Search, a game link or pasted PGN, the one opened last first: My Games ›
    * Others (Fable review A6-06, owner 2026-11-15).
    */
@@ -76,6 +81,8 @@ interface AppState {
   refreshOnReturn(): void;
   /** Reads the other games again, after one was opened. */
   reloadOtherGames(): Promise<void>;
+  /** Reads the accounts' games again, after the background stored older ones (R4 Task 9). */
+  reloadGames(): Promise<void>;
   addSummary(summary: AnalysisSummary): void;
   /** Saves the connected accounts (null: none left) and reads everything again. */
   setAccounts(accounts: Accounts | null): Promise<void>;
@@ -128,6 +135,14 @@ async function gamesOf(list: readonly ConnectedAccount[]): Promise<GameRecord[]>
   return mergeGames(lists);
 }
 
+/** The games the background's back-fill brought, of every connected account (R4 Task 9). */
+async function backfilledOf(list: readonly ConnectedAccount[]): Promise<Set<string>> {
+  const cursors = await Promise.all(
+    list.map((a) => local.getBackfill(ownerKey(a.source, a.username))),
+  );
+  return new Set(cursors.flatMap((cursor) => cursor.added));
+}
+
 /**
  * Deletes an account's games beyond the newest KEEP_PER_ACCOUNT (Fable review A6-02), never one
  * that is analysed, opened, or waiting in the analysis queue. A failure leaves the games as they
@@ -142,6 +157,14 @@ async function trim(owner: string): Promise<void> {
  * with and writes nothing once it differs (Fable review 1.1 B4-01).
  */
 let generation = 0;
+
+/**
+ * The accounts' change count now: the background's back-fill (R4 Task 9) keeps it when it asks
+ * for older games and stores nothing once it differs, as an update does.
+ */
+export function accountsGeneration(): number {
+  return generation;
+}
 
 /** When the last update from the sites started (ms since 1970). */
 let lastRefreshAt = 0;
@@ -175,6 +198,7 @@ export const useApp = create<AppState>()((set, get) => {
     loaded: false,
     accounts: null,
     games: [],
+    backfilled: new Set(),
     otherGames: [],
     summaries: {},
     progress: {},
@@ -196,26 +220,49 @@ export const useApp = create<AppState>()((set, get) => {
       try {
         const accounts = await local.getAccounts();
         const list = connectedAccounts(accounts);
-        const [games, otherGames, summaries, progress, ratings, imports] = await Promise.all([
-          gamesOf(list),
-          local.listOtherGames(),
-          local.listSummaries(),
-          local.getProgress(),
-          Promise.all(list.map((a) => local.getRatings(ownerKey(a.source, a.username)))),
-          Promise.all(list.map((a) => local.getImportSummary(ownerKey(a.source, a.username)))),
-        ]);
-        saved = { accounts, list, games, otherGames, summaries, progress, ratings, imports };
+        const [games, backfilled, otherGames, summaries, progress, ratings, imports] =
+          await Promise.all([
+            gamesOf(list),
+            backfilledOf(list),
+            local.listOtherGames(),
+            local.listSummaries(),
+            local.getProgress(),
+            Promise.all(list.map((a) => local.getRatings(ownerKey(a.source, a.username)))),
+            Promise.all(list.map((a) => local.getImportSummary(ownerKey(a.source, a.username)))),
+          ]);
+        saved = {
+          accounts,
+          list,
+          games,
+          backfilled,
+          otherGames,
+          summaries,
+          progress,
+          ratings,
+          imports,
+        };
       } catch {
         // The browser does not let the app open its storage: say so instead of a blank page.
         set({ loaded: true, storage: 'unavailable' });
         return;
       }
-      const { accounts, list, games, otherGames, summaries, progress, ratings, imports } = saved;
+      const {
+        accounts,
+        list,
+        games,
+        backfilled,
+        otherGames,
+        summaries,
+        progress,
+        ratings,
+        imports,
+      } = saved;
       set({
         storage: 'ok',
         loaded: true,
         accounts,
         games,
+        backfilled,
         otherGames,
         summaries: Object.fromEntries(summaries.map((s) => [s.gameId, s])),
         progress,
@@ -391,7 +438,15 @@ export const useApp = create<AppState>()((set, get) => {
       // Ask the browser to keep the data instead of clearing it when space runs low or the site
       // is not visited for a while (Safari: 7 days). Fable review A6-02.
       if (accounts) void navigator.storage?.persist?.().catch(() => false);
-      set({ games: [], ratings: {}, failed: [], busy: [], imports: {}, refresh: 'idle' });
+      set({
+        games: [],
+        backfilled: new Set(),
+        ratings: {},
+        failed: [],
+        busy: [],
+        imports: {},
+        refresh: 'idle',
+      });
       await get().load();
     },
 
@@ -400,6 +455,17 @@ export const useApp = create<AppState>()((set, get) => {
         set({ otherGames: await local.listOtherGames() });
       } catch {
         // Storage refused: the list stays as it was; the app already says storage is unavailable.
+      }
+    },
+
+    async reloadGames() {
+      const started = generation;
+      const list = connectedAccounts(get().accounts);
+      try {
+        const [games, backfilled] = await Promise.all([gamesOf(list), backfilledOf(list)]);
+        if (started === generation) set({ games, backfilled });
+      } catch {
+        // Storage refused: the list stays as it was.
       }
     },
 

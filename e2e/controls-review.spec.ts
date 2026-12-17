@@ -29,7 +29,7 @@ test.describe('phone', () => {
     await stepBar(page).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page).toHaveURL(/\/games$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'My Games' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible();
   });
 
   test('review controls - Back on a review opened by its address goes Home', async ({ page }) => {

@@ -199,8 +199,8 @@ test('sync - "Try again in a moment" is a button that asks the site again', asyn
   await expect.poll(() => asked.length).toBeGreaterThan(before);
   // On Home, the sync banner (2026-12-06) says the site asked to wait, with Retry.
   await page.getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'asked us to wait' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry updating Lichess' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'is busy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again to update Lichess' })).toBeVisible();
 });
 
 test('sync - a failed update shows the banner on Home, and Retry asks the site again', async ({
@@ -217,13 +217,15 @@ test('sync - a failed update shows the banner on Home, and Retry asks the site a
   const banner = page.getByRole('status').filter({ hasText: "Couldn't update Lichess" });
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('Showing saved data.');
-  // The line above it keeps only the account.
-  await expect(page.getByText(/^Lichess · \S+$/)).toBeVisible();
+  // The line above it keeps the account and what the change is measured against.
+  await expect(
+    page.getByText(/^Lichess · \S+ · change over the last 12 games$/),
+  ).toBeVisible();
   const before = asked.length;
   fail = false;
-  await page.getByRole('button', { name: 'Retry updating Lichess' }).click();
+  await page.getByRole('button', { name: 'Try again to update Lichess' }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(before);
-  // The update went through: the banner leaves, and the line says when updates come.
+  // The update went through: the banner leaves, and the line stays.
   await expect(banner).toHaveCount(0);
-  await expect(page.getByText(/Updates when you open the app/)).toBeVisible();
+  await expect(page.getByText(/change over the last 12 games/)).toBeVisible();
 });

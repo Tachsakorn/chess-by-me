@@ -28,6 +28,8 @@ export type SecondLine =
   | { kind: 'dropped'; percent: number }
   | { kind: 'held' }
   | { kind: 'best' }
+  /** A best move that gives mate: "Checkmate." (UX review 2026-12-11). */
+  | { kind: 'checkmate' }
   | { kind: 'book' }
   /** Under 1%, the mover was already lost / still winning (owner, 2026-11-15). */
   | { kind: 'lost' }
@@ -101,7 +103,10 @@ export function moveText(game: GameRecord, state: AnalysisState, ply: number): M
   };
 
   if (review.category === 'book') return { ...base, line2: { kind: 'book' }, line3: null };
-  if (review.category === 'best') return { ...base, line2: { kind: 'best' }, line3: null };
+  if (review.category === 'best') {
+    const mate = game.moves[ply - 1]?.san.endsWith('#') === true;
+    return { ...base, line2: { kind: mate ? 'checkmate' : 'best' }, line3: null };
+  }
   if (ERRORS.includes(review.category)) {
     const missedMate =
       review.category === 'miss' &&

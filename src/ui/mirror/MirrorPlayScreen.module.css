@@ -137,16 +137,22 @@
 }
 
 .endButtons {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
-
-/* v6: the shared ledge buttons (base.css .btn-primary / .btn-secondary), full width. */
-.primary,
-.secondary {
-  width: 100%;
+.endButtons[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.endButtons[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The shared ledge buttons (base.css .btn-primary / .btn-secondary), as the game's actions. */
+.endButton {
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .waiting {
@@ -159,11 +165,10 @@
   margin-top: 8px;
 }
 
-/* "PGN copied" under the buttons; the line keeps its height so nothing jumps. */
-.shareNote {
+/* "Saved in Games" or "PGN copied" over the buttons; the line keeps its height. */
+.endNote {
   min-height: 18px;
   margin-top: 8px;
-  text-align: center;
 }
 
 /* ---- two columns (iPad in landscape, desktop, a phone on its side), as the review ----
@@ -365,15 +370,6 @@
   font-weight: 600;
 }
 
-.caption {
-  flex: none;
-  width: var(--board);
-  margin: 8px auto 0;
-  text-align: center;
-  font-size: 14px;
-  line-height: 20px;
-}
-
 /* The actions at the foot of the page, on its ground. */
 .page:not(.wide) .sheet {
   flex: 1 0 auto;
@@ -392,15 +388,13 @@
   padding: 0 0 8px;
   text-align: center;
 }
-.page:not(.wide) .action {
+.page:not(.wide) .action,
+.page:not(.wide) .endButton {
   height: var(--button-height);
 }
 
-/* A short phone: the line about the Mirror gives way, never the board. */
+/* A short phone: the banner is lower, never the board. */
 @media (max-height: 759.98px) {
-  .caption {
-    display: none;
-  }
   .banner {
     height: 44px;
   }

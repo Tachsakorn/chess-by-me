@@ -64,7 +64,7 @@ test('safety - a broken address or a broken saved game shows the designed error 
       }),
   );
   await page.goto('/review/pgn%3Abroken');
-  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "This page couldn't be shown" })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to Home' })).toBeVisible();
   await expect(page.getByText('Unexpected Application Error')).toHaveCount(0);
 });

@@ -24,7 +24,7 @@ test('study puzzle - the game move replayed on the board, with its badge, then b
 }) => {
   test.setTimeout(60_000);
   await openPuzzle(page);
-  await expect(card(page)).toContainText('From your blitz game vs HlalVLSI');
+  await expect(card(page)).toContainText('You played Bh4 · blitz vs HlalVLSI');
   expect(await pieceOn(page, 'g5')).toBe('white bishop');
   await expect(boardBadges(page)).toHaveCount(0);
   // The move in the line is a button: a tap plays 8. Bh4, with its badge, the board's name says so.
@@ -66,7 +66,7 @@ test('study puzzle - the card says the game move in its sentence, a light box to
   // What to find, then the sentence with the game move in it (owner, 2026-12-07).
   await expect(card(page).locator('p')).toHaveText([
     'Find a better move for White',
-    'You played Bh4 here. From your blitz game vs HlalVLSI',
+    'You played Bh4 · blitz vs HlalVLSI',
   ]);
   // The move is the card's one button: its notation in a light-grey box, no icon.
   await expect(card(page).getByRole('button')).toHaveCount(1);
@@ -140,7 +140,7 @@ test('study puzzle - the game move replayed with reduced motion: shown, held, th
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openPuzzle(page);
-  await expect(card(page)).toContainText('From your blitz game vs HlalVLSI');
+  await expect(card(page)).toContainText('You played Bh4 · blitz vs HlalVLSI');
   await replayButton(page).click();
   // No slide: the bishop is on h4 at once, with its badge.
   expect(await page.locator('cg-board piece.anim').count()).toBe(0);
@@ -248,8 +248,8 @@ test('study puzzle - the game move again: look again, try again, then the answer
   // Show answer: the engine's move on the board, and the puzzle kept as shown.
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(card(page)).toContainText('The answer: Bxf6');
-  await expect(card(page)).toContainText('In your game you played Bh4.');
-  await expect(toolbarButtons(page)).toHaveText(['Try again', 'Game review', 'Next puzzle']);
+  await expect(card(page)).toContainText('You played Bh4 in the game.');
+  await expect(toolbarButtons(page)).toHaveText(['Try again', 'Game Review', 'Next puzzle']);
   await expect(mainTool(page)).toHaveAccessibleName('Next puzzle');
   expect((await results(page))['lichess:f6WkG3uO#15']).toMatchObject({
     result: 'shown',

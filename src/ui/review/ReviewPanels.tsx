@@ -175,7 +175,9 @@ export function MovePanel({
           <p className={`${styles.line2} t-body tabular`}>{progress}</p>
         ) : (
           <>
-            <p className={`${styles.line3} t-body c-2`}>{text.review.startHint}</p>
+            <p className={`${styles.line3} t-body c-2`}>
+              {card ? text.review.startHint : text.review.startHintWide}
+            </p>
             {/* Analysed: the pieces can be moved (owner, 2026-11-16). */}
             <p className={`${styles.line3} t-body c-2`}>{text.review.tryLine.startHint}</p>
           </>
@@ -201,6 +203,7 @@ export function MovePanel({
   }
 
   const { line2, line3 } = shown;
+  const opening = state.opening?.name ?? null;
   if (card) {
     const move = game.moves[ply - 1]!;
     // Before and after, as the Move panel always showed (1.1.1, Fable review 1.1 B6-02).
@@ -218,14 +221,18 @@ export function MovePanel({
           <TitleOfMove san={move.san} category={shown.category} />
           {after && <span className={`${styles.cardEval} tabular`}>{after}</span>}
         </div>
+        {/* The better move first, so a one-line card on a short phone still names it (UX review
+            2026-12-11): "Better was 8... Nh6. Win chance dropped 6%." */}
         <p className={`${styles.cardText} t-body`}>
-          {sentence(secondLine(text.review, line2))}
           {line3 && (
             <>
-              {' '}
-              {text.review.enginePreferred} <b className={styles.best}>{line3.best}</b>.
+              {line3.kind === 'better' ? text.review.betterWas : text.review.bestWas}{' '}
+              <b className={styles.best}>{line3.best}</b>.{' '}
             </>
           )}
+          {line2.kind === 'book' && opening
+            ? opening
+            : sentence(secondLine(text.review, line2, opening))}
         </p>
       </>
     );
@@ -245,7 +252,9 @@ export function MovePanel({
       {shown.evalText && hideEval && (
         <p className={`${styles.evalLine} t-body w-700 c-3 tabular`}>{shown.evalText}</p>
       )}
-      <p className={`${styles.line2} ${styles.chance} t-body`}>{secondLine(text.review, line2)}</p>
+      <p className={`${styles.line2} ${styles.chance} t-body`}>
+        {secondLine(text.review, line2, opening)}
+      </p>
       {line3 && (
         <p className={`${styles.line3} ${styles.ellipsis} t-body c-2`}>
           {line3.kind === 'better' ? text.review.betterWas : text.review.bestWas}{' '}
@@ -358,6 +367,8 @@ export function TryPanel({
 export function secondLine(
   text: ReturnType<typeof useMessages>['review'],
   line: SecondLine,
+  /** The game's opening, said for a book move in place of "Book move" (UX review 2026-12-11). */
+  opening: string | null = null,
 ): string {
   switch (line.kind) {
     case 'dropped':
@@ -366,8 +377,10 @@ export function secondLine(
       return text.winHeld;
     case 'best':
       return text.bestMove;
+    case 'checkmate':
+      return text.checkmate;
     case 'book':
-      return text.bookMove;
+      return opening ?? text.bookMove;
     case 'lost':
       return text.alreadyLost;
     case 'winning':
@@ -409,20 +422,19 @@ export function SummaryPanel({ game, state, moments, onPick, graph }: SummaryPan
 
   return (
     <>
-      <div className={styles.accuracies}>
-        <div>
-          <p className={`${styles.ellipsis} t-caption w-600 c-3`}>
-            {text.review.accuracyOf(game.white.name)}
-          </p>
-          <p className="t-stat">{accuracy(state.white?.accuracy, 'white')}</p>
-        </div>
-        <div className={styles.accuracyRight}>
-          <p className={`${styles.ellipsis} t-caption w-600 c-3`}>
-            {text.review.accuracyOf(game.black.name)}
-          </p>
-          <p className="t-stat">{accuracy(state.black?.accuracy, 'black')}</p>
-        </div>
-      </div>
+      {/* One scoresheet line (UX review 2026-12-11, owner): "Accuracy  EricRosen 94.1  ni5hu
+          88.5", so the graph of the game gets the height. */}
+      <p className={styles.accuracies}>
+        <span className="t-caption w-600 c-3">{text.review.accuracy}</span>
+        {(['white', 'black'] as const).map((side) => (
+          <span key={side} className={styles.accuracyCell}>
+            <span className={`${styles.ellipsis} t-caption w-600 c-2`}>{game[side].name}</span>{' '}
+            <span className={styles.accuracyFigure}>
+              {accuracy(state[side]?.accuracy, side)}
+            </span>
+          </span>
+        ))}
+      </p>
       {graph}
       <div ref={row} className={styles.chips}>
         {moments.slice(0, count).map((moment) => (
@@ -432,10 +444,6 @@ export function SummaryPanel({ game, state, moments, onPick, graph }: SummaryPan
             className={`${styles.chip} t-caption w-600 pressable tap-area`}
             onClick={() => onPick(moment.ply)}
           >
-            <span
-              aria-hidden="true"
-              className={`${styles.qdot} ${toneClass(moment.category, 'fill')}`}
-            />
             {moment.label}
           </button>
         ))}

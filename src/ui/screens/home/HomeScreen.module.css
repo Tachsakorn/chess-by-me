@@ -57,6 +57,26 @@
 .sectionTitle {
   padding: 20px calc(var(--group-side) + 4px) 8px;
 }
+/* One column (phones, an upright iPad): no visible "Continue" over the card (UX review
+   2026-12-11, owner): it only repeated the card's own button, and its band pushed "Recent games"
+   under the menu. It stays for screen readers; the card starts 12px under the large title. On
+   two columns the heading stays, level with "Your ratings" beside it. */
+@media (max-width: 1023.98px) {
+  /* Scoped to its section so the short-phone padding further down cannot give it height. */
+  .continueSection .sectionTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .continueSection {
+    padding-top: 12px;
+  }
+}
 
 .sectionHead {
   padding: 20px calc(var(--group-side) + 4px) 8px;

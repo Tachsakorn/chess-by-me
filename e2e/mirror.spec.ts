@@ -80,7 +80,7 @@ test('mirror - without an account: Search, a level, a game with a take-back and 
   await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
 
   // Plan M5: saved in My Games › Others at once, remembered as a Mirror game, opened in Review.
-  await expect(page.getByText('Saved in My Games › Others')).toBeVisible();
+  await expect(page.getByText('Saved in Games.', { exact: true })).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(
@@ -157,7 +157,7 @@ test('mirror - with an account: the Mirror tab and the facts of the mirror', asy
   await tab.click();
   await expect(page).toHaveURL(/\/mirror$/);
   await expect(page.getByText('ni5hu · Lichess')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/Built from \d+ games? · Updated today/)).toBeVisible();
+  await expect(page.getByText(/Built from \d+ games?$/)).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Level' })).toHaveCount(0);
 
   // A game that is not a Mirror game has no Share button on its review.
@@ -229,7 +229,7 @@ test('mirror - opened before the first games arrive, it waits for them and count
   await expect(page.getByText(/Built from 0 games/)).toHaveCount(0);
   release();
   // The game arrives: the Mirror is built from it, without opening the page again.
-  await expect(page.getByText(/Built from 1 game · Updated today/)).toBeVisible({
+  await expect(page.getByText(/Built from 1 game$/)).toBeVisible({
     timeout: 30_000,
   });
 });
@@ -257,7 +257,7 @@ test('mirror - Analyse games: the engine file is fetched on the page, no engine 
     .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Mirror' })
     .click();
-  await expect(page.getByRole('button', { name: /^Analyse the 2 left, ~\d+ min$/ })).toBeVisible({
+  await expect(page.getByRole('button', { name: /^Analyze the 2 left, ~\d+ min$/ })).toBeVisible({
     timeout: 20_000,
   });
   expect((await wasm).ok()).toBe(true);
@@ -278,10 +278,10 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
     .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Mirror' })
     .click();
-  await expect(page.getByText('Mistakes learnt from 1 analysed game')).toBeVisible({
+  await expect(page.getByText('Rough Mirror · 1 analyzed game')).toBeVisible({
     timeout: 20_000,
   });
-  const left = page.getByRole('button', { name: /^Analyse the 2 left, ~\d+ min$/ });
+  const left = page.getByRole('button', { name: /^Analyze the 2 left, ~\d+ min$/ });
   await expect(left).toContainText('2 left');
   await expect(page.getByRole('button', { name: /^30 games/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /^100 games/ })).toBeDisabled();
@@ -291,7 +291,7 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
   await expect(left).not.toContainText('Rough');
   await expect(
     page.getByText(
-      'Stays a rough Mirror at 3 analysed games: not enough games left for the next step.',
+      'Still a rough Mirror with all 3 games analyzed. The next step needs 10.',
     ),
   ).toBeVisible();
 
@@ -299,7 +299,7 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
   // While it runs, the same outcome for the running batch.
   await expect(
     page.getByText(
-      "You'd have 3 analysed games: a rough Mirror, it copies how players of your rating slip.",
+      "You'd have 3 analyzed games: a rough Mirror, it copies how players of your rating slip.",
     ),
   ).toBeVisible();
   const progress = page.getByRole('status').filter({ hasText: /^\d\/2 · ~\d+ min left$/ });
@@ -309,18 +309,18 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
   await expect(page.getByRole('button', { name: 'Play Mirror', exact: true })).toBeEnabled();
   await expect(progress).toHaveText(/^1\/2 · ~\d+ min left$/, { timeout: 90_000 });
 
-  await expect(page.getByText('2 games analysed')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('2 games analyzed')).toBeVisible({ timeout: 90_000 });
   // Finished: where the Mirror now stands.
   await expect(
     page.getByText(
-      'You have 3 analysed games: a rough Mirror, it copies how players of your rating slip.',
+      'You have 3 analyzed games: a rough Mirror, it copies how players of your rating slip.',
     ),
   ).toBeVisible();
   // The Mirror is built again when the batch ends.
-  await expect(page.getByText('Mistakes learnt from 3 analysed games')).toBeVisible({
+  await expect(page.getByText('Rough Mirror · 3 analyzed games')).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText('Every game here is analysed.')).toBeVisible();
+  await expect(page.getByText('Every game here is analyzed.')).toBeVisible();
 });
 
 test('mirror - Analyse games: Cancel stops the batch and brings the buttons back', async ({
@@ -331,10 +331,10 @@ test('mirror - Analyse games: Cancel stops the batch and brings the buttons back
     .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Mirror' })
     .click();
-  await page.getByRole('button', { name: /^Analyse the 2 left/ }).click();
+  await page.getByRole('button', { name: /^Analyze the 2 left/ }).click();
   await expect(page.getByRole('status').filter({ hasText: /^0\/2/ })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: /^Analyse the 2 left/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Analyze the 2 left/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
 });
 
@@ -452,7 +452,7 @@ test('mirror - M6: a block of 10 Serious games moves the step, kept through a re
   // The Mirror built again from nothing keeps the adjustment.
   await kvDelete(page, `mirror:${owner}`);
   await page.goto('/mirror');
-  await expect(page.getByText(/Built from \d+ games? · Updated today/)).toBeVisible({
+  await expect(page.getByText(/Built from \d+ games?$/)).toBeVisible({
     timeout: 20_000,
   });
   await expect.poll(() => kvGet(page, `mirror:${owner}`)).not.toBeNull();

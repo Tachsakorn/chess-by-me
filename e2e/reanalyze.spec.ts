@@ -69,6 +69,12 @@ test('reanalyze - at the depth it already has, the sheet leads to Settings', asy
   await seed(page, REVIEW); // Settings at the default, 18
   await pill(page).click();
   await expect(sheet(page)).toContainText('Analyzed at depth 18');
+  await expect(sheet(page)).toContainText('To analyze deeper, change the depth in Settings.');
+  // Nothing to cancel here: the quiet button is Close (owner, 2026-12-11).
+  await expect(sheet(page).getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await pill(page).click();
   await sheet(page).getByRole('button', { name: 'Open Settings' }).click();
   await expect(page).toHaveURL(/\/settings$/);
 });

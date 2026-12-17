@@ -78,7 +78,7 @@ function ShowBest({
  * Show and Best on a wide screen (owner, 2026-12-08, option B): icon-only, at the left of the step
  * bar at the foot of the right-hand column, before a thin divider. The same states as on a phone:
  * Show on is the accent tint, Best greyed where it does not apply. The label is also the tooltip.
- * After Best, the line's "Back to game" takes Resume's place.
+ * After Best, the line's "Back to game" is the way back (as on a phone, owner 2026-12-11).
  */
 export function StepperShowBest({
   showing,
@@ -129,21 +129,19 @@ interface ReviewBarProps {
   /** Best greyed only while the game is analysed: a press says why (`onWaiting`). */
   waiting: boolean;
   canNext: boolean;
-  /** Best's move is on the board: the green button is Resume, back to the game move. */
-  resume: boolean;
   onShow(): void;
   onBest(): void;
   onWaiting(): void;
   onFlip(): void;
   onNext(repeat: boolean): void;
-  onResume(): void;
 }
 
 /**
  * The foot of the review on a phone (Walnut + Forest, 2026-12-01, drawing FINAL 3): Show (the
  * engine's best move as an arrow, a tap again hides it), Best (the engine's best move in place of
  * the game move on the board; greyed while it is shown and when the game move was the best), Flip,
- * and the green Next, held to keep stepping, which is Resume while Best's move is shown.
+ * and Next, held to keep stepping. After Best, Next goes on in the game from the game move, and
+ * "Back to game" above the card is the one way back (owner, 2026-12-11: no Resume).
  */
 export function ReviewBar({
   showing,
@@ -151,13 +149,11 @@ export function ReviewBar({
   canPlay,
   waiting,
   canNext,
-  resume,
   onShow,
   onBest,
   onWaiting,
   onFlip,
   onNext,
-  onResume,
 }: ReviewBarProps) {
   const text = useMessages().review;
   return (
@@ -182,25 +178,14 @@ export function ReviewBar({
         </span>
         {text.bar.flip}
       </button>
-      {resume ? (
-        <button
-          type="button"
-          aria-label={text.bar.resumeLabel}
-          className={`${styles.next} btn-primary`}
-          onClick={onResume}
-        >
-          {text.bar.resume}
-        </button>
-      ) : (
-        <HoldButton
-          label={text.bar.next}
-          disabled={!canNext}
-          className={`${styles.next} btn-primary`}
-          onStep={onNext}
-        >
-          {text.bar.next}
-        </HoldButton>
-      )}
+      <HoldButton
+        label={text.bar.next}
+        disabled={!canNext}
+        className={`${styles.next} btn-primary`}
+        onStep={onNext}
+      >
+        {text.bar.next}
+      </HoldButton>
     </nav>
   );
 }

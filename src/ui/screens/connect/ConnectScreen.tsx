@@ -131,8 +131,18 @@ export function ConnectScreen() {
         <SettingsButton label={text.settings.title} className={styles.settings} />
       )}
       <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />
-      <LargeTitle className={styles.title}>{text.connect.title}</LargeTitle>
-      <p className={`${styles.intro} t-body-lg c-2`}>{text.connect.intro}</p>
+      {/* First launch: the app's name and what it does. From Settings: the site's account, and
+          how to switch it when one is connected (UX review 2026-12-11). */}
+      <LargeTitle className={styles.title}>
+        {fromSettings ? text.connect.accountTitle(site) : text.connect.title}
+      </LargeTitle>
+      <p className={`${styles.intro} t-body-lg c-2`}>
+        {!fromSettings
+          ? text.connect.intro
+          : connected
+            ? text.connect.accountIntro
+            : text.connect.connectIntro}
+      </p>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -161,7 +171,8 @@ export function ConnectScreen() {
           id={inputId}
           type="text"
           value={name}
-          placeholder={connected ?? text.connect.placeholder(site)}
+          // The label names the field; a connected name shows as it stands.
+          placeholder={connected ?? undefined}
           autoComplete="username"
           autoCapitalize="off"
           autoCorrect="off"
@@ -191,7 +202,11 @@ export function ConnectScreen() {
           aria-busy={checking}
           className={`${styles.primary} btn-primary`}
         >
-          {checking ? text.connect.checking : text.connect.continue}
+          {checking
+            ? text.connect.checking
+            : fromSettings && connected
+              ? text.connect.change
+              : text.connect.continue}
         </button>
         {fromSettings && connected ? (
           <button
@@ -211,7 +226,7 @@ export function ConnectScreen() {
             {text.connect.pasteInstead}
           </Link>
         )}
-        <p className={`${styles.note} t-caption c-3`}>{text.connect.laterNote}</p>
+        {!fromSettings && <p className={`${styles.note} t-caption c-3`}>{text.connect.laterNote}</p>}
       </form>
       {connected && (
         <ConfirmSheet

@@ -173,7 +173,7 @@ test.describe('phone', () => {
     await retry.click();
     await expect(retry).toHaveCount(0);
     // The engine answers this time: its suggestions are there.
-    await expect(panel(page).getByRole('button').first()).toContainText('Best move', {
+    await expect(panel(page).getByRole('button').first()).toContainText('Best', {
       timeout: RESULT,
     });
   });
@@ -182,15 +182,17 @@ test.describe('phone', () => {
 test.describe('1180x820', () => {
   test.use({ viewport: { width: 1180, height: 820 } });
 
-  test('analysis controls - Lines: "Change it in the settings." opens the settings sheet', async ({
+  test('analysis controls - Suggestions: the foot says the depth and time; lines off and on again', async ({
     page,
   }) => {
     // With the engine: without it the panel shows "The engine stopped" in place of the lines.
     await page.goto('/analysis?moves=d2d4');
     await stepBar(page).waitFor();
-    await page.getByRole('tab', { name: 'Lines' }).click();
-    await expect(panel(page)).toContainText(/Depth \d+ · \d+ s per move\./);
-    await panel(page).getByRole('button', { name: 'Change it in the settings.' }).click();
+    await page.getByRole('tab', { name: 'Suggestions' }).click();
+    await expect(panel(page)).toContainText(/Depth \d+ · \d+ s per move$/);
+    // The foot is text only (UX review 2026-12-11): the settings open from the header.
+    await expect(panel(page).getByRole('button', { name: /settings/i })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Analysis settings' }).click();
     await expect(sheet(page)).toBeVisible();
     await expect(sheet(page).getByRole('heading', { name: 'Settings' })).toBeVisible();
 

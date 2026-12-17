@@ -10,6 +10,8 @@
  *                                             comparing layout only; they are not anyone's data
  *   empty=1                                   the account has no games
  *   none=1                                    no account at all (first launch)
+ *   bg=on|off                                 the background analysis switch (R4); without it,
+ *                                             nothing is stored: on, the default (Task 7)
  *   go=<path>                                 where to go afterwards (default /)
  */
 import type { GameAnalysis, GameRecord } from '@/contract';
@@ -32,6 +34,8 @@ await new Promise<void>((resolve) => {
   request.onsuccess = request.onerror = request.onblocked = () => resolve();
 });
 localStorage.clear();
+const bg = params.get('bg');
+if (bg === 'on' || bg === 'off') localStorage.setItem('cbm.background', bg);
 
 if (params.get('none') !== '1') {
   const owner = ownerKey('lichess', 'ni5hu');

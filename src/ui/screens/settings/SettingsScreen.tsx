@@ -7,10 +7,12 @@ import {
   type DepthChoice,
 } from '@/ui/app/analysisDepth';
 import { useApp } from '@/ui/app/appStore';
+import { useBackground } from '@/ui/app/backgroundAnalysis';
+import { onBackgroundSetting, readBackground, saveBackground } from '@/ui/app/backgroundSetting';
 import { THEME_CHOICES, parseTheme, readTheme, saveTheme } from '@/ui/app/theme';
 import { offerHomeScreen, thisDevice } from '@/ui/app/homeScreen';
 import { isSlowDepth } from '@/ui/review/depthChoice';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BUY_ME_A_COFFEE_URL } from '@/ui/app/config';
 import { contactMailto } from '@/ui/app/contact';
 import { lastAnalysisFailure } from '@/ui/app/analysisQueue';
@@ -20,6 +22,7 @@ import { Group, Row, SwitchRow } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { setSoundEnabled, soundEnabled } from '@/ui/sound/player';
+import { backgroundLine } from './backgroundStatus';
 import styles from './SettingsScreen.module.css';
 
 /** Settings (BRIEF-UI 6.6). The whole page scrolls at every screen height (owner, 1.1 round 2:
@@ -34,7 +37,15 @@ export function SettingsScreen() {
   const [theme, setTheme] = useState(readTheme);
   const [homeScreen] = useState(() => offerHomeScreen(thisDevice()));
   const depthNoteId = useId();
+  const [background, setBackground] = useState(readBackground);
+  useEffect(() => onBackgroundSetting(setBackground), []);
+  const work = useBackground();
+  const backgroundNoteId = useId();
   const t = text.settings;
+  const backgroundNote = backgroundLine(
+    { on: background, hasAccount: accounts !== null, ...work },
+    t.backgroundStatus,
+  );
   const depthName = (choice: DepthChoice) =>
     choice === DEFAULT_DEPTH ? t.depthDefault(choice) : String(choice);
 
@@ -101,7 +112,11 @@ export function SettingsScreen() {
           </Group>
         </div>
         <div className={styles.column}>
-          <Group title={t.groups.analysis} note={t.analysisNote} className={styles.group}>
+          <Group
+            title={t.groups.analysis}
+            note={`${t.analysisNote} ${t.backgroundNote}`}
+            className={styles.group}
+          >
             <Row
               label={t.engine}
               icon="games"
@@ -130,6 +145,16 @@ export function SettingsScreen() {
                   }}
                 />
               }
+            />
+            {/* R4 Task 7: on by default; live on every device (owner, 2026-12-15). Takes effect
+                at once: off closes its engine, nothing saved is deleted. */}
+            <SwitchRow
+              label={t.background}
+              icon="analysis"
+              checked={background}
+              onChange={saveBackground}
+              note={backgroundNote ?? undefined}
+              noteId={backgroundNoteId}
             />
           </Group>
           <Group title={t.groups.about} className={styles.group}>

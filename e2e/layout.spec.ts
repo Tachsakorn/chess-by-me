@@ -47,7 +47,7 @@ test('layout - Connect from Settings: the back button does not cover the board',
 }) => {
   await seed(page, '/settings');
   await page.getByRole('link', { name: /Lichess/ }).click();
-  await page.getByRole('heading', { name: 'Connect your chess account' }).waitFor();
+  await page.getByRole('heading', { name: 'Lichess account' }).waitFor();
   const back = await page.getByRole('button', { name: 'Back' }).boundingBox();
   const board = await page.locator('main > svg').first().boundingBox();
   if (!back || !board) throw new Error('not laid out');

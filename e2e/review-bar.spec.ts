@@ -36,7 +36,7 @@ test('review bar - Best plays the best move as a line of your own', async ({ pag
   await seed(page, review);
   // On 8... d5?!: the engine's 8... Nh6 in its place (review-best.spec has the rest).
   await page.getByRole('button', { name: "Play the engine's best move" }).click();
-  await expect(page.getByText(/^Your line · from move \d+$/)).toBeVisible();
+  await expect(page.getByText(/^Best line · from move \d+$/)).toBeVisible();
   await page.getByRole('button', { name: 'Back to game' }).click();
   await expect(page.getByRole('tab', { name: 'Move', exact: true })).toBeVisible();
 });

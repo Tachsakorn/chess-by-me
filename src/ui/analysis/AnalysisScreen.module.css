@@ -202,7 +202,6 @@
 .phonePanel[data-tab='moves'] {
   overflow: hidden;
 }
-.tapHint,
 .openingLine {
   flex: none;
   margin: 0 4px 6px;

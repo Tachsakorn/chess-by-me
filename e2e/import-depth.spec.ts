@@ -89,7 +89,7 @@ test('import depth - a sparse Chess.com account is read back to 200 games, with 
   release();
 
   // Done: five months read (40 a month), the sixth not, and the two variants left out.
-  await expect(page.getByText(/Built from 200 games · Updated today/)).toBeVisible({
+  await expect(page.getByText(/Built from 200 games$/)).toBeVisible({
     timeout: 40_000,
   });
   await expect(
@@ -98,7 +98,73 @@ test('import depth - a sparse Chess.com account is read back to 200 games, with 
   expect(asked).toEqual([0, 1, 2, 3, 4].map(monthUrl));
   for (const size of [15, 30, 100]) {
     await expect(
-      page.getByRole('button', { name: new RegExp(`^Analyse ${size} games`) }),
+      page.getByRole('button', { name: new RegExp(`^Analyze ${size} games`) }),
     ).toBeEnabled();
   }
+});
+
+test('import depth - games analysed in the background count as kept: the sync reads no older ones', async ({
+  page,
+}) => {
+  // R4 Task 4: 200 stored Lichess games, all analysed in the background. They no longer leave
+  // room under the 200, so the update asks for new games only (no `until`).
+  const seen: string[] = [];
+  await page.route('https://lichess.org/api/games/user/**', (route) => {
+    seen.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      status: 200,
+      headers: { ...JSON_CORS, 'content-type': 'application/x-ndjson' },
+      body: '',
+    });
+  });
+  await page.route('https://lichess.org/api/user/**', (route) =>
+    route.fulfill({ status: 200, headers: JSON_CORS, body: '{"id":"ni5hu","username":"ni5hu"}' }),
+  );
+  await page.goto('/dev/seed/?none=1&go=%2Fdev%2Fbadges%2F');
+  await page.waitForURL((url) => url.pathname.startsWith('/dev/badges'));
+  await page.evaluate(async (text) => {
+    const LOCAL = '/src/data/local.ts';
+    const PGN = '/src/data/pgn.ts';
+    const { local } = (await import(LOCAL)) as typeof import('../src/data/local');
+    const { gameFromPgn } = (await import(PGN)) as typeof import('../src/data/pgn');
+    const owner = 'lichess:ni5hu';
+    const first = Date.UTC(2026, 5, 1);
+    const games = Array.from({ length: 200 }, (_, i) => {
+      const id = `lichess:Old${String(i).padStart(5, '0')}`;
+      const record = gameFromPgn(text, { id, source: 'lichess', sourceUrl: null });
+      return { ...record, id, playedAt: new Date(first + i * 3_600_000).toISOString() };
+    });
+    await local.putGames(games as never, owner);
+    // Their analyses, written straight into the store (the contract check is not under test).
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const open = indexedDB.open('chessbyme');
+      open.onsuccess = () => resolve(open.result);
+    });
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction('analyses', 'readwrite');
+      for (const game of games) tx.objectStore('analyses').put({ gameId: game.id });
+      tx.oncomplete = () => resolve();
+    });
+    db.close();
+    for (const game of games) await local.addBackgroundAnalysed(game.id);
+    await local.setAccounts({ lichess: 'ni5hu', chesscom: null, primary: 'lichess' });
+  }, pgn);
+
+  await page.goto('/settings');
+  const askedOlder = () => seen.filter((search) => search.includes('until='));
+  // Until the update is saved, or an older page is asked for (what this test guards against).
+  await expect
+    .poll(
+      async () =>
+        askedOlder().length > 0 ||
+        (await page.evaluate(async () => {
+          const LOCAL = '/src/data/local.ts';
+          const { local } = (await import(LOCAL)) as typeof import('../src/data/local');
+          return (await local.getImportSummary('lichess:ni5hu')) !== null;
+        })),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(askedOlder()).toEqual([]);
 });

@@ -144,9 +144,9 @@ test('review strip - sliding in a line of your own goes back to the game', async
   await seed(page, REVIEW);
   // Best on 8... d5?! (8. h3 before it was the best move already: Best is greyed there).
   await page.getByRole('button', { name: "Play the engine's best move" }).click();
-  await expect(page.getByText(/^Your line · from move \d+$/)).toBeVisible();
+  await expect(page.getByText(/^Best line · from move \d+$/)).toBeVisible();
   await swipe(page, 200);
-  await expect(page.getByText(/^Your line · from move \d+$/)).toHaveCount(0);
+  await expect(page.getByText(/^Best line · from move \d+$/)).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Move', exact: true })).toBeVisible();
   await expect(current(page)).toHaveCount(1);
 });

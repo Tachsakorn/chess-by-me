@@ -153,7 +153,10 @@
 }
 
 /* ---- the Board view ---- */
+/* It holds its words hidden for screen readers (position: relative), so they cannot hang out of
+   it and make the page longer than the screen (as on Games, 2026-12-11). */
 .board {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -180,11 +183,6 @@
   font-size: 20px;
   line-height: 24px;
   font-weight: 600;
-}
-.cardSub {
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 20px;
 }
 .pasteField {
   margin-top: 14px;

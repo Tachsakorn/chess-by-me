@@ -93,7 +93,7 @@ test('study - the hub: the next puzzle, then the topics with what is left', asyn
     await expect(main.getByText(name, { exact: true })).toBeVisible();
   }
   await expect(main.getByText('None yet')).toHaveCount(2);
-  await expect(main.getByText('5 puzzles from 3 analysed games')).toBeVisible();
+  await expect(main.getByText('5 puzzles from 3 analyzed games')).toBeVisible();
 });
 
 test('study - a solved puzzle is left out of the next one and the counts', async ({ page }) => {
@@ -118,25 +118,25 @@ test('study - a solved puzzle is left out of the next one and the counts', async
   );
 });
 
-test('study - analysed games with no clear mistakes: say so, and go to My Games', async ({
+test('study - analysed games with no clear mistakes: say so, and go to Games', async ({
   page,
 }) => {
   await seed(page, '/study', 'LAGvRNey');
   await expect(page.getByText('No clear mistakes yet')).toBeVisible();
-  await page.getByRole('link', { name: 'Go to My Games' }).click();
+  await page.getByRole('link', { name: 'Go to Games' }).click();
   await expect(page).toHaveURL(/\/games$/);
 });
 
 test('study - no analysed games: the course starts here', async ({ page }) => {
   await seed(page, '/study', '');
-  await expect(page.getByText('Your course starts here', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Go to My Games' }).click();
+  await expect(page.getByText('Analyze a game first', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Games' }).click();
   await expect(page).toHaveURL(/\/games$/);
 });
 
 test('study - an account with no games: the course starts here', async ({ page }) => {
   await page.goto(`/dev/seed/?empty=1&go=${encodeURIComponent('/study')}`);
-  await expect(page.getByText('Your course starts here', { exact: true })).toBeVisible();
+  await expect(page.getByText('Analyze a game first', { exact: true })).toBeVisible();
 });
 
 test('study - when the device cannot be read, Try again reads it again', async ({ page }) => {
@@ -166,7 +166,7 @@ test('study - a damaged saved analysis is skipped and the rest are shown', async
   await changeSavedAnalysis(page, 'lichess:HKl8S22m', 'no-moves');
   await page.goto('/study');
   const main = menuFree(page);
-  await expect(main.getByText('2 puzzles from 2 analysed games')).toBeVisible();
+  await expect(main.getByText('2 puzzles from 2 analyzed games')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(main.getByRole('link', { name: /^Start/ })).toHaveAttribute(
     'href',
@@ -190,8 +190,8 @@ test('study - only analyses of an older version: say they need updating in Game 
       'They were made by an older version of the app. Open a game in Game Review to update it, and its puzzles appear here.',
     ),
   ).toBeVisible();
-  await expect(main.getByText('Your course starts here')).toHaveCount(0);
-  await main.getByRole('link', { name: 'Go to My Games' }).click();
+  await expect(main.getByText('Analyze a game first')).toHaveCount(0);
+  await main.getByRole('link', { name: 'Go to Games' }).click();
   await expect(page).toHaveURL(/\/games$/);
 });
 
@@ -205,7 +205,7 @@ test('study - no mistakes in the current analyses, older ones beside them: say h
   const main = menuFree(page);
   await expect(main.getByText('No clear mistakes yet', { exact: true })).toBeVisible();
   await expect(
-    main.getByText(/1 analysed game needs updating: open it in Game Review\.$/),
+    main.getByText(/1 analyzed game needs updating: open it in Game Review\.$/),
   ).toBeVisible();
 });
 
@@ -216,14 +216,14 @@ test('study - analyses of an older version beside current ones: a line says how 
   await changeSavedAnalysis(page, 'lichess:HKl8S22m', 'older-rules');
   await page.goto('/study');
   const main = menuFree(page);
-  await expect(main.getByText(/^2 puzzles from 2 analysed games/)).toBeVisible();
+  await expect(main.getByText(/^2 puzzles from 2 analyzed games/)).toBeVisible();
   await expect(
-    main.getByText(/1 analysed game needs updating: open it in Game Review\.$/),
+    main.getByText(/1 analyzed game needs updating: open it in Game Review\.$/),
   ).toBeVisible();
   await expect(main.getByRole('link', { name: /^Start/ })).toBeVisible();
   // Without one of an older version, no such line.
   await seed(page, '/study', ALL);
-  await expect(main.getByText('5 puzzles from 3 analysed games')).toBeVisible();
+  await expect(main.getByText('5 puzzles from 3 analyzed games')).toBeVisible();
   await expect(main.getByText(/need(s)? updating/)).toHaveCount(0);
 });
 
@@ -243,6 +243,53 @@ test('study - every puzzle solved: say so, and the topics are not tappable', asy
   await expect(main.getByRole('heading', { name: 'Next puzzle' })).toHaveCount(0);
   await expect(main.getByText('All solved')).toHaveCount(2);
   await expect(main.getByRole('link', { name: /Opening|Middlegame/ })).toHaveCount(0);
-  await main.getByRole('link', { name: 'Go to My Games' }).click();
+  await main.getByRole('link', { name: 'Go to Games' }).click();
   await expect(page).toHaveURL(/\/games$/);
+});
+
+test('study - the hub keeps an index of the puzzles and lists from it, without reading analyses', async ({
+  page,
+}) => {
+  // R4 Task 5: the first open reads the analyses once and keeps their puzzles in `study:index`.
+  await seed(page, '/study', ALL);
+  const main = menuFree(page);
+  await expect(main.getByText('5 puzzles from 3 analyzed games')).toBeVisible();
+  const indexed = await page.evaluate(async () => {
+    const MODULE_PATH = '/src/data/local.ts';
+    const { local } = (await import(MODULE_PATH)) as Local;
+    return Object.keys((await local.getStudyIndex()).entries).sort();
+  });
+  expect(indexed).toEqual(['lichess:HKl8S22m', 'lichess:LAGvRNey', 'lichess:f6WkG3uO']);
+
+  // One analysis deleted (its index entry kept), and every read of an analysis now fails.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('chessbyme');
+        open.onsuccess = () => {
+          const tx = open.result.transaction('analyses', 'readwrite');
+          tx.objectStore('analyses').delete('lichess:f6WkG3uO');
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+      if (this.name === 'analyses') throw new Error('test: an analysis was read');
+      return get.call(this, key);
+    };
+  });
+  await page.reload();
+  // The same list, from the index alone.
+  await expect(main.getByText('5 puzzles from 3 analyzed games')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByRole('link', { name: /^Start/ })).toHaveAttribute(
+    'href',
+    '/study/lichess%3Af6WkG3uO%2315',
+  );
 });

@@ -96,6 +96,16 @@ describe('backgroundState', () => {
     expect(backgroundState(clear({ ...resting, syncing: true }))).toBe('resting');
   });
 
+  it("takes shorter quiet periods when given (the dev server's fast mode, R4 Task 6)", () => {
+    const fast = { startDelayMs: 1_000, resumeQuietMs: 500 };
+    expect(backgroundState(clear({ ...fast, openedAt: NOW - 1_500 }))).toBe('running');
+    expect(backgroundState(clear({ ...fast, openedAt: NOW - 900 }))).toBe('waiting');
+    expect(backgroundState(clear({ ...fast, clearSince: NOW - 600 }))).toBe('running');
+    expect(backgroundState(clear({ ...fast, clearSince: NOW - 400 }))).toBe('waiting');
+    // Without them, the app's own.
+    expect(backgroundState(clear({ openedAt: NOW - 1_500 }))).toBe('waiting');
+  });
+
   it('puts off before paused, paused before yielded', () => {
     expect(backgroundState(clear({ enabled: false, visible: false, queueBusy: true }))).toBe('off');
     expect(backgroundState(clear({ visible: false, userEngines: 1, hasWork: false }))).toBe(

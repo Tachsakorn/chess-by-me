@@ -122,11 +122,11 @@ export const en = {
     /** Spoken with "See all". */
     seeAllLabel: 'See all games',
     /**
-     * Under Play Mirror (v6): "42 games analysed · Blitz level 0 · 3 of 10 played". The level is
+     * Under Play Mirror (v6): "42 games analyzed · Blitz level 0 · 3 of 10 played". The level is
      * the Auto-adjust step of the kind of game the user plays most (0 = as built).
      */
     mirrorLine: {
-      analysed: (n: number) => `${n} ${n === 1 ? 'game' : 'games'} analysed`,
+      analysed: (n: number) => `${n} ${n === 1 ? 'game' : 'games'} analyzed`,
       kinds: {
         ultraBullet: 'Bullet',
         bullet: 'Bullet',
@@ -143,17 +143,14 @@ export const en = {
     /** Spoken, two sites connected: the ratings switch site when tapped (owner, 2026-11-15). */
     ratingsSwitch: (site: Site, other: Site) =>
       `Your ${siteNames[site]} ratings. Tap to show ${siteNames[other]}.`,
-    updates: 'Updates when you open the app',
-    /** The account line without a note, while the sync banner under it says what went wrong. */
-    accountOnly: (site: Site, username: string) => `${siteNames[site]} · ${username}`,
-    accountOnlyAfterSite: (username: string) => ` · ${username}`,
     /** The sync banner (2026-12-06): what went wrong, saved data still shown, and Retry. */
     syncFailed: (site: Site) => `Couldn't update ${siteNames[site]}. Showing saved data.`,
-    syncBusy: (site: Site) => `${siteNames[site]} asked us to wait a moment. Showing saved data.`,
-    retry: 'Retry',
-    retryLabel: (site: Site) => `Retry updating ${siteNames[site]}`,
+    syncBusy: (site: Site) => `${siteNames[site]} is busy. Showing saved data.`,
+    retry: 'Try again',
+    retryLabel: (site: Site) => `Try again to update ${siteNames[site]}`,
     retrying: 'Updating…',
-    /** "Lichess · <username> · Updates when you open the app" */
+    /** "Lichess · <username> · change over the last 12 games" (UX review 2026-12-11): the line
+     *  under the ratings says what their changes compare to. */
     accountLine: (site: Site, username: string, note: string) =>
       `${siteNames[site]} · ${username} · ${note}`,
     /** Two sites connected: after the site name and the switch icon (owner, 2026-11-15). */
@@ -215,16 +212,18 @@ export const en = {
     latestReview: 'Latest review',
     notAnalyzed: 'Not analyzed yet',
     recentGames: 'Recent games',
-    /** Spoken: the rating change. */
-    /** Beside "Your ratings": what the changes under the ratings compare to. Lichess gives the
-     *  change over the last twelve games; Chess.com gives none, so the app keeps the last visit's. */
+    /** Under the ratings: what their changes compare to. Lichess gives the change over the last
+     *  twelve games; Chess.com gives none, so the app keeps the last visit's. */
     ratingsChangeBase: (site: Site) =>
-      site === 'lichess' ? 'Change over 12 games' : 'Change since last visit',
+      site === 'lichess' ? 'change over the last 12 games' : 'change since your last visit',
+    /** Spoken: the rating change. */
     ratingUp: (n: number) => `up ${n}`,
     ratingDown: (n: number) => `down ${n}`,
   },
   games: {
-    title: 'My Games',
+    title: 'Games',
+    /** Under the title with no account: the way to Connect (its own words, not Connect's title). */
+    connectLink: 'Connect your chess account',
     /** "Lichess · <username>" */
     accountLine: (site: Site, username: string) => `${siteNames[site]} · ${username}`,
     accountLineFailed: (site: Site, username: string) =>
@@ -246,16 +245,17 @@ export const en = {
         : `${line} · Couldn't update ${failed.map((s) => siteNames[s]).join(', ')}`;
     },
     filterLabel: 'Filter games',
-    filter: { all: 'All', others: 'Others' },
-    /** The summary card (Walnut + Forest, 2026-12-01): "Last 20 games", "11 Won". */
+    /** The last filter: games opened from Board, a link or a PGN (UX review 2026-12-11). */
+    filter: { all: 'All', others: 'Opened' },
+    /** The summary card (Walnut + Forest, 2026-12-01): "Last 20 games", "11 won". */
     lastGames: (count: number) => `Last ${count} games`,
-    won: (count: number) => `${count} Won`,
-    drawn: (count: number) => `${count} Drawn`,
-    lost: (count: number) => `${count} Lost`,
+    won: (count: number) => `${count} won`,
+    drawn: (count: number) => `${count} drawn`,
+    lost: (count: number) => `${count} lost`,
     /** The chip of a reviewed game: "91% accuracy"; an other game's two: "W 91 · B 84". */
     accuracyChip: (value: string) => `${value}${/\d/.test(value) ? '%' : ''} accuracy`,
     accuracyBoth: (white: string, black: string) => `W ${white} · B ${black}`,
-    /** Games opened from Search, a game link or pasted PGN (Fable review A6-06). */
+    /** Games opened from Board, a game link or pasted PGN (Fable review A6-06). */
     recentlyOpened: 'Recently opened',
     /** Where an other game came from, in its row. */
     from: { lichess: 'Lichess', chesscom: 'Chess.com', pgn: 'Pasted PGN' },
@@ -264,8 +264,8 @@ export const en = {
       [timeClass, from, date].filter(Boolean).join(' · '),
     /** Under the two accuracies of an other game: neither side is the user. */
     whiteBlack: 'White · Black',
-    noOthers: 'No other games yet',
-    noOthersHint: 'Games you open from Search, a game link or a pasted PGN show up here.',
+    noOthers: 'No games opened yet',
+    noOthersHint: 'A game you open on Board, from a link or a PGN, is kept in this list.',
     thisWeek: 'This week',
     lastWeek: 'Last week',
     /** "Ni5hu · Nov 12" */
@@ -273,30 +273,32 @@ export const en = {
     accuracy: 'Accuracy',
     analyze: 'Analyze',
     analyzing: (percent: number) => `${percent}%`,
-    noGames: 'No games yet',
-    noGamesHint: (site: Site) => `Play a game on ${siteNames[site]} and it will show up here.`,
-    noGamesHintBoth: 'Play a game on Lichess or Chess.com and it will show up here.',
-    nothingHere: 'Nothing here',
-    tryAnotherFilter: 'Try another filter.',
+    /** A game waiting for the one before it (UX review 2026-12-11), in place of "0%". */
+    waiting: 'Waiting',
+    noGames: (site: Site) => `No games from ${siteNames[site]} yet`,
+    noGamesBoth: 'No games from Lichess or Chess.com yet',
+    noGamesHint: 'Your latest games come in every time you open the app.',
+    /** A speed filter with no games: "No bullet games". */
+    nothingHere: (speed: string) => `No ${speed.toLowerCase()} games`,
     /** Spoken: the button of one row. */
     analyzeGame: (players: string) => `Analyze ${players}`,
   },
   review: {
     title: 'Game Review',
     tabsLabel: 'Review details',
-    tabs: { move: 'Move', summary: 'Summary', moves: 'All Moves' },
+    tabs: { move: 'Move', summary: 'Summary', moves: 'Moves' },
     boardAt: 'Board at the start',
     /** The evaluation bar (owner, 2026-11-15): "Evaluation +2.5, White is better". */
     evalLabel: (figure: string, leader: 'white' | 'black' | 'equal') =>
       `Evaluation ${figure}, ${leader === 'equal' ? 'equal' : leader === 'white' ? 'White is better' : 'Black is better'}`,
     evalPending: 'Evaluation not ready yet',
     /** The Move panel when the win chance moved less than 1% (owner, 2026-11-15). */
-    alreadyLost: "Already lost. This move doesn't change the result.",
+    alreadyLost: 'Lost either way.',
     stillWinning: 'Still winning.',
     /** A Miss that let a forced mate go: "Missed mate in 1." */
     missedMate: (moves: number) => `Missed mate in ${moves}.`,
     boardAfter: (move: string) => `Board after ${move}`,
-    /** "Board after 8... d5, a mistake": the board's label once the move is analysed. */
+    /** "Board after 8... d5, a mistake": the board's label once the move is analyzed. */
     boardAfterCategory: (move: string, category: MoveCategory) =>
       `Board after ${move}, ${categoryPhrase[category]}`,
     graphLabel: 'Evaluation across the game. Tap to jump to a move.',
@@ -309,22 +311,17 @@ export const en = {
     /** The words after the move in that line (" is inaccurate"): on a narrow card they are the
      *  part that shortens, never the move. isCategory = the move + these words. */
     afterMove: (category: MoveCategory) => ` is ${cardPhrase[category]}`,
-    /** After the win-chance line: "The engine preferred Bc5." */
-    enginePreferred: 'The engine preferred',
     /** The foot of the review on a phone (Walnut + Forest, 2026-12-01). */
     bar: {
       show: 'Show',
       showLabel: "Show the engine's best move",
       best: 'Best',
       bestLabel: "Play the engine's best move",
-      /** Best greyed while the game is still being analysed (owner, 2026-12-08): a tap on it, and
+      /** Best greyed while the game is still being analyzed (owner, 2026-12-08): a tap on it, and
        *  its tooltip, say why. */
       bestWaiting: 'Available when analysis finishes',
       flip: 'Flip',
       next: 'Next',
-      /** While Best's move is on the board (2026-12-01): back to the game move. */
-      resume: 'Resume',
-      resumeLabel: 'Resume the game move',
     },
     /** Spoken: a move of the move strip, "12. e4" or "12... e5". */
     stripMove: (number: number, color: 'white' | 'black', san: string) =>
@@ -334,14 +331,19 @@ export const en = {
     stripLabel: 'Moves',
     bestWas: 'Best was',
     bestMove: 'Best move',
+    /** Under "Rh8# is best" when the move gives mate (UX review 2026-12-11). */
+    checkmate: 'Checkmate',
     bookMove: 'Book move',
     start: 'Start of the game',
-    startHint: 'Tap › to step through the moves',
+    startHint: 'Tap Next to step through the moves',
+    /** A wide screen has no Next word: its step bar has arrows. */
+    startHintWide: 'Use the arrows to step through the moves',
     analyzing: (n: number) => `Analyzing… ${n}%`,
     downloading: (n: number) => `Downloading the engine… ${n}%`,
     /** The engine's files are already on the device (1.1.1). */
     loadingEngine: 'Loading the engine…',
-    accuracyOf: (name: string) => `${name} accuracy`,
+    /** Summary (UX review 2026-12-11): "Accuracy  EricRosen 94.1  ni5hu 88.5" on one line. */
+    accuracy: 'Accuracy',
     stopped: "Analysis didn't finish. Tap to try again.",
     /** Under "stopped": the reason's code (1.1.1, Fable review 1.1 B8-01). */
     details: (code: string) => `Details: ${code}`,
@@ -354,11 +356,12 @@ export const en = {
       againBody: (from: number) =>
         `This game was analyzed at depth ${from}. The new result replaces it.`,
       sameTitle: (depth: number) => `Analyzed at depth ${depth}`,
-      sameBody:
-        'That is the depth set in Settings, so analyzing again would give the same result. Pick another depth in Settings first.',
+      sameBody: 'To analyze deeper, change the depth in Settings.',
       again: 'Analyze again',
       openSettings: 'Open Settings',
       cancel: 'Cancel',
+      /** The same-depth sheet has nothing to cancel. */
+      close: 'Close',
     },
     stepper: {
       label: 'Step through the game',
@@ -377,6 +380,8 @@ export const en = {
     tryLine: {
       /** The bar in place of the tabs: "Your line · from move 8". */
       title: (move: number) => `Your line · from move ${move}`,
+      /** After Best (owner, 2026-12-11): the engine's move, not the reader's. */
+      bestTitle: (move: number) => `Best line · from move ${move}`,
       back: 'Back to game',
       /** The badge of the Move panel while the engine thinks. */
       checking: 'Checking',
@@ -384,13 +389,13 @@ export const en = {
       checkingMove: 'Checking this move',
       /** "Game move was 8... d5?" */
       gameMoveWas: (move: string) => `Game move was ${move}`,
-      better: (move: string) => `Better than the game move ${move}`,
+      better: (move: string) => `Better than ${move} in the game`,
       /** Within 1% of the win chance: another move can be as good, so not "the same". */
       same: 'As good as the game move',
-      worse: (move: string) => `Worse than the game move ${move}`,
-      /** Followed by the engine's line: "Best reply 9. Bxh6 gxh6". */
-      bestReply: 'Best reply',
-      /** At the start of an analysed game, under "Tap › to step through the moves". */
+      worse: (move: string) => `Worse than ${move} in the game`,
+      /** Followed by the engine's line: "Then 9. Bxh6 gxh6". */
+      bestReply: 'Then',
+      /** At the start of an analyzed game, under "Tap Next to step through the moves". */
       startHint: 'Drag a piece to try your own move',
       /** Spoken: the choice of piece for a pawn on the last row. */
       promote: 'Choose a piece',
@@ -410,6 +415,9 @@ export const en = {
     /** "From your blitz game vs HlalVLSI"; the time class in lower case, left out when unknown. */
     fromGame: (timeClass: string | null, opponent: string) =>
       `From your ${timeClass ? `${timeClass} ` : ''}game vs ${opponent}`,
+    /** The same, short, after the move on a puzzle's first card: "blitz vs HlalVLSI". */
+    fromGameShort: (timeClass: string | null, opponent: string) =>
+      `${timeClass ? `${timeClass} ` : 'game '}vs ${opponent}`,
     /** Spoken name of the Next puzzle card's Start button. */
     startLabel: (side: 'white' | 'black', from: string) =>
       `Start: find a better move for ${side === 'white' ? 'White' : 'Black'}. ${from}`,
@@ -419,53 +427,44 @@ export const en = {
       endgame: 'Endgame',
       tactics: 'Tactics',
     },
-    topicNotes: {
-      opening: 'Mistakes in the first moves',
-      middlegame: 'Plans and pieces in the middle',
-      endgame: 'Few pieces left',
-      tactics: 'A shot you missed',
-    },
     noneYet: 'None yet',
     allSolved: 'All solved',
     /** Spoken count after a topic's name: "Opening 3 puzzles left". */
     left: (n: number) => `${n} ${n === 1 ? 'puzzle' : 'puzzles'} left`,
-    /** Under the lists: "5 puzzles from 3 analysed games". */
+    /** Under the lists: "5 puzzles from 3 analyzed games". */
     summary: (puzzles: number, games: number) =>
-      `${puzzles} ${puzzles === 1 ? 'puzzle' : 'puzzles'} from ${games} analysed ${games === 1 ? 'game' : 'games'}`,
-    noGamesTitle: 'Your course starts here',
-    noGamesHint: 'Analyze a few of your games and the moves you can improve become puzzles.',
+      `${puzzles} ${puzzles === 1 ? 'puzzle' : 'puzzles'} from ${games} analyzed ${games === 1 ? 'game' : 'games'}`,
+    noGamesTitle: 'Analyze a game first',
+    noGamesHint: 'The moves you could have played better become your puzzles.',
     /** Only analyses made by an older version of the app: Game Review updates them. */
     outdatedTitle: 'Your analyses need updating',
     outdatedHint:
       'They were made by an older version of the app. Open a game in Game Review to update it, and its puzzles appear here.',
-    /** Under the lists, when some analysed games still need updating. */
+    /** Under the lists, when some analyzed games still need updating. */
     outdatedCount: (n: number) =>
-      `${n} analysed ${n === 1 ? 'game needs' : 'games need'} updating: open ${n === 1 ? 'it' : 'them'} in Game Review.`,
+      `${n} analyzed ${n === 1 ? 'game needs' : 'games need'} updating: open ${n === 1 ? 'it' : 'them'} in Game Review.`,
     noPuzzlesTitle: 'No clear mistakes yet',
-    noPuzzlesHint:
-      'No clear mistakes in your analysed games yet. Analyze more games to add puzzles.',
+    noPuzzlesHint: 'Analyze more games to get puzzles.',
     doneTitle: 'Every puzzle solved',
     doneHint: 'Analyze more games to add puzzles.',
-    goToGames: 'Go to My Games',
+    goToGames: 'Go to Games',
     loading: 'Finding your puzzles',
     failed: "Your puzzles couldn't be read",
-    failedHint: 'Something went wrong reading this device. Try again.',
+    failedHint: "This device's storage didn't answer. Try again.",
     retry: 'Try again',
     /** A puzzle (R2, the screen the owner approved on 2026-12-07). */
     puzzle: {
-      /** The header after the topic: "Opening · 1 of 3". */
-      of: (n: number, total: number) => `· ${n} of ${total}`,
       /** Spoken name of the toolbar under the board. */
       toolbar: 'Puzzle actions',
       /** Spoken name of the toolbar button labelled with the game move: it replays that move. */
       replayMove: (san: string) => `Show the move you played, ${san}`,
-      /** "You played Bh4 here. From …" around the game move, a button that replays it on the board. */
-      youPlayedAround: (from: string) => ({ before: 'You played ', after: ` here. ${from}` }),
-      /** The progress row under the board: "Opening · 3 of 12" (or "All · …") and "5 solved". */
+      /** "You played Bh4 · blitz vs …" around the game move, a button that replays it on the board. */
+      youPlayedAround: (from: string) => ({ before: 'You played ', after: ` · ${from}` }),
+      /** The progress row under the board: "Opening · 3 of 12" (or "All puzzles · …") and "5 solved". */
       progress: (set: string, n: number, total: number) => `${set} · ${n} of ${total}`,
       solved: (k: number) => `${k} solved`,
       /** The set of puzzles when not opened from a topic row. */
-      allTopics: 'All',
+      allTopics: 'All puzzles',
       checking: (san: string) => `Checking ${san}`,
       checkingLine: 'The engine is looking at your move.',
       sameAsGame: 'The same move as in your game. Look again.',
@@ -490,8 +489,8 @@ export const en = {
       /** After a slip, the answer for the move that slipped: "Qd1 kept the advantage. You played Qxf6." */
       slipAnswerLine: (best: string, played: string) =>
         `${best} kept the advantage. You played ${played}.`,
-      shownLine: (best: string, played: string) =>
-        `${best} was the move to find. In your game you played ${played}.`,
+      /** Under "The answer: Bxf6" (the title names the move): what the game had. */
+      shownLine: (played: string) => `You played ${played} in the game.`,
       failedTitle: "Couldn't check this move",
       failedLine: 'The engine stopped. Try again.',
       showAnswer: 'Show answer',
@@ -503,13 +502,13 @@ export const en = {
       hint: 'Hint',
       /** Once the puzzle is over: its game on the review screen, at the move (owner, 2026-12-07). */
       openInReview: 'Open in Game Review',
-      /** The toolbar's label for Open in Game Review. */
-      gameReview: 'Game review',
+      /** The toolbar's label for Open in Game Review: the feature's name (owner, 2026-12-11). */
+      gameReview: 'Game Review',
       tryAgain: 'Try again',
       /** Play on from a right move when a better one exists, to prove it. */
       playOn: 'Play on',
       nextPuzzle: 'Next puzzle',
-      retry: 'Retry',
+      retry: 'Try again',
       backToStudy: 'Back to Study',
       /**
        * The move field (R3, owner 2026-12-08): a move typed in the usual notation or from square
@@ -539,22 +538,22 @@ export const en = {
   },
   search: {
     title: 'Board',
-    placeholder: 'Player name',
-    fieldLabel: 'Search players or games',
-    /** Board's first card (Walnut + Forest, 2026-12-01): one field for a link or a PGN. */
+    placeholder: 'Lichess or Chess.com username',
+    fieldLabel: 'Player name',
+    /** Board's first card (Walnut + Forest, 2026-12-01): one field for a link or a PGN; the field
+     *  says what it takes, so the card has no line under its title (UX review 2026-12-11). */
     reviewAny: 'Review any game',
-    reviewAnySub: 'Paste a Chess.com or Lichess link, or a PGN',
     reviewField: 'Game link or PGN',
-    reviewPlaceholder: 'Paste link or PGN',
+    reviewPlaceholder: 'Lichess or Chess.com link, or PGN',
     reviewGame: 'Review game',
     findPlayer: 'Find a player',
-    findPlayerSub: 'Their recent games on Chess.com or Lichess',
+    findPlayerSub: 'Any player on Lichess or Chess.com',
     /** The way into the analysis board (owner, 2026-11-26). */
     analysisBoard: 'Analysis board',
-    analysisBoardSub: 'Set up any position and move freely with the engine',
+    analysisBoardSub: 'Try moves for both sides with the engine',
     /** The games last opened in the review (Walnut + Forest, 2026-12-01). */
     recentlyReviewed: 'Recently reviewed',
-    publicNote: "Games on Chess.com and Lichess are public, so you can review anyone's games.",
+    publicNote: "Games on Lichess and Chess.com are public, so you can review anyone's games.",
     pgnInvalid: "This PGN couldn't be read.",
     /** A variant or a game from a set-up position (Fable review A1-06, owner 1.1 round 2). */
     pgnUnsupported: "This game uses a variant or custom start position, which isn't supported yet.",
@@ -566,7 +565,7 @@ export const en = {
       `This PGN has ${count}${more ? '+' : ''} games. The first one will open (${players}).`,
     /** Text over the paste limit (security audit 2026-11-29, S-02). */
     pgnTooLong: 'This text is too long to read here. Paste one game, or a shorter PGN.',
-    noPlayer: (name: string) => `No player named “${name}” on Lichess or Chess.com`,
+    noPlayer: (name: string) => `No player named “${name}” on Lichess or Chess.com.`,
     /** A Chess.com link opens through a player's games (1.2): no player known yet. */
     chesscomWho:
       "Chess.com links open through a player's games. Type the username of either player.",
@@ -578,9 +577,9 @@ export const en = {
     chesscomFind: 'Find game',
     and: 'and',
     gameNotLoaded: "This game couldn't be loaded.",
-    notAGameLink: "That isn't a game link.",
+    notAGameLink: "That isn't a Lichess or Chess.com game link.",
     offline: "Can't reach Lichess or Chess.com right now.",
-    busy: 'Lichess or Chess.com asked us to wait. Try again in a moment.',
+    busy: 'Lichess or Chess.com is busy. Try again in a moment.',
     searching: 'Searching…',
   },
   settings: {
@@ -616,12 +615,34 @@ export const en = {
     depthDefault: (depth: number) => `${depth} · Default`,
     analysisNote:
       'Higher depth is more accurate but slower. Games already analyzed keep their results.',
+    /** R4 Task 7: the switch under Depth (owner, 2026-12-09, question 8 (a)), on by default.
+     *  Named "Background analysis" (owner, 2026-12-16): the longer name was cut at 390 px. */
+    background: 'Background analysis',
+    /** Added to `analysisNote` where the switch shows (question 8 (a)). */
+    backgroundNote:
+      'While the app is open, one engine reviews your new games when you are not using it.',
+    /** The line under the switch (question 9 (a); the waiting lines: owner, 2026-12-11, 2 (a)). */
+    backgroundStatus: {
+      working: (done: number, total: number) => `Analyzing your games · ${done} of ${total} done`,
+      starting: 'Starting in a moment',
+      /** The engine file is not on the device yet: the background never downloads it. */
+      needsEngine: 'Starts after you review your first game',
+      otherTab: 'Working in another tab',
+      yielded: 'Paused while you use the engine',
+      paused: 'Paused while the app is in the background',
+      done: 'All your games are analyzed',
+      /** R4 Task 8: a low battery (Chromium tells it; owner's decision 5 (a)). */
+      battery: 'Stopped to save battery',
+      /** R4 Task 8 (owner, 2026-12-11, 1 (a)): Data Saver has its own line. */
+      saveData: 'Paused while Data Saver is on',
+      noAccount: 'Connect an account to start',
+    },
     /** Under the Depth row at 20 and 22, and in the review before analysing again (1.2). The
      *  figures were measured: one game, 14 s at 18, 31 s at 20, 65 s at 22 (docs/BENCHMARKS.md). */
     depthSlow: (depth: number) =>
       `Depth ${depth} takes ${depth >= 22 ? 'about 4 to 5 times' : 'about twice'} as long as depth 18.`,
     buyCoffee: 'Buy me a coffee',
-    contact: 'Contact us',
+    contact: 'Contact',
     version: 'Version',
     licenses: 'Open-source licenses',
     privacy: 'Privacy',
@@ -630,10 +651,10 @@ export const en = {
     connected: 'Connected',
     engineValue: (version: string, variant: string) => `Stockfish ${version} ${variant}`,
   },
-  /** The e-mail "Contact us" opens (owner, 2026-11-15). */
+  /** The e-mail "Contact" opens (owner, 2026-11-15). */
   contact: {
     subject: 'Chess by me feedback',
-    prompt: 'Tell us what happened:',
+    prompt: 'What happened:',
     appVersion: 'App version',
     screen: 'Screen',
     game: 'Game',
@@ -660,7 +681,7 @@ export const en = {
     opening: 'Opening the game…',
     from: (site: Site) => `From ${siteNames[site]}`,
     failed: "This game couldn't be loaded",
-    toSearch: 'Go to Search',
+    toSearch: 'Go to Board',
   },
   /** Settings › Add to Home Screen, on an iPhone or iPad (1.2). Safari's own words in quotes. */
   homeScreen: {
@@ -683,8 +704,8 @@ export const en = {
     hint: 'Share a game from Lichess or Chess.com, or a PGN, to review it here.',
   },
   error: {
-    title: 'Something went wrong',
-    body: "This page couldn't be shown. What is saved on this device is safe.",
+    title: "This page couldn't be shown",
+    body: 'What is saved on this device is safe.',
     home: 'Back to Home',
   },
   privacy: {
@@ -693,25 +714,46 @@ export const en = {
       {
         // Security audit 2026-11-29, S-08: Mirror (1.4) keeps data too.
         title: 'Kept on this device',
-        body: 'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game. Mirror also keeps what it learns from your games, the games you play against it and your Mirror settings. To analyse faster, the app also keeps the engine’s results for chess positions it has analysed (positions only, with no names or games; up to about 50 MB). All of it stays in this browser: the app does not send it to us.',
+        // One fact per line (UX review 2026-12-11); every fact of the audit kept.
+        body: [
+          'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game.',
+          'Mirror: what it learns from your games, the games you play against it and its settings.',
+          'Engine results for positions already analyzed, so the next analysis is faster. Positions only, no names or games; up to about 50 MB.',
+          'All of it stays in this browser. None of it is sent to the maker of the app.',
+        ],
       },
       {
         title: 'Sent to Lichess and Chess.com',
-        body: 'To load games, your browser asks Lichess and Chess.com for the usernames you connect or look up, and for the game of a link you paste or share (a Chess.com game is looked up in a player’s games by their username). Like any website, they see your IP address. Nothing else is sent.',
+        body: [
+          'The usernames you connect or look up, and the game of a link you paste or share. A Chess.com game is found in a player’s games by their username.',
+          'Like any website, they see your IP address.',
+          'Nothing else is sent.',
+        ],
       },
       {
         title: 'Not in this app',
         // Security audit 2026-11-29, S-03: a game's address is a web address like any other.
-        body: 'No tracking, no analytics, no ads, no cookies. Cloudflare delivers the site, like a web host. When you open a game’s address on chessby.me (such as chessby.me/lichess/…), that address, with the game’s number and any username in it, reaches Cloudflare like any web address. The site does not store it.',
+        body: [
+          'No tracking, no analytics, no ads, no cookies.',
+          'Cloudflare delivers the site, like a web host. A game’s address on chessby.me (such as chessby.me/lichess/…), with the game’s number and any username in it, reaches Cloudflare like any web address. The site does not store it.',
+        ],
       },
     ],
     contactTitle: 'Questions',
-    contactBody: 'Write to us at',
+    contactBody: 'Write to',
+    /** R4 Task 7 (owner, 2026-12-11, 4 (a)): added to "Kept on this device" where the background
+     *  runs. */
+    background:
+      'While the app is open, it analyzes the games kept on this device when you are not using the engine. Nothing is sent anywhere for this.',
+    /** R4 Task 9 (owner, 2026-12-14, C (a)): added to "Sent to Lichess and Chess.com", before its
+     *  last line, where the background runs. */
+    backfill:
+      'When Study is short of puzzles, the app also asks for your older games. Only your username is sent.',
   },
   licenses: {
     title: 'Open-source licenses',
     note: 'Chess by me is free software under GPL-3.0. It is built with these.',
-    notices: 'Full licence texts and notices',
+    notices: 'Full license texts and notices',
     source: 'Source code',
   },
   /** The analysis board (owner, 2026-11-26). */
@@ -719,7 +761,8 @@ export const en = {
     title: 'Analysis',
     settingsButton: 'Analysis settings',
     tabsLabel: 'Analysis details',
-    tabs: { move: 'Move', lines: 'Lines', moves: 'Moves', suggestions: 'Suggestions' },
+    /** One name for the engine's lines on every size (owner, 2026-12-11): Suggestions. */
+    tabs: { move: 'Move', moves: 'Moves', suggestions: 'Suggestions' },
     /** Under the board at the start, where no opening is named yet. */
     startPosition: 'Starting position',
     /** The evaluation in plain words (thresholds: owner, 2026-12-01). */
@@ -732,12 +775,11 @@ export const en = {
       over: 'The game is over',
     },
     toMove: (side: 'white' | 'black') => `${side === 'white' ? 'White' : 'Black'} to move`,
-    tapToPlay: 'Tap to play the first move',
-    /** The rest of a line after its first move: "then Bc5, Nf3, Qe7". */
-    then: (rest: string) => `then ${rest}`,
+    /** The rest of a line after its first move, as moves only: "Bc5 Nf3 Qe7". */
+    then: (rest: readonly string[]) => rest.join(' '),
     /** The tag of an engine line against the first one (owner, 2026-12-01). */
-    tags: { best: 'Best move', good: 'Good', weaker: 'Weaker' },
-    /** Spoken before a suggestion, which is then read as shown: "Play +0.3 20. Re1 Best move then …". */
+    tags: { best: 'Best', good: 'Good', weaker: 'Weaker' },
+    /** Spoken before a suggestion, which is then read as shown: "Play +0.3 20. Re1 Best Bc5 …". */
     play: 'Play',
     start: 'The starting position. Make a move on the board.',
     thinking: 'Thinking…',
@@ -746,8 +788,7 @@ export const en = {
     noMoves: 'No moves yet. Make one on the board.',
     gameOver: 'The game is over in this position.',
     /** Under the engine lines: the depth and time they were searched with. */
-    linesFoot: (depth: number, seconds: number) => `Depth ${depth} · ${seconds} s per move.`,
-    changeInSettings: 'Change it in the settings.',
+    linesFoot: (depth: number, seconds: number) => `Depth ${depth} · ${seconds} s per move`,
     linesOff: 'Engine lines are off.',
     turnOnInSettings: 'Turn them on in the settings.',
     stopped: 'The engine stopped. Tap to try again.',
@@ -769,20 +810,28 @@ export const en = {
     },
   },
   connect: {
-    title: 'Connect your chess account',
-    intro: 'Your latest games come in every time you open the app. No password needed.',
+    /** The first launch (UX review 2026-12-11): the first screen says what the app is. */
+    title: 'Chess by me',
+    intro:
+      'Reviews your own games, move by move. Type your username to bring in your latest games. No password needed.',
+    /** Opened from Settings for an account already connected: "Lichess account". */
+    accountTitle: (site: Site) => `${siteNames[site]} account`,
+    accountIntro:
+      'Games of this account come in every time you open the app. Type another username to switch.',
+    /** Opened from Settings for a site not connected yet. */
+    connectIntro: 'Your latest games come in every time you open the app. No password needed.',
     sitesLabel: 'Where you play',
-    /** Shown in the empty field. Never a real account name (owner, 2026-11-15). */
-    placeholder: (site: Site) => `Your ${siteNames[site]} username`,
     username: (site: Site) => `${siteNames[site]} username`,
     continue: 'Continue',
+    /** The button for an account already connected. */
+    change: 'Change account',
     checking: 'Checking…',
     pasteInstead: 'Paste a PGN instead',
     laterNote: 'You can connect the other site later in Settings.',
-    notFound: (name: string, site: Site) => `We couldn't find “${name}” on ${siteNames[site]}.`,
+    notFound: (name: string, site: Site) => `No ${siteNames[site]} player named “${name}”.`,
     offline: (site: Site) =>
       `Can't reach ${siteNames[site]} right now. Check your connection and try again.`,
-    busy: (site: Site) => `${siteNames[site]} asked us to wait. Try again in a moment.`,
+    busy: (site: Site) => `${siteNames[site]} is busy. Try again in a moment.`,
     disconnect: 'Disconnect',
     disconnectTitle: (site: Site) => `Disconnect ${siteNames[site]}?`,
     disconnectBody: (name: string) =>
@@ -797,27 +846,22 @@ export const en = {
     entry: 'Play your Mirror',
     entrySub: 'A bot that opens and slips like you',
     account: (name: string, site: Site) => `${name} · ${siteNames[site]}`,
-    rough: 'Rough mirror',
-    roughNote: 'Analyse more of your games to make it closer to you.',
+    rough: 'Rough Mirror',
     /** A strong player with no blunders of their own yet (owner, 2026-11-27, F4). */
     nearEngine: 'Until then it plays close to the engine, as players of your rating do.',
     bookDepth: (moves: number) =>
       `Your book is about ${moves} ${moves === 1 ? 'move' : 'moves'} deep`,
     noBook: 'No opening book yet',
-    learntFrom: (games: number) =>
-      games === 0
-        ? 'Mistakes from players of your rating'
-        : `Mistakes learnt from ${games} analysed ${games === 1 ? 'game' : 'games'}`,
-    builtFrom: (games: number, updated: string) =>
-      `Built from ${games} ${games === 1 ? 'game' : 'games'} · Updated ${updated}`,
+    /** The status card (UX review 2026-12-11, with the owner's #5): "1 analyzed game" on the bar. */
+    analyzedGames: (games: number) => `${games} analyzed ${games === 1 ? 'game' : 'games'}`,
+    builtFrom: (games: number) => `Built from ${games} ${games === 1 ? 'game' : 'games'}`,
+    updated: (when: string) => `Updated ${when}`,
     today: 'today',
     building: 'Building your Mirror',
-    /** Under "Built from": how the account's games were imported (import depth, owner Q2). */
+    /** Under "Built from": how the account's games were imported (import depth, owner Q2). Only
+     *  shown when games were left out (UX review 2026-12-11). */
     imported: {
-      used: (count: number, older: boolean) =>
-        older
-          ? `${count} used (the newest) · older games not read`
-          : `${count} used · every game read`,
+      used: (count: number) => `${count} used (the newest) · older games not read`,
       variants: (count: number) => `${count} variant ${count === 1 ? 'game' : 'games'} left out`,
       failedMonths: (count: number) =>
         `${count} ${count === 1 ? 'month' : 'months'} couldn't be read, trying again next update`,
@@ -825,9 +869,9 @@ export const en = {
       reading: (site: Site, month: string | null, games: number, target: number) =>
         `Reading ${siteNames[site]}${month ? `: ${month}` : ''} · ${games} of ${target} games`,
     },
-    /** Analyse games, in the box under "Built from" (owner, 2026-11-28). */
+    /** Analyze games, in the box under "Built from" (owner, 2026-11-28). */
     analyse: {
-      title: 'Analyse games',
+      title: 'Analyze games',
       games: (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`,
       /** Q1: the first size over what is left analyses what is left. */
       left: (count: number) => `${count} left`,
@@ -841,16 +885,16 @@ export const en = {
       /** Spoken; it holds the words the button shows ("2 games" or "2 left"), WCAG 2.5.3. */
       buttonLabel: (count: number, about: string, left = false) =>
         left
-          ? `Analyse the ${count} left, ${about}`
-          : `Analyse ${count} ${count === 1 ? 'game' : 'games'}, ${about}`,
+          ? `Analyze the ${count} left, ${about}`
+          : `Analyze ${count} ${count === 1 ? 'game' : 'games'}, ${about}`,
       progress: (done: number, total: number, about: string) => `${done}/${total} · ${about} left`,
       paused: (done: number, total: number) => `${done}/${total} · Paused while you play`,
       cancel: 'Cancel',
-      finished: (count: number) => `${count} ${count === 1 ? 'game' : 'games'} analysed`,
+      finished: (count: number) => `${count} ${count === 1 ? 'game' : 'games'} analyzed`,
       /** Cancelled after at least one game. */
-      stopped: (count: number) => `Stopped · ${count} ${count === 1 ? 'game' : 'games'} analysed`,
-      failed: (count: number) => `${count} couldn't be analysed`,
-      noneLeft: 'Every game here is analysed.',
+      stopped: (count: number) => `Stopped · ${count} ${count === 1 ? 'game' : 'games'} analyzed`,
+      failed: (count: number) => `${count} couldn't be analyzed`,
+      noneLeft: 'Every game here is analyzed.',
       phoneNote: 'Takes a while on a phone. Keep it plugged in.',
       /**
        * What the Mirror would be after a batch (owner, 2026-11-28). The steps are the profile's
@@ -861,7 +905,7 @@ export const en = {
         tier: 'rough' | 'overall' | 'phase' | 'phase-clock',
         done: boolean,
       ) => {
-        const have = `${done ? 'You have' : "You'd have"} ${games} analysed ${games === 1 ? 'game' : 'games'}`;
+        const have = `${done ? 'You have' : "You'd have"} ${games} analyzed ${games === 1 ? 'game' : 'games'}`;
         return {
           rough: `${have}: a rough Mirror, it copies how players of your rating slip.`,
           overall: `${have}: roughly enough for it to learn how often you slip.`,
@@ -870,10 +914,21 @@ export const en = {
         }[tier];
       },
       /** The tapped batch would not reach another step. */
-      stays: (games: number, rough: boolean, next: number | null, top: boolean) => {
+      /** `need`: the analyzed games the next step needs, when the games left cannot reach it. */
+      stays: (
+        games: number,
+        rough: boolean,
+        next: number | null,
+        top: boolean,
+        need: number | null = null,
+      ) => {
+        const count = `${games} ${games === 1 ? 'game' : 'games'}`;
+        if (next === null && need !== null) {
+          return `${rough ? 'Still a rough Mirror' : 'No new step'} with all ${count} analyzed. The next step needs ${need}.`;
+        }
         const where = rough
-          ? `Stays a rough Mirror at ${games} analysed ${games === 1 ? 'game' : 'games'}`
-          : `No new step at ${games} analysed ${games === 1 ? 'game' : 'games'}`;
+          ? `Stays a rough Mirror at ${games} analyzed ${games === 1 ? 'game' : 'games'}`
+          : `No new step at ${games} analyzed ${games === 1 ? 'game' : 'games'}`;
         if (top) return `${where}: it already learns all it can from your games.`;
         if (next === null) return `${where}: not enough games left for the next step.`;
         return `${where}, ${next} gets you to the next step.`;
@@ -943,7 +998,7 @@ export const en = {
     gameGroup: 'Game',
     /** U5: the step bar in the status card, the profile's four tiers. */
     steps: (step: number, games: number) =>
-      `Step ${step} of 4 · ${games} analysed ${games === 1 ? 'game' : 'games'}`,
+      `Step ${step} of 4 · ${games} analyzed ${games === 1 ? 'game' : 'games'}`,
     mode: 'Mode',
     modes: { practice: 'Practice', serious: 'Serious' },
     modeNote: 'Practice lets you take moves back. Serious games tune your Mirror.',
@@ -960,7 +1015,6 @@ export const en = {
     yourMove: 'Your move',
     mirrorThinking: 'Your Mirror is thinking…',
     botThinking: (name: string) => `${name} is thinking…`,
-    caption: 'Your Mirror opens and slips like you do.',
     levelBot: (rating: number) => `Level ${rating}`,
     you: 'You',
     clockLabel: (who: string, time: string) => `${who}, ${time} left`,
@@ -995,9 +1049,9 @@ export const en = {
       agreement: 'by agreement',
     },
     playAgain: 'Play again',
-    /** After the game (plan M5): saved in My Games › Others, opened in Game Review. */
+    /** After the game (plan M5): saved in Games (owner, 2026-12-11: no filter name); opened in Game Review. */
     review: 'Review',
-    savedNote: 'Saved in My Games › Others',
+    savedNote: 'Saved in Games.',
     /** Share (owner, 2026-11-27): the PGN as text, or copied when there is no share sheet. */
     share: 'Share',
     shareLabel: 'Share this game',

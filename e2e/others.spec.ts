@@ -14,11 +14,11 @@ test('others - empty until a game is opened from elsewhere', async ({ page }) =>
   // By keyboard: End moves to the last tab, and focus goes with it.
   await page.getByRole('tab', { name: 'All' }).focus();
   await page.keyboard.press('End');
-  await expect(page.getByRole('tab', { name: 'Others' })).toBeFocused();
-  await expect(page.getByRole('tab', { name: 'Others' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('No other games yet')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Opened' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Opened' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('No games opened yet')).toBeVisible();
   await expect(
-    page.getByText('Games you open from Search, a game link or a pasted PGN show up here.'),
+    page.getByText('A game you open on Board, from a link or a PGN, is kept in this list.'),
   ).toBeVisible();
 });
 
@@ -45,8 +45,8 @@ test('others - a pasted PGN with two games says the first opens, and is found ag
   await page.goto('/games');
   // The account's games stay under All; the pasted game is under Others only.
   await expect(page.getByText('ni5hu – raphapap')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Others' }).click();
-  await expect(page.getByRole('tab', { name: 'Others' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Opened' }).click();
+  await expect(page.getByRole('tab', { name: 'Opened' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Recently opened' })).toBeVisible();
   const row = page.getByRole('link', { name: /ni5hu – raphapap/ });
   await expect(row).toHaveCount(1);

@@ -59,23 +59,36 @@ export function SwitchRow({
   checked,
   onChange,
   icon,
+  note,
+  noteId,
 }: {
   label: string;
   checked: boolean;
   onChange(checked: boolean): void;
   icon?: IconName;
+  /** A short line under the label (R4 Task 7: the background status), read as the description. */
+  note?: string;
+  noteId?: string;
 }) {
   return (
-    <label className={`${styles.row} ${styles.leads} pressable`}>
+    <label
+      className={`${styles.row}${note ? ` ${styles.withNote}` : ''} ${styles.leads} pressable`}
+    >
       {icon && <RowIcon name={icon} />}
-      <span className={`${styles.label} t-row`}>{label}</span>
+      <span className={`${styles.label} ${styles.wraps} t-row`}>{label}</span>
       <input
         type="checkbox"
         role="switch"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
+        aria-describedby={note ? noteId : undefined}
         className={styles.switch}
       />
+      {note && (
+        <span id={noteId} className={`${styles.rowNote} t-caption c-3`}>
+          {note}
+        </span>
+      )}
     </label>
   );
 }

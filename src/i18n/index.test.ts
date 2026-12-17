@@ -16,11 +16,13 @@ describe('message catalogue', () => {
   });
 });
 
-describe('connect placeholder', () => {
-  it('says what to type, without a real account name', () => {
+describe('connect field', () => {
+  // The field has no placeholder (UX review 2026-12-11): its label says what to type, and never
+  // with a real account name.
+  it('is labelled with the site', () => {
     const en = getMessages().connect;
-    expect(en.placeholder('lichess')).toBe('Your Lichess username');
-    expect(en.placeholder('chesscom')).toBe('Your Chess.com username');
+    expect(en.username('lichess')).toBe('Lichess username');
+    expect(en.username('chesscom')).toBe('Chess.com username');
   });
 });
 
@@ -52,8 +54,8 @@ describe('Home continue card (direction C)', () => {
 
   it('says what the rating changes compare to, per site', () => {
     const en = getMessages().home;
-    expect(en.ratingsChangeBase('lichess')).toBe('Change over 12 games');
-    expect(en.ratingsChangeBase('chesscom')).toBe('Change since last visit');
+    expect(en.ratingsChangeBase('lichess')).toBe('change over the last 12 games');
+    expect(en.ratingsChangeBase('chesscom')).toBe('change since your last visit');
   });
 
   it('speaks to the user when they played the game', () => {
@@ -173,17 +175,18 @@ describe('try your own move (owner, 2026-11-16)', () => {
     expect(en.checking).toBe('Checking');
     expect(en.checkingMove).toBe('Checking this move');
     expect(en.gameMoveWas('8... d5?')).toBe('Game move was 8... d5?');
-    expect(en.better('8... d5?')).toBe('Better than the game move 8... d5?');
+    expect(en.better('8... d5?')).toBe('Better than 8... d5? in the game');
     expect(en.same).toBe('As good as the game move');
-    expect(en.worse('8... d5?')).toBe('Worse than the game move 8... d5?');
-    expect(en.bestReply).toBe('Best reply');
+    expect(en.worse('8... d5?')).toBe('Worse than 8... d5? in the game');
+    expect(en.bestReply).toBe('Then');
+    expect(en.bestTitle(42)).toBe('Best line · from move 42');
   });
 });
 
 describe('Move panel under 1% (owner, 2026-11-15)', () => {
   it('has the agreed words', () => {
     const en = getMessages().review;
-    expect(en.alreadyLost).toBe("Already lost. This move doesn't change the result.");
+    expect(en.alreadyLost).toBe('Lost either way.');
     expect(en.stillWinning).toBe('Still winning.');
     expect(en.missedMate(1)).toBe('Missed mate in 1.');
   });
@@ -234,7 +237,49 @@ describe('Study: the side to find a move for', () => {
 describe('Study: analyses of an older version', () => {
   it('counts the games that need updating, in the singular and the plural', () => {
     const en = getMessages().study;
-    expect(en.outdatedCount(1)).toBe('1 analysed game needs updating: open it in Game Review.');
-    expect(en.outdatedCount(3)).toBe('3 analysed games need updating: open them in Game Review.');
+    expect(en.outdatedCount(1)).toBe('1 analyzed game needs updating: open it in Game Review.');
+    expect(en.outdatedCount(3)).toBe('3 analyzed games need updating: open them in Game Review.');
+  });
+});
+
+describe('UX review wording (owner, 2026-12-11)', () => {
+  it('uses one name per thing and American spelling', () => {
+    const en = getMessages();
+    expect(en.games.title).toBe(en.nav.games);
+    expect(en.open.toSearch).toBe('Go to Board');
+    expect(en.study.goToGames).toBe('Go to Games');
+    expect(en.review.tabs.moves).toBe(en.analysis.tabs.moves);
+    expect(en.analysis.tabs.suggestions).toBe('Suggestions');
+    expect(en.home.retry).toBe('Try again');
+    expect(en.study.puzzle.retry).toBe('Try again');
+    expect(en.study.puzzle.gameReview).toBe('Game Review');
+    expect(en.mirror.analyse.title).toBe('Analyze games');
+    expect(en.licenses.notices).toBe('Full license texts and notices');
+  });
+
+  it('names the speed of an empty filter, and a game waiting its turn', () => {
+    const en = getMessages().games;
+    expect(en.nothingHere('Bullet')).toBe('No bullet games');
+    expect(en.noGames('lichess')).toBe('No games from Lichess yet');
+    expect(en.waiting).toBe('Waiting');
+    expect([en.won(1), en.drawn(0), en.lost(2)].join(' · ')).toBe('1 won · 0 drawn · 2 lost');
+  });
+
+  it('says what the next step of the Mirror needs when no batch can reach it', () => {
+    const en = getMessages().mirror.analyse;
+    expect(en.stays(3, true, null, false, 10)).toBe(
+      'Still a rough Mirror with all 3 games analyzed. The next step needs 10.',
+    );
+    expect(en.stays(3, true, null, false)).toBe(
+      'Stays a rough Mirror at 3 analyzed games: not enough games left for the next step.',
+    );
+  });
+
+  it('speaks of the app, not of "us"', () => {
+    const en = getMessages();
+    expect(en.connect.notFound('x', 'lichess')).toBe('No Lichess player named “x”.');
+    expect(en.connect.busy('chesscom')).toBe('Chess.com is busy. Try again in a moment.');
+    expect(en.settings.contact).toBe('Contact');
+    expect(en.privacy.contactBody).toBe('Write to');
   });
 });

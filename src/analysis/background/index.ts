@@ -13,3 +13,16 @@ export {
 } from './scheduler';
 export { nextJob, workLeft, type BackgroundJob, type OrderInput } from './order';
 export { isNotOnDevice, NOT_ON_DEVICE } from './engineFile';
+export {
+  advanceBackfill,
+  BACKFILL_MONTHS,
+  BACKFILL_OPEN_PUZZLES,
+  BACKFILL_PAGE,
+  BACKFILL_RECHECK_MS,
+  backfillLimit,
+  backfillRequest,
+  backfillStart,
+  type BackfillAccount,
+  type BackfillPage,
+  type BackfillRequest,
+} from './backfill';

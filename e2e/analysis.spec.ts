@@ -48,4 +48,24 @@ test('analysis - every label shown while analysing is the final label', async ({
   expect(final.every((text) => text.includes(','))).toBe(true);
   expect([...seen].filter(([, labels]) => labels.size > 1)).toEqual([]);
   expect(await savedAnalyses(page, 'lichess:HKl8S22m')).toBe(1);
+  // R4 Task 5: its Study puzzles are kept in the index as it is saved.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const MODULE_PATH = '/src/data/local.ts';
+        const { local } = (await import(MODULE_PATH)) as typeof import('../src/data/local');
+        const entry = (await local.getStudyIndex()).entries['lichess:HKl8S22m'] as
+          { userColor: string; puzzles: { id: string; lowTime: boolean }[] } | undefined;
+        return entry
+          ? {
+              userColor: entry.userColor,
+              puzzles: entry.puzzles.filter((p) => !p.lowTime).map((p) => p.id),
+            }
+          : null;
+      }),
+    )
+    .toEqual({
+      userColor: 'white',
+      puzzles: ['lichess:HKl8S22m#3', 'lichess:HKl8S22m#11', 'lichess:HKl8S22m#27'],
+    });
 });

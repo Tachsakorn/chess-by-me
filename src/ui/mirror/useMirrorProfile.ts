@@ -17,7 +17,7 @@ import { connectedAccounts, type ConnectedAccount } from '@/ui/model/accounts';
 import type { TimeChoice } from './game';
 import { rebuildStep, useAnalyseBatch } from './analyseBatch';
 import { loadAdjustment } from './mirrorAdjust';
-import { defaultTimeChoice, needsRebuild, waitsForFirstGames } from './setup';
+import { defaultTimeChoice, mirrorGames, needsRebuild, waitsForFirstGames } from './setup';
 
 export type MirrorSource =
   | { status: 'loading' }
@@ -37,10 +37,13 @@ export async function loadMirror(account: ConnectedAccount): Promise<{
   defaultTime: TimeChoice;
 }> {
   const owner = ownerKey(account.source, account.username);
-  const [stored, games] = await Promise.all([
+  const [stored, all, backfill] = await Promise.all([
     local.getMirrorProfile(owner),
     local.listGames(owner),
+    local.getBackfill(owner),
   ]);
+  // Not the older games read for Study (R4 Task 9): Mirror plays like the reader's recent games.
+  const games = mirrorGames(all, backfill.added);
   const analyses = await local.getAnalyses(games.map((game) => game.id));
   const previous = saved(stored);
   const defaultTime = defaultTimeChoice(games);

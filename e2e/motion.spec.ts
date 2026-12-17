@@ -96,7 +96,7 @@ test('motion - the Connect screen arrives top to bottom; switching site eases th
   page,
 }) => {
   await page.goto('/connect');
-  await expect(page.getByRole('heading', { name: 'Connect your chess account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chess by me' })).toBeVisible();
   const names = await page.evaluate(() =>
     document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? ''),
   );

@@ -32,7 +32,7 @@ test('db closed - opening a review afterwards never leaves a blank page', async 
   await expect(page.locator('#review-panel').or(page.locator('h1')).first()).toBeVisible({
     timeout: 10_000,
   });
-  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await expect(page.getByText("This page couldn't be shown")).toHaveCount(0);
 });
 
 test('db closed - Disconnect finishes instead of freezing', async ({ page }) => {
@@ -44,7 +44,7 @@ test('db closed - Disconnect finishes instead of freezing', async ({ page }) => 
   await page.waitForURL(/\/connect$/, { timeout: 10_000 });
   // Started again, the app has no account: the deletion really happened.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Connect your chess account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chess by me' })).toBeVisible();
 });
 
 test('db closed - a game pasted afterwards is analysed and saved', async ({ page }) => {
@@ -91,7 +91,7 @@ test('db closed and refused - the review and Disconnect show the error state', a
   await refuseDatabase(page);
   await closeDatabase(page);
   await inApp(page, `/review/${encodeURIComponent('lichess:LAGvRNey')}`);
-  await expect(page.getByText('Something went wrong')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("This page couldn't be shown")).toBeVisible({ timeout: 10_000 });
 
   await seed(page, '/settings');
   await refuseDatabase(page);
@@ -99,6 +99,6 @@ test('db closed and refused - the review and Disconnect show the error state', a
   await page.getByRole('link', { name: /Lichess/ }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await page.getByRole('button', { name: 'Disconnect and delete' }).click();
-  await expect(page.getByText('Something went wrong')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("This page couldn't be shown")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('link', { name: 'Back to Home' })).toBeVisible();
 });

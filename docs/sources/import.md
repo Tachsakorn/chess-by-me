@@ -41,6 +41,30 @@ What the app does (`fetchChessComRecent` in `src/data/chesscom.ts`):
   with the account.
 - The month being played is read each update; when nothing changed, that is a 304.
 
+## Older games for Study (R4 Task 9, 2026-12-14)
+
+Only where the background analysis runs (the preview build and the dev server until the iPad
+battery gate; `backgroundFlagAllowed()`), and only once every game kept is analysed and Study has
+fewer than 20 puzzles left to solve. Rules in `src/analysis/background/backfill.ts`; the requests
+are the endpoints above, one at a time through `src/data/http.ts`, nothing but the username in the
+address:
+
+- Lichess (`fetchLichessOlder`): one page, `max = min(50, 400 − games stored for the account)`,
+  `until` = the start of the oldest game the background analysed (else the oldest stored) − 1,
+  then the oldest line of the last page − 1; `since` = 12 calendar months before now. A page with
+  fewer lines than `max`, or empty, ends it for that account.
+- Chess.com (`fetchChessComMonth`): the archive list once a visit, then one month per step: the
+  month of that start, then the month before, never before the month 12 months back. At most
+  `max` of its newest games not stored; a busy month's older ones are passed over.
+- How far it got: `kv` `backfill:<owner>` (`before`, `month`, `exhausted`, `added`), deleted with
+  the account. Any failure (429, offline, a site error) stops it until the next visit; a page that
+  comes back during an update or after the account's data was deleted is not stored.
+- It filters only by the games stored now, not by `dropped:<owner>` nor `chesscom-months:<owner>`:
+  those name the games the update trimmed and the months it read, which are exactly the older games
+  wanted here.
+- Within the 200 unanalysed games an account keeps, the games in `added` go first (not on top of
+  them); once analysed they count in the 400 the background keeps. Mirror leaves them out.
+
 ## What the device keeps (Fable review A6-02)
 
 Each account keeps its newest 200 games (`KEEP_PER_ACCOUNT` in `src/data/keep.ts`, reasons

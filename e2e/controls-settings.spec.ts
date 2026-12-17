@@ -6,7 +6,7 @@ import { seed } from './support';
  * Settings, Connect, Privacy and the licences page: the controls that had no test of their own
  * (controls round, 2026-12-09). The Chess.com account row, the Licenses row, Back on each page
  * under Settings, the two link rows of the licences page, Cancel of "Clear saved data", the mail
- * link, Contact us, the site choice of Connect and its "Paste a PGN instead".
+ * link, Contact, the site choice of Connect and its "Paste a PGN instead".
  */
 async function offline(page: Page): Promise<void> {
   await page.route('https://lichess.org/**', (route) => route.abort());
@@ -84,7 +84,7 @@ test('settings controls - Licenses: the notices row and the Source code row open
   expect(SOURCE_CODE_URL).not.toBe('');
   const sourceCode = new RegExp(`^${SOURCE_CODE_URL.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/?$`);
   for (const [name, address] of [
-    ['Full licence texts and notices', /\/THIRD-PARTY-NOTICES\.txt$/],
+    ['Full license texts and notices', /\/THIRD-PARTY-NOTICES\.txt$/],
     ['Source code', sourceCode],
   ] as const) {
     const row = page.getByRole('link', { name });
@@ -131,7 +131,7 @@ test('settings controls - Contact us opens a mail to the app’s address, with t
   await cdp.send('Page.enable');
   const asked: string[] = [];
   cdp.on('Page.frameRequestedNavigation', (event) => asked.push(event.url));
-  await page.getByRole('button', { name: 'Contact us' }).click();
+  await page.getByRole('button', { name: 'Contact' }).click();
   await expect.poll(() => asked).toHaveLength(1);
   const mail = new URL(asked[0]!);
   expect(mail.protocol).toBe('mailto:');
@@ -170,13 +170,14 @@ test('connect controls - Lichess / Chess.com changes whose username is asked, by
   const field = page.getByRole('textbox');
   await expect(lichess).toHaveAttribute('aria-checked', 'true');
   await expect(field).toHaveAccessibleName('Lichess username');
-  await expect(field).toHaveAttribute('placeholder', 'Your Lichess username');
+  // No placeholder (UX review 2026-12-11): the label says what to type.
+  await expect(field).not.toHaveAttribute('placeholder');
 
   await chesscom.click();
   await expect(chesscom).toHaveAttribute('aria-checked', 'true');
   await expect(lichess).toHaveAttribute('aria-checked', 'false');
   await expect(field).toHaveAccessibleName('Chess.com username');
-  await expect(field).toHaveAttribute('placeholder', 'Your Chess.com username');
+  await expect(field).not.toHaveAttribute('placeholder');
 
   // The keyboard: the arrows move the choice, and the focus with it.
   await page.keyboard.press('ArrowLeft');
@@ -208,7 +209,7 @@ test('connect controls - the chosen site is the one asked for the name', async (
   await page.getByRole('radio', { name: 'Chess.com' }).click();
   await page.getByRole('textbox').fill('NoSuchPlayer');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('alert')).toHaveText("We couldn't find “NoSuchPlayer” on Chess.com.");
+  await expect(page.getByRole('alert')).toHaveText('No Chess.com player named “NoSuchPlayer”.');
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.every((url) => url.startsWith('https://api.chess.com/'))).toBe(true);
 });

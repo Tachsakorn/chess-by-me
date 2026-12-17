@@ -89,8 +89,8 @@ test('try - dragging another move than the game move checks it and labels it', a
   await drag(page, 'g4', 'h6');
   await expect(panel(page)).toContainText(/Nh6 is (best|great|brilliant)/);
   await expect(panel(page)).not.toContainText('Checking this move');
-  await expect(panel(page)).toContainText('Better than the game move 8... d5');
-  await expect(panel(page)).toContainText(/Best reply 9\. \S+/);
+  await expect(panel(page)).toContainText('Better than 8... d5');
+  await expect(panel(page)).toContainText(/Then 9\. \S+/);
 });
 
 test('try - Next plays the best reply, Previous steps back and then returns to the game', async ({
@@ -98,7 +98,7 @@ test('try - Next plays the best reply, Previous steps back and then returns to t
 }) => {
   await open(page);
   await drag(page, 'g4', 'h6');
-  await expect(panel(page)).toContainText('Best reply', { timeout: RESULT });
+  await expect(panel(page)).toContainText('Then ', { timeout: RESULT });
 
   const next = page.getByRole('button', { name: 'Next move' });
   await next.click();
@@ -154,7 +154,7 @@ test('try - the arrow keys work in a line, and Back to game can be reached by ke
 }) => {
   await open(page);
   await drag(page, 'g4', 'h6');
-  await expect(panel(page)).toContainText('Best reply', { timeout: RESULT });
+  await expect(panel(page)).toContainText('Then ', { timeout: RESULT });
   await page.keyboard.press('ArrowRight');
   await expect(lineSaid(page)).toHaveText(/^9\. /);
   await page.keyboard.press('ArrowLeft');

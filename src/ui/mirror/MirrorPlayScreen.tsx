@@ -389,9 +389,6 @@ function PlayBoard({
         </p>
       )}
       {wide && game.moves.length > 0 && <MoveColumn moves={game.moves} ended={Boolean(result)} />}
-      {!wide && !result && state.level === null && (
-        <p className={`${styles.caption} c-3`}>{t.caption}</p>
-      )}
       <div className={styles.sheet}>
         {result ? (
           <section className={`${styles.end} appear`} aria-live="polite">
@@ -430,22 +427,22 @@ function PlayBoard({
                 </span>
               </p>
             )}
-            {savedId && <p className="t-caption c-3">{t.savedNote}</p>}
-            <div className={styles.endButtons}>
-              {savedId && (
-                <button
-                  type="button"
-                  className={`${styles.primary} btn-primary`}
-                  onClick={() => void navigate(reviewPath(savedId))}
-                >
-                  {t.review}
-                </button>
-              )}
+            {/* One line over the buttons (UX review 2026-12-11): where the game was saved, and
+                "PGN copied" in its place after Share. It keeps its height, so nothing jumps. */}
+            <p className={`${styles.endNote} t-caption c-3`} role="status">
+              {sharing.note || (savedId ? t.savedNote : '')}
+            </p>
+            {/* The three choices in one row at the foot, where the game's actions were (owner,
+                2026-12-11): Share, Play again, and Review, the one blue button, at the right. */}
+            <div
+              className={styles.endButtons}
+              data-count={1 + (record ? 1 : 0) + (savedId ? 1 : 0)}
+            >
               {record && (
                 <button
                   type="button"
                   aria-label={t.shareLabel}
-                  className={`${styles.secondary} btn-secondary`}
+                  className={`${styles.endButton} btn-secondary`}
                   onClick={() => sharing.share(record.pgn)}
                 >
                   {t.share}
@@ -453,9 +450,7 @@ function PlayBoard({
               )}
               <button
                 type="button"
-                className={
-                  savedId ? `${styles.secondary} btn-secondary` : `${styles.primary} btn-primary`
-                }
+                className={`${styles.endButton} ${savedId ? 'btn-secondary' : 'btn-primary'}`}
                 onClick={() => {
                   lastSounded.current = 0;
                   setNow(Date.now());
@@ -465,10 +460,16 @@ function PlayBoard({
               >
                 {t.playAgain}
               </button>
+              {savedId && (
+                <button
+                  type="button"
+                  className={`${styles.endButton} btn-primary`}
+                  onClick={() => void navigate(reviewPath(savedId))}
+                >
+                  {t.review}
+                </button>
+              )}
             </div>
-            <p className={`${styles.shareNote} t-caption c-3 appear`} role="status">
-              {sharing.note}
-            </p>
           </section>
         ) : (
           <div className={styles.actions} data-count={state.mode === 'practice' ? 3 : 2}>

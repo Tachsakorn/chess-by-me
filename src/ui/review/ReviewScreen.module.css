@@ -512,14 +512,29 @@
   overflow-wrap: anywhere;
 }
 
+/* Summary's accuracies as one 24px line (UX review 2026-12-11): the label, then each player's
+   name with the figure in the notation face. A long name shortens, never the figure. */
 .accuracies {
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+  overflow: hidden;
 }
-.accuracyRight {
-  padding-left: 16px;
-  border-left: var(--hairline);
+.accuracyCell {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.accuracyFigure {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
 }
 
 .ellipsis {
@@ -836,8 +851,9 @@
   height: 26px;
   padding: 0 11px 0 7px;
   border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--on-primary);
+  /* Quiet, as the back button (owner, 2026-12-11): Next is the one blue button of the screen. */
+  background: var(--back-bg);
+  color: var(--text);
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1169,5 +1185,10 @@
     margin-top: 2px;
     -webkit-line-clamp: 1;
     line-clamp: 1;
+  }
+  /* Summary on a short phone (UX review 2026-12-11, owner): the turning-point chips sat under the
+     fold here; the graph takes their room instead, and its dots go to the same moves. */
+  .phone .chips {
+    display: none;
   }
 }

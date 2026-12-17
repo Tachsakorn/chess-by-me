@@ -57,10 +57,10 @@ test('dates - a pasted game dated 2024.00.00 is kept without a date; Others stil
   expect(await storedDates(page)).toEqual({ 'Unknown Day': null, 'Thirteenth Month': null });
 
   await page.goto('/games');
-  await page.getByRole('tab', { name: 'Others' }).click();
+  await page.getByRole('tab', { name: 'Opened' }).click();
   await expect(page.getByRole('link', { name: /Unknown Day/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Thirteenth Month/ })).toBeVisible();
-  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await expect(page.getByText("This page couldn't be shown")).toHaveCount(0);
 });
 
 test('dates - a bad date stored by 1.1.0 is read as none, repaired, and can be cleared', async ({
@@ -98,9 +98,9 @@ test('dates - a bad date stored by 1.1.0 is read as none, repaired, and can be c
   expect(await storedDates(page)).toEqual({ 'Stored Badly': '2024-00-00T00:00:00Z' });
 
   await page.goto('/games');
-  await page.getByRole('tab', { name: 'Others' }).click();
+  await page.getByRole('tab', { name: 'Opened' }).click();
   await expect(page.getByRole('link', { name: /Stored Badly/ })).toBeVisible();
-  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await expect(page.getByText("This page couldn't be shown")).toHaveCount(0);
   await expect.poll(() => storedDates(page)).toEqual({ 'Stored Badly': null });
 
   // The game can be deleted from the device with the rest ("Clear saved data").

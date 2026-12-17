@@ -95,11 +95,11 @@ export function HomeScreen() {
         {card && <ContinueSection key={`${card.game.id}:${card.kind}`} card={card} />}
 
         <div className={styles.side}>
-          {/* The changes say what they compare to: Lichess gives the change over the last twelve
-              games, Chess.com none, so the app compares with the previous visit. */}
+          {/* The line under the ratings says what their changes compare to (UX review
+              2026-12-11): Lichess gives the change over the last twelve games, Chess.com none,
+              so the app compares with the previous visit. */}
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitleInline}>{text.home.ratings}</h2>
-            <span className={`${styles.small} c-3`}>{text.home.ratingsChangeBase(site)}</span>
           </div>
 
           {/* Both sites connected: the bar and the line under it switch the site; the bar dims
@@ -162,15 +162,11 @@ export function HomeScreen() {
               >
                 {text.sites[site]}
                 <Icon name="swap" size={13} stroke={2} className={styles.swapIcon} />
-                {problem
-                  ? text.home.accountOnlyAfterSite(username)
-                  : text.home.accountLineAfterSite(username, text.home.updates)}
+                {text.home.accountLineAfterSite(username, text.home.ratingsChangeBase(site))}
               </p>
             ) : (
               <p className={`${styles.accountLine} t-caption c-3`}>
-                {problem
-                  ? text.home.accountOnly(site, username)
-                  : text.home.accountLine(site, username, text.home.updates)}
+                {text.home.accountLine(site, username, text.home.ratingsChangeBase(site))}
               </p>
             )}
             {problem && <SyncBanner site={site} problem={problem} />}
@@ -186,10 +182,8 @@ export function HomeScreen() {
                 </div>
                 <div className={styles.noGames}>
                   <EmptyState
-                    title={text.games.noGames}
-                    hint={
-                      list.length > 1 ? text.games.noGamesHintBoth : text.games.noGamesHint(site)
-                    }
+                    title={list.length > 1 ? text.games.noGamesBoth : text.games.noGames(site)}
+                    hint={text.games.noGamesHint}
                   />
                 </div>
               </section>

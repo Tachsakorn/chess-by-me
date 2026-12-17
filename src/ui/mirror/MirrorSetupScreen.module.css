@@ -1,12 +1,10 @@
 /* Mirror setup (1.4; after Home since 2026-12-05): a hub screen (the large title as on Home, the
    menu at the foot), the status card and the Game and Mirror groups as white inset groups with
-   hairline edges, and Play Mirror (48, as Home's button) kept in view above the menu. */
+   hairline edges, and Play Mirror (48, as Home's button) right under the Game group (UX review
+   2026-12-11, owner: replaces the bar kept above the menu, 2026-12-06). */
 .page {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  /* the Play bar below holds the room for the menu itself */
-  padding-bottom: 0;
 }
 
 .header {
@@ -26,10 +24,25 @@
   background: var(--bg);
   box-shadow: var(--group-edge);
 }
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
 .cardTitle {
+  min-width: 0;
   font-size: 20px;
   line-height: 24px;
   font-weight: 600;
+}
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.updated {
+  flex: none;
 }
 
 .failed {
@@ -40,18 +53,9 @@
   margin-top: 4px;
 }
 
-.facts {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 /* Four steps, the profile's tiers; the numbers where each step starts. */
 .steps {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 .bar,
 .ticks {
@@ -72,7 +76,7 @@
 }
 
 .built {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 /* ---- the Game and Mirror groups ---- */
@@ -87,27 +91,10 @@
 
 /* The choice row uses the shared .row-select (base.css). */
 
-.spacer {
-  flex: 1;
-  min-height: 24px;
-}
-
-/* Play Mirror stays in view right above the menu while the page scrolls under it (as drawn), on
-   the page's own ground so nothing shows through. */
+/* Play Mirror in the page, where the three choices of the Game group end; the tuning group
+   (Auto-adjust, Analyze games) follows as the quieter second part. */
 .playBar {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 12px var(--group-side) calc(var(--float-clearance) + 4px);
-  background: var(--ground);
-}
-
-/* Short phones (under 760 tall, e.g. 320x568 and 375x667): the bar would cover the choices, so it
-   stays where the page ends and the page scrolls to it (owner, 2026-12-06). */
-@media (max-height: 759.98px) and (max-width: 1023.98px) {
-  .playBar {
-    position: static;
-  }
+  padding: 16px var(--group-side) 0;
 }
 
 .primary {
@@ -115,8 +102,9 @@
 }
 
 /* Wide screens (1024 and up, 2026-12-06), as Home: the status card with Play under it on the left,
-   the Game and Mirror groups on the right. The right column spans a last flexible row, so the left
-   one keeps its own height and Play sits right under the card. */
+   the Game and Mirror groups on the right. The Game group spans down to a flexible row, so the
+   left column keeps its own height and Play sits right under the card; .side lets its three
+   parts take their own places. */
 @media (min-width: 1024px) {
   .page {
     --content-max: 1040px;
@@ -136,20 +124,21 @@
   .playBar {
     grid-column: 1;
     grid-row: 3;
-    position: static;
-    padding: 16px var(--group-side) 0;
-    background: none;
   }
   .side {
-    grid-column: 2;
-    grid-row: 2 / span 3;
-    min-width: 0;
+    display: contents;
   }
-  .side > :first-child {
+  /* The right column: Game, then the tuning group right under it (row 4 takes what is left). */
+  .gameGroup {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    min-width: 0;
     padding-top: 16px;
   }
-  .spacer {
-    display: none;
+  .tuning {
+    grid-column: 2;
+    grid-row: 4;
+    min-width: 0;
   }
 }
 

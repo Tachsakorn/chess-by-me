@@ -104,7 +104,7 @@ test('sound - a move tried on the board and the engine reply', async ({ page }) 
   await expect(panel(page)).toContainText('8... Nh6');
   await expect.poll(() => sounds(page)).toEqual(['move']);
 
-  await expect(panel(page)).toContainText('Best reply', { timeout: RESULT });
+  await expect(panel(page)).toContainText('Then ', { timeout: RESULT });
   await button(page, 'Next move').click(); // the engine's reply
   await expect(panel(page).locator('.t-move-title')).toHaveText(/^9\. /);
   await expect.poll(() => sounds(page)).toHaveLength(2);

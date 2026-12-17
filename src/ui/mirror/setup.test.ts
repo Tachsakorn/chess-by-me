@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '@/contract';
-import { bucketOfChoice, defaultTimeChoice, needsRebuild, waitsForFirstGames } from './setup';
+import {
+  bucketOfChoice,
+  defaultTimeChoice,
+  mirrorGames,
+  needsRebuild,
+  waitsForFirstGames,
+} from './setup';
 
 const game = (raw: string, initial: number | null, increment: number | null) =>
   ({
@@ -61,5 +67,19 @@ describe("when the Mirror waits for the account's first games", () => {
     // An account with no game, or a site that cannot be reached: built from 0 games, as before.
     expect(waitsForFirstGames('done', 0)).toBe(false);
     expect(waitsForFirstGames('failed', 0)).toBe(false);
+  });
+});
+
+// Owner, 2026-12-14: older games the back-fill brought (R4 Task 9) feed Study only. Mirror learns
+// from the games it learnt from before the back-fill: the ones the sync keeps and the reader's own.
+describe('the games Mirror learns from', () => {
+  const games = ['new', 'old1', 'mid', 'old2'].map((id) => ({ id }) as GameRecord);
+
+  it('leaves out the games the back-fill brought, in their order', () => {
+    expect(mirrorGames(games, ['old1', 'old2']).map((game) => game.id)).toEqual(['new', 'mid']);
+  });
+
+  it('all of them when the back-fill brought none', () => {
+    expect(mirrorGames(games, [])).toEqual(games);
   });
 });

@@ -13,13 +13,16 @@
  *   (`mirror-adjust:<owner>`), which saved games are Mirror games
  *   (`mirrorGames`, 1.4), the
  *   Chess.com months already stored, how each account's games were imported (`import:<owner>`),
- *   and the result of each Study puzzle tried (`study:results`, R2).
+ *   the result of each Study puzzle tried (`study:results`, R2), and the background analysis (R4):
+ *   where it stands (`background:state`) and which games it analysed (`background:analysed`); the
+ *   Study puzzles of each analysed game (`study:index`, R4 Task 5), kept as given; and how far
+ *   back each account's older games have been read (`backfill:<owner>`, R4 Task 9).
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { validateGameAnalysis, type GameAnalysis, type GameRecord } from '@/contract';
 import { validPlayedAt, withValidDate } from './dates';
 import type { ImportSummary } from './importSummary';
-import { gamesToDrop, KEEP_PER_ACCOUNT } from './keep';
+import { BACKGROUND_KEEP, gamesToDrop, KEEP_PER_ACCOUNT } from './keep';
 import { mirrorEntriesOf } from './mirrorOwner';
 import type { AccountSource, RatedClass } from './ratings';
 
@@ -58,6 +61,64 @@ export interface AnalysisSummary {
   gameId: string;
   white: number;
   black: number;
+}
+
+/**
+ * Where the background analysis stands (R4), kept so a closed app continues at the next open
+ * (decision 12). `current`: the game it was analysing. `failures`: games that failed, per game, so
+ * one that fails twice in the same app version is skipped (`nextJob`).
+ */
+export interface BackgroundStore {
+  current: string | null;
+  failures: Record<string, BackgroundFailure>;
+}
+
+/**
+ * How far back the background has read an account's older games (R4 Task 9, `backfill:<owner>`).
+ * Its own record, not the sync's: the sync's `dropped:` ids and `chesscom-months:` would hide
+ * exactly these games (spec 6).
+ */
+export interface BackfillCursor {
+  /** Lichess: the next page holds games started before this (ms). Null: from the account's start. */
+  before: number | null;
+  /** Chess.com: the archive month read last, `YYYY/MM`. Null: none yet. */
+  month: string | null;
+  /** Nothing older within the limit: the account is not asked again. */
+  exhausted: boolean;
+  /**
+   * The games the back-fill stored, while they are stored. Until analysed they keep their places
+   * in the trim ahead of other unanalysed games; Mirror never learns from them (owner, 2026-12-14).
+   */
+  added: string[];
+}
+
+export const EMPTY_BACKFILL: BackfillCursor = {
+  before: null,
+  month: null,
+  exhausted: false,
+  added: [],
+};
+
+/** What was stored under `backfill:<owner>`, or the empty cursor for anything malformed. */
+export function backfillOf(value: unknown): BackfillCursor {
+  if (typeof value !== 'object' || value === null) return { ...EMPTY_BACKFILL, added: [] };
+  const { before, month, exhausted, added } = value as Partial<BackfillCursor>;
+  return {
+    before: typeof before === 'number' && Number.isFinite(before) ? before : null,
+    month: typeof month === 'string' && /^\d{4}\/\d{2}$/.test(month) ? month : null,
+    exhausted: exhausted === true,
+    added: Array.isArray(added) ? added.filter((id): id is string => typeof id === 'string') : [],
+  };
+}
+
+export interface BackgroundFailure {
+  tries: number;
+  /** The `AnalysisError` code of the last failure. */
+  code: string;
+  /** The app version it failed in. */
+  version: string;
+  /** When, in milliseconds since 1970. */
+  at: number;
 }
 
 /** The owner of games opened from Search, a link or pasted PGN: no connected account. */
@@ -176,6 +237,59 @@ const DROPPED_KEPT = 1000;
  *  no longer stored simply never come up. */
 const STUDY_RESULTS = 'study:results';
 
+/** Where the background analysis stands, in `kv` (R4). */
+const BACKGROUND_STATE = 'background:state';
+/** The ids of the games the background analysed, in `kv` (R4): the keep cap applies to them. */
+const BACKGROUND_ANALYSED = 'background:analysed';
+
+/** What was stored under BACKGROUND_STATE, or the empty state for anything else. */
+function backgroundStateOf(value: unknown): BackgroundStore {
+  if (typeof value !== 'object' || value === null) return { current: null, failures: {} };
+  const { current, failures } = value as Partial<BackgroundStore>;
+  return {
+    current: typeof current === 'string' ? current : null,
+    failures: typeof failures === 'object' && failures !== null ? { ...failures } : {},
+  };
+}
+
+function backgroundAnalysedOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/**
+ * The Study puzzle index (R4 Task 5, `src/ui/study/studyIndex.ts`): one entry per analysed game,
+ * kept as given. An entry goes when its analysis is saved again or its game is deleted.
+ */
+const STUDY_INDEX = 'study:index';
+const STUDY_INDEX_VERSION = 1;
+
+export interface StoredStudyIndex {
+  version: typeof STUDY_INDEX_VERSION;
+  entries: Record<string, unknown>;
+}
+
+function studyIndexOf(value: unknown): StoredStudyIndex {
+  const stored = value as Partial<StoredStudyIndex> | undefined;
+  return stored?.version === STUDY_INDEX_VERSION &&
+    typeof stored.entries === 'object' &&
+    stored.entries !== null
+    ? { version: STUDY_INDEX_VERSION, entries: { ...stored.entries } }
+    : { version: STUDY_INDEX_VERSION, entries: {} };
+}
+
+/** Takes these games' entries out of the Study index, in the caller's transaction. */
+async function dropStudyEntries(
+  kv: { get(key: string): Promise<unknown>; put(value: unknown, key: string): Promise<unknown> },
+  ids: ReadonlySet<string>,
+): Promise<void> {
+  const stored = await kv.get(STUDY_INDEX);
+  if (stored === undefined) return;
+  const index = studyIndexOf(stored);
+  if (!Object.keys(index.entries).some((id) => ids.has(id))) return;
+  for (const id of ids) delete index.entries[id];
+  await kv.put(index, STUDY_INDEX);
+}
+
 /** Set in `kv` once the stored dates have been checked (1.1.1). */
 const DATES_REPAIRED = 'repaired:dates';
 
@@ -293,7 +407,8 @@ const store = {
   /**
    * Keeps an account's newest `keep` games (Fable review A6-02) and deletes older ones, except
    * games that are analysed, that the user has opened, or that are in `protect` (waiting to be
-   * analysed). Returns how many were deleted.
+   * analysed). Games the background analysed (R4) and the user has not opened are kept up to the
+   * newest `BACKGROUND_KEEP`; older ones go with their analysis. Returns how many were deleted.
    */
   async trimOwner(
     owner: string,
@@ -301,23 +416,41 @@ const store = {
     keep: number = KEEP_PER_ACCOUNT,
   ): Promise<number> {
     return writing(async () => {
-      const tx = (await db()).transaction(['games', 'analyses', 'kv'], 'readwrite');
+      const tx = (await db()).transaction(['games', 'analyses', 'summaries', 'kv'], 'readwrite');
       const games = tx.objectStore('games');
       const rows = await games.index('owner').getAll(owner);
       let drop: string[] = [];
-      if (rows.length > keep) {
-        const progress =
-          ((await tx.objectStore('kv').get('progress')) as Record<string, ReviewProgress>) ?? {};
+      if (rows.length > Math.min(keep, BACKGROUND_KEEP)) {
+        const kv = tx.objectStore('kv');
+        const progress = ((await kv.get('progress')) as Record<string, ReviewProgress>) ?? {};
+        const background = new Set(backgroundAnalysedOf(await kv.get(BACKGROUND_ANALYSED)));
         const kept = new Set<string>(protect);
         for (const id of Object.keys(progress)) kept.add(id);
-        for (const id of await tx.objectStore('analyses').getAllKeys()) kept.add(id);
-        drop = gamesToDrop(rows, kept, keep);
+        for (const id of await tx.objectStore('analyses').getAllKeys()) {
+          if (!background.has(id)) kept.add(id);
+        }
+        // Older games the back-fill brought wait first, within the same places (R4 Task 9).
+        const waiting = new Set(backfillOf(await kv.get(`backfill:${owner}`)).added);
+        drop = gamesToDrop(rows, kept, keep, { ids: background, cap: BACKGROUND_KEEP }, waiting);
         for (const id of drop) await games.delete(id);
+        const dropped = new Set(drop);
+        if ([...background].some((id) => dropped.has(id))) {
+          // A background analysis goes with its game: the cap is there to save room.
+          for (const id of drop) {
+            if (!background.has(id)) continue;
+            await tx.objectStore('analyses').delete(id);
+            await tx.objectStore('summaries').delete(id);
+          }
+          await kv.put(
+            [...background].filter((id) => !dropped.has(id)),
+            BACKGROUND_ANALYSED,
+          );
+          await dropStudyEntries(kv, dropped);
+        }
         if (drop.length > 0) {
           // Remembered, so the site's copy of a dropped game is not read again at every update
           // (Fable review 1.1 B5-01). The newest DROPPED_KEPT only: older ones are in no month the
           // app reads.
-          const kv = tx.objectStore('kv');
           const key = `dropped:${owner}`;
           const before = ((await kv.get(key)) as string[] | undefined) ?? [];
           await kv.put([...new Set([...drop, ...before])].slice(0, DROPPED_KEPT), key);
@@ -329,18 +462,26 @@ const store = {
   },
 
   /**
-   * How many of an account's games count towards KEEP_PER_ACCOUNT, by `trimOwner`'s rule: the
-   * ones not analysed, not opened and not in `protect`. The import walks back until this plus the
-   * new games reaches the limit (docs/import-depth-plan.md, risk "trim fights the walk").
+   * How many of an account's games count towards KEEP_PER_ACCOUNT: the ones not analysed by the
+   * user, not opened and not in `protect`. The import walks back until this plus the new games
+   * reaches the limit (docs/import-depth-plan.md, risk "trim fights the walk"). Games the
+   * background analysed (R4) count: else, once it had analysed them all, every update would walk
+   * further back for games to fill their places (spec 4.3).
    */
   async keptCount(owner: string, protect: ReadonlySet<string> = new Set()): Promise<number> {
     const d = await db();
-    const [ids, analysed, progress] = await Promise.all([
+    const [ids, analysed, progress, background] = await Promise.all([
       d.getAllKeysFromIndex('games', 'owner', owner),
       d.getAllKeys('analyses'),
       d.get('kv', 'progress') as Promise<Record<string, ReviewProgress> | undefined>,
+      d.get('kv', BACKGROUND_ANALYSED),
     ]);
-    const kept = new Set<string>([...protect, ...analysed, ...Object.keys(progress ?? {})]);
+    const byBackground = new Set(backgroundAnalysedOf(background));
+    const kept = new Set<string>([
+      ...protect,
+      ...analysed.filter((id) => !byBackground.has(id)),
+      ...Object.keys(progress ?? {}),
+    ]);
     return ids.filter((id) => !kept.has(id)).length;
   },
 
@@ -372,18 +513,23 @@ const store = {
   async getAnalysis(gameId: string): Promise<GameAnalysis | null> {
     return (await (await db()).get('analyses', gameId)) ?? null;
   },
-  /** Keeps a finished analysis; refuses one that breaks the contract. */
+  /**
+   * Keeps a finished analysis; refuses one that breaks the contract. The game's Study index entry
+   * goes with the old analysis (`putStudyIndexEntry` writes the new one).
+   */
   async putAnalysis(analysis: GameAnalysis, game: GameRecord): Promise<void> {
     const problems = validateGameAnalysis(analysis, game);
     if (problems.length > 0) throw new Error(`Analysis fails the contract: ${problems[0]}`);
     await writing(async () => {
-      const tx = (await db()).transaction(['analyses', 'summaries'], 'readwrite');
+      const tx = (await db()).transaction(['analyses', 'summaries', 'kv'], 'readwrite');
       await tx.objectStore('analyses').put(analysis);
       await tx.objectStore('summaries').put({
         gameId: analysis.gameId,
         white: analysis.white.accuracy,
         black: analysis.black.accuracy,
       });
+      // Its Study puzzles are of the analysis before: made again from this one.
+      await dropStudyEntries(tx.objectStore('kv'), new Set([analysis.gameId]));
       await tx.done;
     });
   },
@@ -498,11 +644,76 @@ const store = {
     });
   },
 
+  /** Where the background analysis stands (R4); the empty state when nothing is kept. */
+  async getBackgroundState(): Promise<BackgroundStore> {
+    return backgroundStateOf(await (await db()).get('kv', BACKGROUND_STATE));
+  },
+  async setBackgroundState(state: BackgroundStore): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', state, BACKGROUND_STATE);
+    });
+  },
+  /** The games the background analysed (R4). */
+  async getBackgroundAnalysed(): Promise<Set<string>> {
+    return new Set(backgroundAnalysedOf(await (await db()).get('kv', BACKGROUND_ANALYSED)));
+  },
+  /** Adds one game, read and written in one transaction so another write is not lost. */
+  async addBackgroundAnalysed(gameId: string): Promise<void> {
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      const before = backgroundAnalysedOf(await tx.store.get(BACKGROUND_ANALYSED));
+      if (!before.includes(gameId)) await tx.store.put([...before, gameId], BACKGROUND_ANALYSED);
+      await tx.done;
+    });
+  },
+
+  /** The Study puzzle index (R4 Task 5); empty when none, or of another version. */
+  /** How far back an account's older games have been read (R4 Task 9). */
+  async getBackfill(owner: string): Promise<BackfillCursor> {
+    return backfillOf(await (await db()).get('kv', `backfill:${owner}`));
+  },
+  async setBackfill(owner: string, cursor: BackfillCursor): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', backfillOf(cursor), `backfill:${owner}`);
+    });
+  },
+
+  async getStudyIndex(): Promise<StoredStudyIndex> {
+    return studyIndexOf(await (await db()).get('kv', STUDY_INDEX));
+  },
+  /** One game's entry, written over the one before (its analysis was just saved). */
+  async putStudyIndexEntry(gameId: string, entry: unknown): Promise<void> {
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      const index = studyIndexOf(await tx.store.get(STUDY_INDEX));
+      index.entries[gameId] = entry;
+      await tx.store.put(index, STUDY_INDEX);
+      await tx.done;
+    });
+  },
+  /**
+   * Entries made from saved analyses (the hub, for games it has none of), each written only if
+   * the game still has none: an analysis saved meanwhile wrote its own, newer one.
+   */
+  async addStudyIndexEntries(entries: Record<string, unknown>): Promise<void> {
+    if (Object.keys(entries).length === 0) return;
+    await writing(async () => {
+      const tx = (await db()).transaction('kv', 'readwrite');
+      const index = studyIndexOf(await tx.store.get(STUDY_INDEX));
+      for (const [id, entry] of Object.entries(entries)) {
+        if (!(id in index.entries)) index.entries[id] = entry;
+      }
+      await tx.store.put(index, STUDY_INDEX);
+      await tx.done;
+    });
+  },
+
   /**
    * Deletes everything kept for one account (Fable review A2-02): its games, their analyses,
    * its ratings, where the user stopped in its games, and which Chess.com months were stored.
    * Also the Mirror games played against its mirror and their `mirrorGames` entries: they are
    * saved as Others games, but their PGN names the account (security audit 2026-11-29, S-01).
+   * Its games also leave the background analysis's state and list, and the Study index (R4).
    */
   async deleteOwner(owner: string): Promise<void> {
     const tx = (await db()).transaction(['games', 'analyses', 'summaries', 'kv'], 'readwrite');
@@ -526,6 +737,7 @@ const store = {
     await kv.delete(`chesscom-months:${owner}`);
     await kv.delete(`dropped:${owner}`);
     await kv.delete(`import:${owner}`);
+    await kv.delete(`backfill:${owner}`);
     // The mirror of the account is learnt from its games (mirror mode 1.4).
     await kv.delete(`mirror:${owner}`);
     await kv.delete(`mirror-adjust:${owner}`);
@@ -535,6 +747,27 @@ const store = {
       Object.fromEntries(Object.entries(progress).filter(([id]) => !gone.has(id))),
       'progress',
     );
+    const background = await kv.get(BACKGROUND_STATE);
+    if (background !== undefined) {
+      const state = backgroundStateOf(background);
+      await kv.put(
+        {
+          current: state.current !== null && gone.has(state.current) ? null : state.current,
+          failures: Object.fromEntries(
+            Object.entries(state.failures).filter(([id]) => !gone.has(id)),
+          ),
+        } satisfies BackgroundStore,
+        BACKGROUND_STATE,
+      );
+    }
+    const analysed = await kv.get(BACKGROUND_ANALYSED);
+    if (analysed !== undefined) {
+      await kv.put(
+        backgroundAnalysedOf(analysed).filter((id) => !gone.has(id)),
+        BACKGROUND_ANALYSED,
+      );
+    }
+    await dropStudyEntries(kv, gone);
     await tx.done;
   },
 

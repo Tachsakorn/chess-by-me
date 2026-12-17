@@ -291,6 +291,77 @@ export async function fetchChessComRecent(
 }
 
 /**
+ * One archive month of a player's older games for the back-fill (R4 Task 9): the newest month of
+ * the archive list at or before `month` and not before `notBefore` (both `YYYY/MM`); its standard
+ * games not in `known`, newest first, at most `max`. A busy month's older games are passed over:
+ * the next step reads the month before. `month: null` (and no month request) when none is in
+ * range; `olderLeft`: an archive month older than the one read, and not before `notBefore`, is
+ * there. The list is read unless `archives` is given (the caller keeps it for the visit). One try:
+ * a failure ends the back-fill for the visit, so there is no retry here. Not filtered by the
+ * sync's `chesscom-months:` or `dropped:`, which would hide exactly these games (spec 6).
+ */
+export async function fetchChessComMonth(
+  username: string,
+  want: {
+    month: string;
+    notBefore: string;
+    max: number;
+    known: ReadonlySet<string>;
+    archives?: readonly string[];
+  },
+  options: FetchOptions = {},
+): Promise<
+  | { ok: false; result: ImportResult }
+  | { ok: true; games: GameRecord[]; month: string | null; olderLeft: boolean; archives: string[] }
+> {
+  // Security audit 2026-11-29, S-05: nothing but a username goes into the address.
+  if (!validUsername(username)) {
+    return { ok: false, result: failure('user-not-found', 'not a username') };
+  }
+  const name = encodeURIComponent(username.trim().toLowerCase());
+  const request = { ...options, cache: 'no-cache' as const };
+  let archives = want.archives ? [...want.archives] : null;
+  if (!archives) {
+    const list = await siteGetJson<{ archives?: unknown }>(
+      `https://api.chess.com/pub/player/${name}/games/archives`,
+      request,
+    );
+    if (!list.ok) return { ok: false, result: list };
+    if (!list.body) return { ok: false, result: httpFailure(list.status) };
+    archives = Array.isArray(list.body.archives)
+      ? list.body.archives.filter(
+          (url): url is string =>
+            typeof url === 'string' && url.startsWith('https://api.chess.com/'),
+        )
+      : [];
+  }
+  const inRange = archives
+    .filter((url) => {
+      const month = monthOf(url);
+      return /^\d{4}\/\d{2}$/.test(month) && month >= want.notBefore && month <= want.month;
+    })
+    .sort((a, b) => monthOf(b).localeCompare(monthOf(a)));
+  const url = inRange[0];
+  if (!url) return { ok: true, games: [], month: null, olderLeft: false, archives };
+  const month = await siteGetJson<{ games?: unknown }>(url, request);
+  if (!month.ok) return { ok: false, result: month };
+  if (!month.body) return { ok: false, result: httpFailure(month.status, false) };
+  const raw = Array.isArray(month.body.games)
+    ? (month.body.games as unknown[]).filter(
+        (game): game is ChessComGame =>
+          typeof game === 'object' && game !== null && !Array.isArray(game),
+      )
+    : [];
+  const games = raw
+    .filter((game) => !(game.uuid !== undefined && want.known.has(`chesscom:${game.uuid}`)))
+    .sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0))
+    .map(toRecord)
+    .filter((game): game is GameRecord => game !== null)
+    .slice(0, Math.max(0, want.max));
+  return { ok: true, games, month: monthOf(url), olderLeft: inRange.length > 1, archives };
+}
+
+/**
  * Another player's recent games for Search (`importGames`): nothing is stored, so only the newest
  * month, plus the one before when it holds fewer than `minGames` (default 50), as before.
  */

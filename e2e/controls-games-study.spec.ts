@@ -86,7 +86,7 @@ test('study controls - a topic row opens that topic’s next puzzle and keeps to
   await expect(page).toHaveURL(/\/study\/lichess(:|%3A)f6WkG3uO%2333\?topic=middlegame$/);
   await card(page).waitFor();
   // The title counts within the topic: the first of its two.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Middlegame\s*·\s*1 of 2$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Middlegame$/);
 });
 
 test('study controls - the Close button of the puzzle’s shortcuts list closes it', async ({

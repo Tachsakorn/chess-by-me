@@ -10,6 +10,20 @@ import { Page } from '@/ui/components/Page';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './SettingsScreen.module.css';
 
+type PrivacyText = ReturnType<typeof useMessages>['privacy'];
+
+/**
+ * A section's lines. "Sent to Lichess and Chess.com" also says that the background asks for older
+ * games, just before "Nothing else is sent." (R4 Task 9, owner 2026-12-14, C).
+ */
+function withBackfill(section: PrivacyText['sections'][number], text: PrivacyText): string[] {
+  const lines = [...section.body];
+  if (section === text.sections[1]) {
+    lines.splice(lines.length - 1, 0, text.backfill);
+  }
+  return lines;
+}
+
 /**
  * Settings › Privacy (Fable review A2-04): what stays on the device, what goes to Lichess and
  * Chess.com, what the app does not have, and where to write. Short on purpose. It also shows the
@@ -63,7 +77,14 @@ export function PrivacyScreen() {
         {text.sections.map((section) => (
           <section key={section.title} className={styles.group}>
             <h2 className={styles.textTitle}>{section.title}</h2>
-            <p className={`${styles.textBox} t-body`}>{section.body}</p>
+            {/* One fact per line (UX review 2026-12-11). */}
+            <div className={`${styles.textBox} ${styles.lines} t-body`}>
+              {withBackfill(section, text).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+              {/* R4 Task 7 (owner, 2026-12-11, 4 (a)); every build since 2026-12-15. */}
+              {section === text.sections[0] && <p>{text.background}</p>}
+            </div>
           </section>
         ))}
         <Group title={t.groups.storage} className={styles.group}>

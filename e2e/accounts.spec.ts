@@ -172,7 +172,7 @@ test("accounts - another username asks first, then deletes the first account's d
     .toBeGreaterThan(0);
   await openLichessAccount(page);
   await page.getByRole('textbox').fill('OtherPlayer');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Change account' }).click();
   // The same question as Disconnect, naming the account whose data goes.
   const sheet = page.getByRole('alertdialog');
   await expect(sheet).toContainText('ni5hu');

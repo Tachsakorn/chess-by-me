@@ -12,11 +12,9 @@ describe('importLine', () => {
     );
   });
 
-  it('says every game was read for a small account, with no variants', () => {
+  it('says nothing when every game was read and none was left out (UX review 2026-12-11)', () => {
     const all = { variants: {}, olderNotRead: false, failed: 0 };
-    expect(importLine(t, { source: 'lichess', used: 12, summary: all, progress: null })).toBe(
-      '12 used · every game read',
-    );
+    expect(importLine(t, { source: 'lichess', used: 12, summary: all, progress: null })).toBeNull();
   });
 
   it('names failed months on Chess.com and failed older games on Lichess', () => {

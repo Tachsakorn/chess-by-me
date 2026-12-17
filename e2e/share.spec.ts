@@ -56,6 +56,6 @@ test('share - text with no game says so and leaves the address clean', async ({ 
   await page.goto(share({ text: 'see you tomorrow' }));
   await expect(page.getByRole('heading', { name: "That isn't a game" })).toBeVisible();
   await expect(page).toHaveURL(/\/share$/);
-  await page.getByRole('button', { name: 'Go to Search' }).click();
+  await page.getByRole('button', { name: 'Go to Board' }).click();
   await expect(page).toHaveURL(/\/search$/);
 });

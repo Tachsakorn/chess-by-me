@@ -49,7 +49,7 @@ for (const size of [
     await expect(best).not.toHaveAttribute('aria-disabled', 'true', { timeout: 200_000 });
     await expect(best).toBeEnabled();
     await best.click();
-    await expect(page.getByText(/^Your line · from move 8$/)).toBeVisible();
+    await expect(page.getByText(/^Best line · from move 8$/)).toBeVisible();
     await expect(page.getByText('8. Bxf6', { exact: false }).first()).toBeVisible();
     await expect(note).toHaveCount(0);
   });

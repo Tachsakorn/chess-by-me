@@ -102,13 +102,14 @@ export function StudyScreen() {
                         name
                       )
                     }
-                    value={next ? <span aria-hidden="true">{left}</span> : undefined}
-                    note={
-                      total === 0
-                        ? text.noneYet
-                        : left === 0
-                          ? text.allSolved
-                          : text.topicNotes[category]
+                    // One line per topic (UX review 2026-12-11): the count, or "None yet" /
+                    // "All solved" in its place.
+                    value={
+                      next ? (
+                        <span aria-hidden="true">{left}</span>
+                      ) : (
+                        <span className="c-3">{total === 0 ? text.noneYet : text.allSolved}</span>
+                      )
                     }
                     to={next ? puzzlePath(next.id, category) : undefined}
                   />

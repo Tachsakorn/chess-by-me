@@ -170,7 +170,7 @@ test('home - links inside the screen cross the screens over too, and lists ease 
   expect(await page.evaluate(() => (window as unknown as { started: number }).started)).toBe(1);
 });
 
-test('home - an account with no games shows the empty group of My Games and what to do', async ({
+test('home - an account with no games shows the empty group of Games and what to do', async ({
   page,
 }) => {
   // Lichess out of reach: the update fails at once, so Home knows there is nothing to show.
@@ -178,8 +178,10 @@ test('home - an account with no games shows the empty group of My Games and what
   await page.goto('/dev/seed/?empty=1&go=/');
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent games' })).toBeVisible();
-  await expect(page.getByText('No games yet')).toBeVisible();
-  await expect(page.getByText('Play a game on Lichess and it will show up here.')).toBeVisible();
+  await expect(page.getByText('No games from Lichess yet')).toBeVisible();
+  await expect(
+    page.getByText('Your latest games come in every time you open the app.'),
+  ).toBeVisible();
   // The tab bar is the only way to Mirror (owner, 2026-12-06): no Mirror card on Home.
   await expect(page.getByRole('button', { name: /Play Mirror/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Continue review' })).toHaveCount(0);

@@ -11,9 +11,9 @@ test('games - the summary counts the newest games, the pills filter by time clas
 }) => {
   await seed(page, '/games');
   const summary = page.getByRole('region', { name: 'Last 3 games' });
-  await expect(summary).toContainText('1 Won');
-  await expect(summary).toContainText('0 Drawn');
-  await expect(summary).toContainText('2 Lost');
+  await expect(summary).toContainText('1 won');
+  await expect(summary).toContainText('0 drawn');
+  await expect(summary).toContainText('2 lost');
 
   const rows = page.locator('#games-list').getByRole('link');
   await expect(rows).toHaveCount(3);
@@ -43,6 +43,6 @@ test('games - the summary counts the newest games, the pills filter by time clas
 test('games - no summary card without games', async ({ page }) => {
   await page.goto('/dev/seed/?empty=1&go=%2Fgames');
   await page.waitForURL(/\/games$/);
-  await expect(page.getByText('No games yet')).toBeVisible();
+  await expect(page.getByText('No games from Lichess yet')).toBeVisible();
   await expect(page.getByRole('region', { name: /^Last \d+ games$/ })).toHaveCount(0);
 });

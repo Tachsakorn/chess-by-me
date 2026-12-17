@@ -209,7 +209,7 @@ export function AnalysisScreen() {
           onChange={setTab}
           options={[
             { value: 'move', label: t.tabs.move, controls: 'analysis-panel' },
-            { value: 'lines', label: t.tabs.lines, controls: 'analysis-panel' },
+            { value: 'lines', label: t.tabs.suggestions, controls: 'analysis-panel' },
             ...(wide
               ? []
               : [{ value: 'moves' as const, label: t.tabs.moves, controls: 'analysis-panel' }]),
@@ -344,16 +344,13 @@ export function AnalysisScreen() {
             {boardLabel}
           </p>
           {shown === 'lines' && (
-            <>
-              <p className={`${styles.tapHint} c-3`}>{t.tapToPlay}</p>
-              <Suggestions
-                view={view}
-                board={board}
-                turn={turn}
-                onPlay={(uci) => go({ play: uci })}
-                onSettings={() => setSheetOpen(true)}
-              />
-            </>
+            <Suggestions
+              view={view}
+              board={board}
+              turn={turn}
+              onPlay={(uci) => go({ play: uci })}
+              onSettings={() => setSheetOpen(true)}
+            />
           )}
           {shown === 'move' && (
             <>
@@ -451,7 +448,7 @@ function Suggestions({
         const uci = line.uci[0];
         if (!move || !uci) return null;
         const head = numberedLine(board.ply, [move]);
-        const tail = rest.slice(0, 4).join(', ');
+        const tail = rest.slice(0, 4);
         const tag = lineTag(index, first, line.score, turn);
         const score = formatScore(line.score);
         return (
@@ -472,7 +469,9 @@ function Suggestions({
                     {t.tags[tag]}
                   </span>
                 </span>
-                {tail && <span className={`${styles.cardThen} c-3`}>{t.then(tail)}</span>}
+                {tail.length > 0 && (
+                  <span className={`${styles.cardThen} c-3`}>{t.then(tail)}</span>
+                )}
               </span>
               <Icon name="chevron" size={18} stroke={2.2} className={`${styles.cardChevron} c-3`} />
             </button>
@@ -607,15 +606,9 @@ function LinesTab({
           </p>
         );
       })}
+      {/* The depth and time only (UX review 2026-12-11): the settings button is beside the title. */}
       <p className={`${styles.foot} t-caption c-3`}>
-        {t.linesFoot(readDepth(), settings.seconds)}{' '}
-        <button
-          type="button"
-          className={`${styles.linkInline} pressable tap-area`}
-          onClick={onSettings}
-        >
-          {t.changeInSettings}
-        </button>
+        {t.linesFoot(readDepth(), settings.seconds)}
       </p>
     </div>
   );

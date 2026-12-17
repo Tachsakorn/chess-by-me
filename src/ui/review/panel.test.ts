@@ -79,6 +79,18 @@ describe('moveText', () => {
     });
   });
 
+  it('says a best move that gives mate is checkmate (UX review 2026-12-11)', () => {
+    const ply = rosen.analysis.moves.find((m) => m.category === 'best')!.ply;
+    // The same move written as mate: only its SAN decides the line.
+    const moves = rosen.game.moves.map((move, index) =>
+      index === ply - 1 ? { ...move, san: `${move.san.replace(/[+#]$/, '')}#` } : move,
+    );
+    expect(moveText({ ...rosen.game, moves }, rosen.state, ply)).toMatchObject({
+      line2: { kind: 'checkmate' },
+      line3: null,
+    });
+  });
+
   it('says a book move is a book move', () => {
     expect(moveText(rosen.game, rosen.state, 1)).toMatchObject({
       category: 'book',

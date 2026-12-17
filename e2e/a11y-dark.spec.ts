@@ -10,7 +10,7 @@ test.describe('a11y dark', () => {
   });
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', colorScheme: 'dark' });
   for (const screen of screens.filter((s) =>
-    /^(Home|My Games|Board|Settings|Mirror setup|Review)/.test(s.name),
+    /^(Home|Games|Board|Settings|Mirror setup|Review)/.test(s.name),
   )) {
     test(`a11y - ${screen.name} in dark has no WCAG A/AA violations`, async ({ page }) => {
       await screen.open(page);

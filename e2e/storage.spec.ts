@@ -243,3 +243,172 @@ test('the ids of dropped games are capped at the newest 1,000 per account, and g
   expect(result.afterDisconnect).toBe(0);
   console.log(`1,000 remembered ids take ${result.bytes} bytes as JSON`);
 });
+
+test('storage - background state is kept on the device', async ({ page }) => {
+  // R4 Task 3: where the background analysis stands (`background:state`) and which games it
+  // analysed (`background:analysed`), both in `kv`.
+  await freshPage(page);
+  const result = await page.evaluate(
+    async ({ mine, theirs }) => {
+      const MODULE_PATH = '/src/data/local.ts'; // a page address, not a file for the type checker
+      const { local } = (await import(MODULE_PATH)) as Local;
+      const empty = {
+        state: await local.getBackgroundState(),
+        analysed: [...(await local.getBackgroundAnalysed())],
+      };
+      await local.putGames(mine as never, 'lichess:me');
+      await local.putGames(theirs as never, 'chesscom:you');
+      const failure = { tries: 1, code: 'engine-crashed', version: '1.8.1', at: 5 };
+      await local.setBackgroundState({
+        current: 'lichess:a',
+        failures: { 'lichess:b': failure, 'chesscom:c': { ...failure, tries: 2 } },
+      });
+      const set = await local.getBackgroundState();
+      await local.addBackgroundAnalysed('lichess:a');
+      await local.addBackgroundAnalysed('lichess:a');
+      await local.addBackgroundAnalysed('chesscom:c');
+      const added = [...(await local.getBackgroundAnalysed())].sort();
+      await local.deleteOwner('lichess:me');
+      const afterDelete = {
+        state: await local.getBackgroundState(),
+        analysed: [...(await local.getBackgroundAnalysed())],
+      };
+      await local.clearAll();
+      const afterClear = {
+        state: await local.getBackgroundState(),
+        analysed: [...(await local.getBackgroundAnalysed())],
+      };
+      return { empty, set, added, afterDelete, afterClear };
+    },
+    {
+      mine: [game('lichess:a', 1), game('lichess:b', 2)],
+      theirs: [game('chesscom:c', 3)],
+    },
+  );
+  const nothing = { state: { current: null, failures: {} }, analysed: [] };
+  expect(result.empty).toEqual(nothing);
+  expect(result.set).toEqual({
+    current: 'lichess:a',
+    failures: {
+      'lichess:b': { tries: 1, code: 'engine-crashed', version: '1.8.1', at: 5 },
+      'chesscom:c': { tries: 2, code: 'engine-crashed', version: '1.8.1', at: 5 },
+    },
+  });
+  // Added twice, kept once.
+  expect(result.added).toEqual(['chesscom:c', 'lichess:a']);
+  // The removed account's games leave both keys; the other account's stay.
+  expect(result.afterDelete).toEqual({
+    state: {
+      current: null,
+      failures: { 'chesscom:c': { tries: 2, code: 'engine-crashed', version: '1.8.1', at: 5 } },
+    },
+    analysed: ['chesscom:c'],
+  });
+  expect(result.afterClear).toEqual(nothing);
+});
+
+test('storage - the cap on background-analysed games drops the oldest with their analysis', async ({
+  page,
+}) => {
+  // R4 Task 4: 402 games analysed in the background, one of the two oldest opened by the reader.
+  await freshPage(page);
+  const result = await page.evaluate(async () => {
+    const MODULE_PATH = '/src/data/local.ts'; // a page address, not a file for the type checker
+    const { local } = (await import(MODULE_PATH)) as Local;
+    const owner = 'lichess:me';
+    const games = Array.from({ length: 402 }, (_, i) => ({
+      id: `lichess:g${i}`,
+      playedAt: new Date(Date.UTC(2026, 0, 1) + i * 3_600_000).toISOString(),
+    }));
+    await local.putGames(games as never, owner);
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const open = indexedDB.open('chessbyme');
+      open.onsuccess = () => resolve(open.result);
+    });
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(['analyses', 'summaries'], 'readwrite');
+      for (const game of games) {
+        tx.objectStore('analyses').put({ gameId: game.id });
+        tx.objectStore('summaries').put({ gameId: game.id, white: 80, black: 70 });
+      }
+      tx.oncomplete = () => resolve();
+    });
+    db.close();
+    for (const game of games) await local.addBackgroundAnalysed(game.id);
+    await local.setProgress('lichess:g1', { ply: 0, flipped: false, at: 1 });
+    const keptBefore = await local.keptCount(owner);
+    const dropped = await local.trimOwner(owner);
+    const left = new Set((await local.listGames(owner)).map((g) => g.id));
+    const summaries = new Set((await local.listSummaries()).map((s) => s.gameId));
+    const analysed = await local.getBackgroundAnalysed();
+    return {
+      keptBefore,
+      dropped,
+      g0: {
+        game: left.has('lichess:g0'),
+        analysis: (await local.getAnalysis('lichess:g0')) !== null,
+        summary: summaries.has('lichess:g0'),
+        listed: analysed.has('lichess:g0'),
+      },
+      g1: left.has('lichess:g1'),
+      left: left.size,
+      listed: analysed.size,
+      known: (await local.knownGameIds(owner)).includes('lichess:g0'),
+    };
+  });
+  // g1 is opened: kept and takes no place, so 400 of the other 401 stay and g0 goes.
+  expect(result).toEqual({
+    keptBefore: 401,
+    dropped: 1,
+    g0: { game: false, analysis: false, summary: false, listed: false },
+    g1: true,
+    left: 401,
+    listed: 401,
+    known: true,
+  });
+});
+
+test('storage - the back-fill cursor is kept, and its waiting games keep their places in a trim', async ({
+  page,
+}) => {
+  // R4 Task 9: how far back older games were read (`backfill:<owner>`), and the older games it
+  // brought wait for the background ahead of the others, within the same 200 places.
+  await freshPage(page);
+  const result = await page.evaluate(async () => {
+    const MODULE_PATH = '/src/data/local.ts'; // a page address, not a file for the type checker
+    const { local } = (await import(MODULE_PATH)) as Local;
+    const owner = 'lichess:me';
+    const empty = await local.getBackfill(owner);
+    const at = (i: number) => new Date(Date.UTC(2026, 5, 1) + i * 3_600_000).toISOString();
+    // 201 games not analysed; the oldest was brought by the back-fill.
+    const games = Array.from({ length: 201 }, (_, i) => ({ id: `lichess:g${i}`, playedAt: at(i) }));
+    await local.putGames(games as never, owner);
+    const cursor = { before: 5, month: null, exhausted: false, added: ['lichess:g0'] };
+    await local.setBackfill(owner, cursor);
+    const set = await local.getBackfill(owner);
+    const dropped = await local.trimOwner(owner);
+    const left = new Set(await local.knownGameIds(owner));
+    const stored = (await local.listGames(owner)).map((game) => game.id);
+    await local.deleteOwner(owner);
+    const afterDelete = await local.getBackfill(owner);
+    return {
+      empty,
+      set,
+      dropped,
+      keptWaiting: stored.includes('lichess:g0'),
+      droppedNext: !stored.includes('lichess:g1') && left.has('lichess:g1'),
+      count: stored.length,
+      afterDelete,
+    };
+  });
+  const none = { before: null, month: null, exhausted: false, added: [] };
+  expect(result).toEqual({
+    empty: none,
+    set: { before: 5, month: null, exhausted: false, added: ['lichess:g0'] },
+    dropped: 1,
+    keptWaiting: true,
+    droppedNext: true,
+    count: 200,
+    afterDelete: none,
+  });
+});

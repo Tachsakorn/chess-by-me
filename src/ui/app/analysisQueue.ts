@@ -16,7 +16,7 @@
  */
 import { create } from 'zustand';
 import { analyzeGame, lookAheadAnalysis, releaseAnalysis } from '@/analysis';
-import type { AnalysisEvent, AnalysisHandle, GameRecord } from '@/contract';
+import type { AnalysisEvent, AnalysisHandle, GameAnalysis, GameRecord } from '@/contract';
 import { local } from '@/data/local';
 import {
   analysisReducer,
@@ -30,6 +30,7 @@ import { recordRate } from './analysisRate';
 import { useApp } from './appStore';
 import { checkAfterLoadFailure, setBusy } from './appUpdate';
 import { setQueuedGames } from './queuedGames';
+import { indexEntryFor } from '@/ui/study/studyIndex';
 
 interface QueueState {
   /** The game being analysed now. */
@@ -187,13 +188,15 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
         );
         void local
           .putAnalysis(event.analysis, game)
-          .then(() =>
+          .then(async () => {
+            // Before the summary, which makes the Study hub read the index again.
+            await keepStudyEntry(game, event.analysis);
             useApp.getState().addSummary({
               gameId: id,
               white: event.analysis.white.accuracy,
               black: event.analysis.black.accuracy,
-            }),
-          )
+            });
+          })
           .catch((error: unknown) =>
             fail(id, {
               code: 'save-failed',
@@ -385,4 +388,13 @@ function tellAnalyserWhatIsNext(state: QueueState): void {
     return game ? [game] : [];
   });
   lookAheadAnalysis(next, analysisOptions());
+}
+
+/**
+ * The game's Study puzzles, kept in the Study index (R4 Task 5). Not kept (a full device): the hub
+ * reads the analysis instead, and adds the entry then.
+ */
+async function keepStudyEntry(game: GameRecord, analysis: GameAnalysis): Promise<void> {
+  const entry = indexEntryFor(game, analysis, useApp.getState().accounts);
+  if (entry) await local.putStudyIndexEntry(game.id, entry).catch(() => {});
 }

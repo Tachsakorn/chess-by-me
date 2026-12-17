@@ -33,7 +33,7 @@ export const screens: { name: string; open: (page: Page) => Promise<void> }[] = 
       );
     },
   },
-  { name: 'My Games', open: (page) => seed(page, '/games') },
+  { name: 'Games', open: (page) => seed(page, '/games') },
   { name: 'Review, Move', open: (page) => seed(page, '/review/lichess%3ALAGvRNey') },
   {
     name: 'Review, Summary',

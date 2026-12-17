@@ -87,7 +87,7 @@ test.describe('analysis board, wide', () => {
     await expect.poll(() => movesInAddress(page)).toBe('e2e4,e7e5');
 
     // The engine's three lines and the best-move arrow.
-    await page.getByRole('tab', { name: 'Lines' }).click();
+    await page.getByRole('tab', { name: 'Suggestions' }).click();
     await expect(
       panel(page)
         .locator('p')
@@ -95,11 +95,11 @@ test.describe('analysis board, wide', () => {
     ).toHaveCount(3, {
       timeout: RESULT,
     });
-    await expect(panel(page)).toContainText('Depth 18 · 5 s per move.');
+    await expect(panel(page)).toContainText('Depth 18 · 5 s per move');
     await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(1);
 
     // The move table jumps.
-    await page.getByRole('list', { name: 'All Moves' }).getByRole('button', { name: 'e4' }).click();
+    await page.getByRole('list', { name: 'Moves' }).getByRole('button', { name: 'e4' }).click();
     await page.getByRole('tab', { name: 'Move', exact: true }).click();
     await expect(panel(page)).toContainText('1. e4');
 
@@ -142,8 +142,8 @@ test.describe('analysis board, wide', () => {
     await expect(sheet).toBeHidden();
     await expect(bar).toHaveCount(0);
 
-    await page.getByRole('tab', { name: 'Lines' }).click();
-    await expect(panel(page)).toContainText('Depth 18 · 2 s per move.', { timeout: RESULT });
+    await page.getByRole('tab', { name: 'Suggestions' }).click();
+    await expect(panel(page)).toContainText('Depth 18 · 2 s per move', { timeout: RESULT });
     await expect(page.locator('svg.cg-shapes-below line')).toHaveCount(0);
 
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cbm.analysis')!));
@@ -168,14 +168,17 @@ test.describe('analysis board, phone', () => {
       'aria-selected',
       'true',
     );
-    await expect(page.getByText('Tap to play the first move')).toBeVisible();
+    // No hint over the list (UX review 2026-12-11): the rows are buttons.
+    await expect(page.getByText('Tap to play the first move')).toHaveCount(0);
     await expect(page.getByText('White to move')).toBeVisible();
     const cards = page.locator('#analysis-panel').getByRole('button');
     await expect(cards).toHaveCount(3, { timeout: RESULT });
-    await expect(cards.first()).toContainText('Best move');
+    await expect(cards.first()).toContainText('Best');
+    // The rest of the line as moves only, without "then" and commas.
+    await expect(cards.first()).not.toContainText('then ');
     await expect(page.getByText(/^(The position is equal|White is|Black is)/)).toBeVisible();
 
-    // Read out as shown, after "Play": "Play +0.4 1. e4 Best move then …".
+    // Read out as shown, after "Play": "Play +0.4 1. e4 Best e5 Nf3 …".
     const first = await cards.first().ariaSnapshot();
     const san = first.match(/"Play \S+ 1\. (\S+) /)![1]!;
     await cards.first().click();
@@ -190,7 +193,7 @@ test.describe('analysis board, phone', () => {
     await page.getByRole('tab', { name: 'Moves', exact: true }).click();
     await expect(
       page
-        .getByRole('list', { name: 'All Moves' })
+        .getByRole('list', { name: 'Moves' })
         .getByRole('button', { name: new RegExp(`^${san}`) }),
     ).toBeVisible();
   });
@@ -293,7 +296,7 @@ for (const [width, height, phone] of [
         return;
       }
       await expect(panel(page)).toContainText('Mistake', { timeout: RESULT });
-      for (const tab of ['Move', 'Lines']) {
+      for (const tab of ['Move', 'Suggestions']) {
         await page.getByRole('tab', { name: tab, exact: true }).click();
         const box = await layout(page);
         expect(box.pageScroll, tab).toBe(0);

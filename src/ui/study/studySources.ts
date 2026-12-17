@@ -66,7 +66,7 @@ export function studyPuzzlesFrom(
 }
 
 /** One review per move and one evaluation per position, all present. */
-function fitsGame(analysis: GameAnalysis, game: GameRecord): boolean {
+export function fitsGame(analysis: GameAnalysis, game: GameRecord): boolean {
   const { moves, positions } = analysis as Partial<GameAnalysis>;
   return (
     analysis.gameId === game.id &&

@@ -68,3 +68,17 @@ export function needsRebuild(
 export function waitsForFirstGames(refresh: RefreshState, storedGames: number): boolean {
   return storedGames === 0 && (refresh === 'loading' || refresh === 'idle');
 }
+
+/**
+ * The games Mirror learns from (book, mistakes, habits, rating): the account's stored games except
+ * the older ones the back-fill brought for Study (R4 Task 9; owner, 2026-12-14: Mirror stays on
+ * the games it had before, the ones the sync keeps and the reader's own).
+ */
+export function mirrorGames(
+  games: readonly GameRecord[],
+  backfilled: Iterable<string>,
+): GameRecord[] {
+  const left = new Set(backfilled);
+  if (left.size === 0) return [...games];
+  return games.filter((game) => !left.has(game.id));
+}

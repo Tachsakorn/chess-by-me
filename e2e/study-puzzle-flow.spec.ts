@@ -61,11 +61,11 @@ test('study puzzle - from a topic row, Skip keeps to that topic, after a reload 
     .getByRole('link', { name: /^Middlegame 2 puzzles left/ })
     .click();
   await expect(page).toHaveURL(/\/study\/lichess%3Af6WkG3uO%2333\?topic=middlegame$/);
-  await expect(page.getByRole('heading', { name: /Middlegame · 1 of 2/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Middlegame$/ })).toBeVisible();
   // The other Middlegame puzzle, not the Opening one that comes first in the whole list.
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page).toHaveURL(/\/study\/lichess%3AHKl8S22m%2327\?topic=middlegame$/);
-  await expect(page.getByRole('heading', { name: /Middlegame · 2 of 2/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Middlegame$/ })).toBeVisible();
   // A reload keeps the topic: Skip still stays in Middlegame.
   await page.reload();
   await expect(card(page)).toHaveAttribute('data-stage', 'find');
@@ -111,7 +111,7 @@ test('study puzzle - Open in Game Review, once over: the game at the move, then 
   await expect(card(page)).toHaveAttribute('data-stage', 'shown');
   await expect(open).toBeVisible();
   await expect(toolbar(page).getByRole('button', { name: 'Open in Game Review' })).toHaveText(
-    'Game review',
+    'Game Review',
   );
   await expect(page.locator('header button')).toHaveCount(1);
   // The keyboard reaches it: the review of the game, at 8. Bh4 with its badge.
@@ -138,7 +138,7 @@ test('study puzzle - the opening book fails to load: Retry loads it and the move
   await play(page, 'g5', 'h4');
   await expect(card(page)).toContainText("Couldn't check this move", { timeout: ENGINE });
   await page.unroute('**/openings*');
-  await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(card(page)).toHaveAttribute('data-stage', 'wrong', { timeout: ENGINE });
   expect((await results(page))['lichess:f6WkG3uO#15']).toMatchObject({ result: 'failed' });
 });
@@ -158,10 +158,10 @@ test('study puzzle - the engine fails: not a wrong answer, and Retry checks the 
   // Still checking underneath: nothing is kept, the move is not wrong.
   await expect(card(page)).toHaveAttribute('data-stage', 'checking');
   expect(await results(page)).toEqual({});
-  await expect(toolbarButtons(page)).toHaveText(['Retry']);
-  await expect(mainTool(page)).toHaveAccessibleName('Retry');
+  await expect(toolbarButtons(page)).toHaveText(['Try again']);
+  await expect(mainTool(page)).toHaveAccessibleName('Try again');
   await page.unroute('**/engines/**');
-  await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(card(page)).toHaveAttribute('data-stage', 'better-exists', { timeout: ENGINE });
   await expect(card(page)).toContainText('Be3 is');
 });
@@ -185,7 +185,7 @@ test('study puzzle - the keyboard: when the buttons change, focus goes to the ne
   await expect.poll(focused).toBe('Next puzzle');
   // Try again by keyboard: the find card's buttons (none of them main), the first of them.
   await page.keyboard.press('Shift+Tab');
-  expect(await focused()).toBe('Game review');
+  expect(await focused()).toBe('Game Review');
   await page.keyboard.press('Shift+Tab');
   expect(await focused()).toBe('Try again');
   await page.keyboard.press('Enter');

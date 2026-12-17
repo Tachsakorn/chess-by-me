@@ -3,13 +3,15 @@
  * device, never searched here. Only the accounts' own games (not Mirror games, not other players'
  * games), only games whose user colour is known, and no move made on low time (spec 3.1). A
  * saved analysis that cannot be read is skipped; the error state is for storage that cannot be read.
+ * The puzzles come from the Study index (R4 Task 5, `studyIndex.ts`); the analyses of games it has
+ * no entry for are read once and added to it (the first open after the update).
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { GameRecord } from '@/contract';
 import type { StudyPuzzle } from '@/analysis';
 import { local, type StudyResult } from '@/data/local';
 import { useApp } from '@/ui/app/appStore';
-import { studyPuzzlesFrom } from './studySources';
+import { indexEntryFor, puzzlesFromIndex, type StudyIndexEntry } from './studyIndex';
 
 export interface StudyPuzzles {
   status: 'loading' | 'error' | 'ready';
@@ -47,6 +49,10 @@ export function useStudyPuzzles(): StudyPuzzles {
     [games, summaries],
   );
   const byId = useMemo(() => new Map(games.map((game) => [game.id, game])), [games]);
+  const analysedById = useMemo(
+    () => new Map(analysedGames.map((game) => [game.id, game])),
+    [analysedGames],
+  );
   const key = `${attempt}:${analysedGames.map((game) => game.id).join(',')}`;
 
   useEffect(() => {
@@ -54,12 +60,28 @@ export function useStudyPuzzles(): StudyPuzzles {
     let live = true;
     void (async () => {
       try {
-        const [analyses, results] = await Promise.all([
-          local.getAnalyses(analysedGames.map((game) => game.id)),
+        const [index, results] = await Promise.all([
+          local.getStudyIndex(),
           local.getStudyResults(),
         ]);
-        // A damaged analysis is left out on its own (studySources.ts); the rest are shown.
-        const { puzzles, analysed, outdated } = studyPuzzlesFrom(analyses, byId, accounts);
+        const fromIndex = puzzlesFromIndex(index, analysedById, accounts);
+        let list = fromIndex.list;
+        const missing = fromIndex.missing;
+        if (missing.length > 0) {
+          // Games the index has no entry for: their analyses read once, and kept in the index.
+          const built: Record<string, StudyIndexEntry> = {};
+          for (const analysis of await local.getAnalyses(missing)) {
+            const game = byId.get(analysis.gameId);
+            const entry = game ? indexEntryFor(game, analysis, accounts) : null;
+            if (entry) built[analysis.gameId] = entry;
+          }
+          // Not kept on a full device: read again next time.
+          await local.addStudyIndexEntries(built).catch(() => {});
+          const entries = { ...index.entries, ...built };
+          list = puzzlesFromIndex({ entries }, analysedById, accounts).list;
+        }
+        // A damaged analysis is left out on its own (studyIndex.ts); the rest are shown.
+        const { puzzles, analysed, outdated } = list;
         if (live) setState({ key, status: 'ready', puzzles, results, analysed, outdated });
       } catch {
         // The device storage itself cannot be read.

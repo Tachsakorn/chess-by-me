@@ -18,7 +18,7 @@ describe('contactMailto', () => {
     expect(mail.address).toBe(CONTACT_EMAIL);
     expect(mail.subject).toBe('Chess by me feedback');
     expect(mail.body).toBe(
-      ['Tell us what happened:', '', '', 'App version: 1.2.3', 'Screen: 390×844'].join('\r\n'),
+      ['What happened:', '', '', 'App version: 1.2.3', 'Screen: 390×844'].join('\r\n'),
     );
   });
 

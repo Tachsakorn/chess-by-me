@@ -49,7 +49,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
   offline list); `src/ui/app/theme.ts` follows changes and the device. Only colours change: sizes,
   radii, motion, the wood board and the quality icon colours stay. Group edges are lighter than
   the ground instead of shadows.
-- **Move-quality colours** (every icon: board badges, label dots, All Moves badges, graph dots)
+- **Move-quality colours** (every icon: board badges, label dots, Moves badges, graph dots)
   **keep the colours of the live app (1.4.1) and are not changed for contrast:** Brilliant
   four-point sparkle #0E7C86 · Great ! #1A7F4B · Best ★ #5A9B3B · Excellent ✓ #7FAE5A · Good ✓
   #5E7F4E on #E6EEDF · Book open book #9C7A54 · Inaccuracy ?! #D9A21B · Mistake ? #E8590C · Miss ×
@@ -81,11 +81,11 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 
 | Used for | Size/line, weight |
 |---|---|
-| Hub title (`LargeTitle`: Home, My Games, Mirror, Board) | Fraunces 34/40 600, letters rise in one by one |
+| Hub title (`LargeTitle`: Home, Games, Mirror, Board) | Fraunces 34/40 600, letters rise in one by one |
 | Other screen titles (`.t-large-title`: Settings, Connect, Licenses, Privacy, full-screen messages) | Fraunces 28/34 600, no animation |
 | Title of a screen with Back (`.t-nav-title`: Game Review, Analysis, Mirror play) | 17/24 600 |
 | Section title (Home: Continue, Your ratings, Recent games) | 20/24 500 |
-| Group title (Settings, Mirror, My Games by month, text pages) | 17/24 600, sentence case |
+| Group title (Settings, Mirror, Games by month, text pages) | 17/24 600, sentence case |
 | Card title (Continue, Review any game, Mirror status) | 20–22 600 |
 | Row label | 17/22 500; value at the trailing edge 17 400 `--text-3` |
 | Body (`.t-body`) / caption (`.t-caption`) | 15/22 · 13/18 |
@@ -111,10 +111,12 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 
 - **Group** (`Group` in `GroupedList.tsx`): title 17/600; a white group with `--group-edge`,
   radius 16, padding 0 16; rows (`Row`, `SwitchRow`, `ControlRow`) split by hairlines; a row may
-  carry a 36px icon chip; a note under the group, 13 `--text-3`. Hover and the focus ring are one
-  rounded pill inside the group, 8 out from the content; a tap shows no ring (keyboard only). Used
-  by Settings, Mirror, Licenses, Privacy and the Analysis settings sheet. **The old full-width
-  list is gone.**
+  carry a 36px icon chip; a `Row` or `SwitchRow` may carry a short line under its label (`note`,
+  13 `--text-3`, past the icon chip, read as the control's description); a `SwitchRow` label that
+  does not fit goes on to a second line, never ends in "…" (the switch keeps its width); a note
+  under the group, 13 `--text-3`. Hover and the focus ring are one rounded pill inside the group,
+  8 out from the content; a tap shows no ring (keyboard only). Used by Settings, Mirror,
+  Licenses, Privacy and the Analysis settings sheet. **The old full-width list is gone.**
 - **Text groups** (Privacy, Add to Home Screen): a title like a group's, then the text in a white
   group, padding 14/16.
 - **Choice lists** (Settings: Appearance, Depth · Analysis: Time per move · Mirror: Level): the app's
@@ -125,7 +127,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
   tuned for labels: a hair tighter (`--button-tracking` -0.01em), figures lined up, no wrapping ·
   corners `--r-button` 12 on every button · `.btn-primary` 50 high, `--primary` with white words,
   17/600, one per screen · `.btn-secondary` 44 high, a quiet grey fill (`--button-2-bg`) with
-  `--text` words, 15/600 (no heavy outline, so blue stays on the one main action) · My Games'
+  `--text` words, 15/600 (no heavy outline, so blue stays on the one main action) · Games'
   Analyze is the secondary button in small (32) · a destructive button (the confirm sheet) is
   `--danger-fill` with white words in both themes · **states:** hover and press a step deeper
   (`--primary-pressed`, `--button-2-pressed`), press also shrinks to 0.97 (with reduced motion only
@@ -139,7 +141,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
   `--text-2`), so the choice reads by shape and weight, not colour alone. 40 / 34 high; a 44
   target that reaches up and down only.
 - **Tabs** (`Tabs`): text tabs 15/500, the chosen one 600 with its pill or underline · `pills`
-  variant (My Games filter) as flat pills · arrow keys, Home and End move between tabs.
+  variant (Games filter) as flat pills · arrow keys, Home and End move between tabs.
 - **Tab bar** (`TabBar`, under 1024 wide): Home / Games / Study / Mirror / Board on frosted glass
   (`--glass-bg`), 70 high; the chosen tab a pale blue pill (`--accent-tint`), icon and word in `--accent-deep` (the rail
   the same); solid when less
@@ -156,7 +158,7 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
 - **Fields** (Connect, Board): a white group with `--group-edge`, or `--fill` inside a white group,
   radius 12, 48–50 high; errors under the field (`role="alert"`).
 - **Result chip W/L/D** (`ResultChip`): at the end of the row on Home and Board, at the picture's
-  corner on My Games; the result is read out before the names.
+  corner on Games; the result is read out before the names.
 - **The user's game rows** read "vs opponent" with a 10px square of the colour played (read out
   "as Black"); other people's games show both names.
 - **States:** loading = placeholder rows that breathe (still with reduced motion) or "Searching…" ·
@@ -186,7 +188,7 @@ changes in place does so as a jump.
 - **Sheets** (`useSheet.ts`, `.sheet-motion`): rise from the bottom edge when they open and sink
   back when they close (200ms, a little faster than they come). Escape, a tap above the sheet and
   its own buttons all close it the same way.
-- **In place:** a tab's content (Review, Analysis, the My Games filter) fades in with a 4px rise
+- **In place:** a tab's content (Review, Analysis, the Games filter) fades in with a 4px rise
   (`useSwapMotion.ts`, the element stays, so scroll and focus are kept) · a message that appears
   after the screen is up (the sync banner, errors, Mirror's result and notes, the Mirror profile
   once built) fades up 6px (`.appear`) · the "couldn't save" note drops in from above · the
@@ -218,16 +220,18 @@ changes in place does so as a jump.
 ## 7. Layout and screen sizes
 
 - Designed at 390×844. **Every phone screen fits without scrolling as a whole**, except the Study
-  hub, Settings and the text pages under Settings; My Games scrolls its list only; Home scrolls when it
-  does not fit; Mirror scrolls, and on phones under 760 tall Play Mirror sits at the end of the
-  page instead of floating over the choices. Test sizes: 390×844, 375×667, 375×812, 430×932, 820×1180, 320×568 and 1280×820.
+  hub, Settings and the text pages under Settings; Games scrolls as a whole, a swipe anywhere moves
+  the list, with the title and the filter pinned at the top (owner, 2026-12-11, in place of "its
+  list only"); Home scrolls when it
+  does not fit; Mirror scrolls, with Play Mirror in the content under the Game group, never floating
+  (owner, 2026-12-11, in place of 2026-12-06). Test sizes: 390×844, 375×667, 375×812, 430×932, 820×1180, 320×568 and 1280×820.
 - **Short phones (under 760 tall):** a lower header, closer section titles, Home's graph 84, the
   step bar 66; Board leaves out Recently reviewed on a phone; Analysis shows two suggestions.
-- **Hub screens** (the menu, no Back): Home, My Games, Study, Mirror, Board. **Task screens** (Back,
+- **Hub screens** (the menu, no Back): Home, Games, Study, Mirror, Board. **Task screens** (Back,
   no menu): the review, Analysis, Mirror play, a Study puzzle, Settings.
 - **Wide screens, 1024 and up** (iPad landscape, desktop): the side rail replaces the tab bar;
   content up to 1040 wide in **two columns under one title**: Home (Continue | ratings + recent
-  games) · My Games (Last 20 games, 340 | filter + list) · Board (Review any game + rows | Recently
+  games) · Games (Last 20 games, 340 | filter + list) · Board (Review any game + rows | Recently
   reviewed) · Study (Next puzzle | topic list) · Mirror (status + Play | Game + Mirror groups) · Settings (Accounts + General |
   Analysis + About). Focus order follows the phone order. Other screens stay at most 560 wide.
 - **Board screens in two columns** (900 wide and up, or a phone on its side): the board on the
@@ -272,36 +276,53 @@ changes in place does so as a jump.
 
 ## 9. Screens (summary)
 
-- **Home:** large title + round account button (Settings) · Continue (white group: the game, a
+- **Home:** large title + round account button (Settings) · Continue (no visible "Continue"
+  heading on one-column screens, owner 2026-12-11; white group: the game, a
   headline that speaks to the user, where the review stopped, the split Black/White graph with
   three turning points marked by shape, turning-point chips, two accuracy cells, Continue review) ·
-  Your ratings (three columns, saying what the change is measured against; a tap switches site) ·
+  Your ratings (three columns, a tap switches site; what the change is measured against, "change
+  over the last 12 games", ends the account line under the ratings) ·
   Recent games.
-- **My Games:** large title + account line · Last 20 games (results bar + counts) · filter All /
-  Blitz / Rapid / Bullet / Others · groups by week and month; a row: final-position picture 52
+- **Games** (was My Games, owner 2026-12-11): large title + account line · Last 20 games (results
+  bar + counts split by ·) · filter All / Bullet / Blitz / Rapid / Opened (fastest to slowest;
+  Opened = games opened from Board, a link or a PGN) · groups by week and month; a row: final-position picture 52
   with the result at its corner · vs opponent · opening · time class · date · accuracy · Analyze.
+  **Scrolling** (owner, 2026-12-11): the whole page scrolls; the large title and account line stay
+  pinned at the top on the ground colour, the filter pins under them, and a row scrolled up fades
+  out under the filter over 16px. On a phone Last 20 games scrolls away under the title; on a wide
+  screen it stays in place on the left. Another filter starts its list right under the filter.
 - **Board:** Review any game (one field for a link or PGN) · Analysis board and Find a player in
   one group · Recently reviewed · Find a player as its own view.
-- **Game Review:** tabs Move / Summary / All Moves · eval bar, player rows, board, quality card
+- **Game Review:** tabs Move / Summary / Moves · eval bar, player rows, board, quality card
   ("d5 is inaccurate"), move strip · Show / Best / Flip / Next (wide screens: Show and Best
   icon-only at the left of the step bar, a thin divider, every button 44px, Next 52px, a tooltip
   on each; after Best the line's "Back to game" takes Resume's place; while the game is analysed
   Best is greyed but pressable, and says "Available when analysis finishes" in the title's place
-  for a moment and as its tooltip) · Summary: accuracies, the graph (tap or drag to a move),
-  turning points.
+  for a moment and as its tooltip) · **After Best** (every size, owner 2026-12-11): the line bar
+  reads "Best line · from move N" with one "Back to game", a quiet `--back-bg` pill rather than the
+  primary blue; no Resume, and Next stays Next (it goes on in the game) · Summary: accuracy on one
+  line (Accuracy · name figure · name figure), a taller graph in the room that frees (tap or drag
+  to a move), turning points (not shown on phones under 760 tall, where the graph takes their
+  room and its dots go to the same moves).
 - **Analysis:** tabs Suggestions / Move / Moves · plain words for who is ahead + whose move · up to
-  three suggestions in one white group (mono score, mono first move, Best move / Good / Weaker tag;
+  three suggestions in one white group (mono score, mono first move, Best / Good / Weaker tag;
   a tap plays it) · the settings button opens the sheet (On the board, Engine, General).
-- **Mirror:** status (name · site, confidence, a four-step bar) · Game (Play as, Time control,
-  Mode) · Mirror (Auto-adjust, Analyse games) · Play Mirror kept above the menu. **Mirror play:**
+- **Mirror:** status (name · site with "Updated today" in the head line · Rough Mirror · N analyzed
+  games · a four-step bar · Built from N games) · Game (Play as, Time control, Mode) · **Play Mirror
+  in the content under the Game group, not kept above the menu** (owner 2026-12-11 in place of
+  2026-12-06; wide screens: left column under the status card) · Mirror (Auto-adjust, Analyze
+  games). **Mirror play:**
   time·mode chip, player rows with clocks, the "Your move" banner, the moves (the newest as a white
-  chip), Take back / Offer draw / Resign.
+  chip), Take back / Offer draw / Resign · **Game over:** one row of Share, Play again, Review
+  (Review the primary, owner 2026-12-11) with a short note above it.
 - **Settings:** Accounts · General (Appearance, Sound) · Analysis (Engine, Depth) · About (Add to
   Home Screen, Version, Contact, Privacy, Licenses). **Connect:** board picture, large title, the
-  site as a segmented control, the username field, Continue at the foot.
+  site as a segmented control, the username field, Continue at the foot; the title is "Chess by me"
+  the first time and "Lichess account" (or Chess.com) from Settings, whose button is Change account.
 - **Study:** the Next puzzle card on top (small board, topic · date, "Find a better move for
-  White", the game it came from, Start), then the topic list as Settings rows (icon, name, short
-  line, count, chevron; a topic with "None yet" is not tappable). **A puzzle:** the result card
+  White", the game it came from, Start), then the topic list as one-line Settings rows (icon, name,
+  the count or "None yet" / "All solved" at the right, chevron; a topic with "None yet" is not
+  tappable). **A puzzle:** the result card
   above the board, the board at the review's size, Show answer / Try again / Next puzzle. **The
   move field** (R3, `MoveField`): a field like Board's search field, 48 high, `--r-control`, the
   move in monospace; a move typed in SAN or UCI and Enter plays it as a drag would. Under the

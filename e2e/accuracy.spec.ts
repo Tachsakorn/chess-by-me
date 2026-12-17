@@ -12,7 +12,7 @@ const PGN_PATH = '/src/data/pgn.ts';
  * dash on the review screen, in My Games and on Home's Continue card; the side that moved keeps
  * its number.
  */
-test('accuracy - a dash for the side that made no move, on the review screen and in My Games › Others', async ({
+test('accuracy - a dash for the side that made no move, on the review screen and in Games › Opened', async ({
   page,
 }) => {
   await seed(page, '/search');
@@ -26,14 +26,18 @@ test('accuracy - a dash for the side that made no move, on the review screen and
 
   // Review screen, Summary tab.
   await page.getByRole('tab', { name: 'Summary' }).click();
-  const white = page.getByText('Mover accuracy').locator('xpath=following-sibling::p[1]');
-  const black = page.getByText('Resigner accuracy').locator('xpath=following-sibling::p[1]');
+  // One line (UX review 2026-12-11): "Accuracy  Mover 91.2  Resigner —".
+  const summary = page.locator('#review-panel');
+  const white = summary.getByText('Mover', { exact: true }).locator('xpath=following-sibling::span[1]');
+  const black = summary
+    .getByText('Resigner', { exact: true })
+    .locator('xpath=following-sibling::span[1]');
   await expect(white).toHaveText(/^\d+\.\d$/, { timeout: 60_000 });
   await expect(black).toHaveText('—');
 
-  // My Games › Others: both accuracies of a game of other players.
+  // Games › Opened: both accuracies of a game of other players.
   await page.goto('/games');
-  await page.getByRole('tab', { name: 'Others' }).click();
+  await page.getByRole('tab', { name: 'Opened' }).click();
   await expect(page.getByRole('link', { name: /Mover – Resigner/ })).toBeVisible();
   await expect(page.getByText(/^W \d+\.\d · B —$/)).toBeVisible();
 });
@@ -62,7 +66,10 @@ test("accuracy - a dash on Home's Continue card and in the account's games", asy
   await page.goto(`/review/${encodeURIComponent(id)}`);
   await page.getByRole('tab', { name: 'Summary' }).click();
   const accuracyOf = (name: string) =>
-    page.getByText(`${name} accuracy`).locator('xpath=following-sibling::p[1]');
+    page
+      .locator('#review-panel')
+      .getByText(name, { exact: true })
+      .locator('xpath=following-sibling::span[1]');
   await expect(accuracyOf('Mover')).toHaveText(/^\d+\.\d$/, { timeout: 60_000 });
   await expect(accuracyOf('ni5hu')).toHaveText('—');
 

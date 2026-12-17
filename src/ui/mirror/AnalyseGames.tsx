@@ -22,16 +22,24 @@ import {
   positionsOf,
   type Outcome,
 } from './analysePlan';
+import { TIER_MIN } from '@/analysis/mirror/profile';
 import { bindWakeLock } from './batchWakeLock';
+import { mirrorGames } from './setup';
 import { deviceIsPhoneOrTablet } from './device';
 import styles from './AnalyseGames.module.css';
+
+/** The profile's tiers in order, for the step after one. */
+const TIERS = ['rough', 'overall', 'phase', 'phase-clock'] as const;
 
 // The screen stays on during a batch on a phone or a tablet (owner, 2026-11-28).
 bindWakeLock();
 
 export function AnalyseGames({ account }: { account: ConnectedAccount }) {
   const t = useMessages().mirror.analyse;
-  const games = useApp((s) => s.games);
+  const all = useApp((s) => s.games);
+  const backfilled = useApp((s) => s.backfilled);
+  // Mirror's games: the older ones brought for Study are left out (R4 Task 9).
+  const games = useMemo(() => mirrorGames(all, backfilled), [all, backfilled]);
   const summaries = useApp((s) => s.summaries);
   const batch = useAnalyseBatch((s) => s.batch);
   const engines = useMemo(() => deviceEngineCount(), []);
@@ -73,6 +81,14 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
   );
   /** The button under the pointer or the keyboard focus; the caption tells its outcome. */
   const [selected, setSelected] = useState<number | null>(null);
+  // The analysed games the next step needs, said when even every game left cannot reach it
+  // ("Still a rough Mirror with all 3 games analyzed. The next step needs 10.", UX review
+  // 2026-12-11).
+  const needFor = (outcome: Outcome) => {
+    const nextTier = TIERS[TIERS.indexOf(outcome.tier) + 1];
+    const all = outcome.resulting === analysedNow + open.length;
+    return nextTier && nextTier !== 'rough' && all ? TIER_MIN[nextTier] : null;
+  };
   const tell = (outcome: Outcome) =>
     outcome.changes
       ? t.outcome(outcome.resulting, outcome.tier, false)
@@ -81,6 +97,7 @@ export function AnalyseGames({ account }: { account: ConnectedAccount }) {
           outcome.tier === 'rough',
           outcome.next,
           outcome.tier === 'phase-clock',
+          needFor(outcome),
         );
   const about = (seconds: number) => {
     const { hours, minutes } = friendlyDuration(seconds);

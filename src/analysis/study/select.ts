@@ -87,46 +87,56 @@ const rankOf = (timeClass: TimeClass | null): number =>
  * run of such moves); a low-time move takes no part in a run. Ordered: slow games first, newest game first, then by move.
  */
 export function findStudyPuzzles(sources: readonly StudySource[]): StudyPuzzle[] {
+  return orderStudyPuzzles(sources.flatMap(studyPuzzlesOf));
+}
+
+/**
+ * The puzzles of one game, as `findStudyPuzzles` finds them, in move order (R4 Task 5: kept per
+ * game in the Study index, so the hub does not read every analysis). None for older rules.
+ */
+export function studyPuzzlesOf({ game, analysis, userColor }: StudySource): StudyPuzzle[] {
+  if (analysis.rulesVersion !== RULES_VERSION) return [];
   const puzzles: StudyPuzzle[] = [];
-  for (const { game, analysis, userColor } of sources) {
-    if (analysis.rulesVersion !== RULES_VERSION) continue;
-    const lastBookPly = analysis.opening?.lastBookPly ?? 0;
-    const timeClass = game.timeControl?.timeClass ?? null;
-    // The owner's last move in this game that made a puzzle (kept or left out as the same idea),
-    // not on low time.
-    let previous: { ply: number; best: string | null } | null = null;
-    for (const review of analysis.moves) {
-      const label = review.category;
-      if (label !== 'miss' && label !== 'mistake' && label !== 'blunder') continue;
-      const move = game.moves[review.ply - 1];
-      const before = analysis.positions[review.ply - 1];
-      if (!move || !before || move.color !== userColor) continue;
-      const moverExpected = expectedPointsFor(before.score, move.color);
-      if (label !== 'miss' && moverExpected < STUDY_MIN_EXPECTED) continue;
-      const best = review.best?.uci ?? null;
-      // A move on low time is kept out of the course, so it neither starts nor continues a run:
-      // it never hides the owner's next move.
-      const lowTime = lowTimeBefore(game, review.ply);
-      const sameIdea =
-        !lowTime && previous?.ply === review.ply - 2 && best !== null && previous.best === best;
-      previous = lowTime ? null : { ply: review.ply, best };
-      if (sameIdea) continue;
-      puzzles.push({
-        id: `${game.id}#${review.ply}`,
-        gameId: game.id,
-        ply: review.ply,
-        color: move.color,
-        category:
-          label === 'miss' ? 'tactics' : studyPhase(move.fenBefore, review.ply, lastBookPly),
-        label,
-        moverExpected,
-        timeClass,
-        lowTime,
-        playedAt: game.playedAt,
-      });
-    }
+  const lastBookPly = analysis.opening?.lastBookPly ?? 0;
+  const timeClass = game.timeControl?.timeClass ?? null;
+  // The owner's last move in this game that made a puzzle (kept or left out as the same idea),
+  // not on low time.
+  let previous: { ply: number; best: string | null } | null = null;
+  for (const review of analysis.moves) {
+    const label = review.category;
+    if (label !== 'miss' && label !== 'mistake' && label !== 'blunder') continue;
+    const move = game.moves[review.ply - 1];
+    const before = analysis.positions[review.ply - 1];
+    if (!move || !before || move.color !== userColor) continue;
+    const moverExpected = expectedPointsFor(before.score, move.color);
+    if (label !== 'miss' && moverExpected < STUDY_MIN_EXPECTED) continue;
+    const best = review.best?.uci ?? null;
+    // A move on low time is kept out of the course, so it neither starts nor continues a run:
+    // it never hides the owner's next move.
+    const lowTime = lowTimeBefore(game, review.ply);
+    const sameIdea =
+      !lowTime && previous?.ply === review.ply - 2 && best !== null && previous.best === best;
+    previous = lowTime ? null : { ply: review.ply, best };
+    if (sameIdea) continue;
+    puzzles.push({
+      id: `${game.id}#${review.ply}`,
+      gameId: game.id,
+      ply: review.ply,
+      color: move.color,
+      category: label === 'miss' ? 'tactics' : studyPhase(move.fenBefore, review.ply, lastBookPly),
+      label,
+      moverExpected,
+      timeClass,
+      lowTime,
+      playedAt: game.playedAt,
+    });
   }
-  return puzzles.sort(
+  return puzzles;
+}
+
+/** Slow games first, newest game first, then by move; a new list, the one given is not changed. */
+export function orderStudyPuzzles(puzzles: readonly StudyPuzzle[]): StudyPuzzle[] {
+  return [...puzzles].sort(
     (a, b) =>
       rankOf(a.timeClass) - rankOf(b.timeClass) ||
       newestFirst(a.playedAt, b.playedAt) ||

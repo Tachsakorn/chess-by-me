@@ -53,6 +53,15 @@
   background: var(--bg);
   box-shadow: var(--group-edge);
 }
+/* Facts one per line in a text box, a small gap between them (Privacy, 2026-12-11). */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lines p {
+  margin: 0;
+}
 /* Numbered steps in a text box (Add to Home Screen, 1.2). */
 .steps {
   margin: 0;

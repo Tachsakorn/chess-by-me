@@ -23,8 +23,8 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await seed(page, REVIEW, 'LAGvRNey', 16);
-    await tab(page, 'All Moves').click();
-    const table = page.getByRole('list', { name: 'All Moves' });
+    await tab(page, 'Moves').click();
+    const table = page.getByRole('list', { name: 'Moves' });
     // The arrow keys step through the game once the tabs no longer have the focus.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     for (const ply of [16, 40, 60, 84, 2]) {
@@ -58,7 +58,7 @@ for (const [width, height] of [
     const stepper = (await page
       .getByRole('navigation', { name: 'Step through the game' })
       .boundingBox())!;
-    for (const name of ['Move', 'Summary', 'All Moves']) {
+    for (const name of ['Move', 'Summary', 'Moves']) {
       await tab(page, name).click();
       // Measured once the new content has eased in (4px rise, useSwapMotion.ts).
       await page
@@ -80,8 +80,8 @@ test('review sheet - a tap near the edge of an All Moves row takes that row, not
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page, REVIEW, 'LAGvRNey', 16);
-  await tab(page, 'All Moves').click();
-  const table = page.getByRole('list', { name: 'All Moves' });
+  await tab(page, 'Moves').click();
+  const table = page.getByRole('list', { name: 'Moves' });
   // 3. d4 (ply 5), with the table at its top: its row's bottom edge and top edge, inside the row.
   const move = table.getByRole('button', { name: /^d4/ }).first();
   for (const edge of ['bottom', 'top'] as const) {

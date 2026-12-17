@@ -48,7 +48,7 @@ test('tap targets - a move in the iPad move table is 44px high', async ({ page }
   await page.setViewportSize({ width: 1180, height: 820 });
   await seed(page, '/review/lichess%3ALAGvRNey');
   const move = page
-    .getByRole('list', { name: 'All Moves' })
+    .getByRole('list', { name: 'Moves' })
     .getByRole('button', { name: /^Nf3/ })
     .first();
   expect(await hitHeight(move)).toBeGreaterThanOrEqual(44);

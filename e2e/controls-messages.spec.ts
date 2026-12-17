@@ -55,11 +55,11 @@ test('message controls - the error screen: Back to Home opens Home', async ({ pa
       }),
   );
   await page.goto('/review/pgn%3Abroken');
-  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "This page couldn't be shown" })).toBeVisible();
   await page.getByRole('link', { name: 'Back to Home' }).click();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "This page couldn't be shown" })).toHaveCount(0);
 });
 
 test('message controls - storage refused: Try again opens the app once storage is allowed', async ({
@@ -91,7 +91,7 @@ test('message controls - storage refused: Try again opens the app once storage i
   await again.click();
   await expect(title).toHaveCount(0);
   // Nothing is saved in this browser yet: the app starts at Connect.
-  await expect(page.getByRole('heading', { name: 'Connect your chess account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chess by me' })).toBeVisible();
 });
 
 test('message controls - the "couldn’t save" note: Close puts it away', async ({ page }) => {
@@ -157,7 +157,7 @@ test('message controls - a game address that cannot be loaded: Go to Search open
   // Not one of the saved games, and Lichess is out of reach.
   await page.goto('/lichess/Abcdefgh');
   await expect(page.getByRole('heading', { name: "This game couldn't be loaded" })).toBeVisible();
-  await page.getByRole('button', { name: 'Go to Search' }).click();
+  await page.getByRole('button', { name: 'Go to Board' }).click();
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Board' })).toBeVisible();
 });

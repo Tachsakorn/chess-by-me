@@ -3,7 +3,7 @@
  * the primary connected account (no rebuild here; Mirror setup does that), its Auto-adjust and the
  * games played against it. Null without an account or before a Mirror was ever built.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { parseAdjustment, windowOf } from '@/analysis/mirror/adjust';
 import { PROFILE_VERSION, type MirrorProfile } from '@/analysis/mirror/profile';
 import { local, ownerKey } from '@/data/local';
@@ -12,12 +12,15 @@ import { connectedAccounts } from '@/ui/model/accounts';
 import type { MirrorHomeFacts } from './homeLine';
 import { listMirrorGames } from './mirrorGames';
 import { useMirrorAdjust } from './mirrorAdjust';
-import { bucketOfChoice, defaultTimeChoice } from './setup';
+import { bucketOfChoice, defaultTimeChoice, mirrorGames } from './setup';
 
 export function useMirrorHomeFacts(): MirrorHomeFacts | null {
   const accounts = useApp((s) => s.accounts);
   const account = connectedAccounts(accounts)[0] ?? null;
-  const games = useApp((s) => s.games);
+  const all = useApp((s) => s.games);
+  const backfilled = useApp((s) => s.backfilled);
+  // Mirror's games: the older ones brought for Study are left out (R4 Task 9).
+  const games = useMemo(() => mirrorGames(all, backfilled), [all, backfilled]);
   const owner = account ? ownerKey(account.source, account.username) : null;
   const source = account?.source ?? null;
   // Read again when an adjustment moves in this tab (after a Serious game).

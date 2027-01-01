@@ -65,6 +65,8 @@ test.describe('1280x820', () => {
     // The keyboard: one step back from Home is the icon, with its ring; Enter opens Home.
     await rail(page).getByRole('link', { name: 'Games' }).click();
     await expect(page).toHaveURL(/\/games$/);
+    // The address changes first; the screen that follows takes focus to its heading.
+    await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeFocused();
     await rail(page).getByRole('link', { name: 'Home' }).focus();
     await page.keyboard.press('Shift+Tab');
     await expect(icon).toBeFocused();
@@ -119,7 +121,7 @@ test.describe('1280x820', () => {
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('button', { name: 'Next move' })).toBeDisabled();
     await page.keyboard.press('Home');
-    await expect(page.getByRole('button', { name: 'Previous move' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Back one move' })).toBeDisabled();
 
     await page.keyboard.press('?');
     const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
@@ -128,7 +130,7 @@ test.describe('1280x820', () => {
     await expect(help.getByLabel('Right arrow')).toBeVisible();
     // While the list is open the keys are its own: j does not step the board behind it.
     await page.keyboard.press('j');
-    await expect(page.getByRole('button', { name: 'Previous move' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Back one move' })).toBeDisabled();
     await page.keyboard.press('Escape');
     await expect(help).toBeHidden();
     await page.keyboard.press('j');
@@ -140,11 +142,11 @@ test.describe('1280x820', () => {
     await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('ArrowUp');
-    await expect(page.getByRole('button', { name: 'Previous move' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Back one move' })).toBeDisabled();
     await page.keyboard.press('j');
     await page.keyboard.press('n');
     await page.keyboard.press('k');
-    await expect(page.getByRole('button', { name: 'Previous move' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Back one move' })).toBeEnabled();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('button', { name: 'Next move' })).toBeDisabled();
     await page.keyboard.press('?');

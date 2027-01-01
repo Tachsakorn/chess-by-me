@@ -11,4 +11,5 @@ screensAt('desktop', [
   'Privacy',
   'Home Screen guide',
   'Connect',
+  'Welcome',
 ]);

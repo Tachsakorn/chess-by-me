@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seed, choose, standInPower } from './support';
+import { seed, choose, standInPower, usePhoneFont } from './support';
 
 /** The Settings screen. The app is English only (owner, 2026-11-27). */
 
@@ -151,7 +151,7 @@ async function workingThenSettings(page: Page): Promise<void> {
   await expect
     .poll(async () => (await backgroundState(page))?.fileReady, { timeout: ENGINE })
     .toBe(true);
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 }
@@ -306,7 +306,7 @@ test('settings - background line: paused while Data Saver is on', async ({ page 
 /**
  * No row of Settings is cut (owner, 2026-12-16): every text that hides what overflows shows whole
  * at 320, 375 and 390 px, in light and dark, with an account connected. A switch's label may take
- * a second line (320); it must stay clear of the switch.
+ * a second line (320); it must stay clear of the switch. In a phone's font (usePhoneFont).
  */
 for (const width of [320, 375, 390]) {
   for (const scheme of ['light', 'dark'] as const) {
@@ -318,6 +318,7 @@ for (const width of [320, 375, 390]) {
       await page.reload();
       await expect(backgroundSwitch(page)).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      await usePhoneFont(page);
       const cut = await page.evaluate(() =>
         [...document.querySelectorAll('main *')]
           .filter((el) => {

@@ -155,6 +155,8 @@
    Inter 600 at about 9.5px on a 350px board, growing with it. Files in the bottom right corner of
    the bottom row's squares, ranks in the top left corner of the left-hand file's squares. */
 .coords {
+  /* The landing page's board is a picture and shows none (owner, 2026-12-19). */
+  display: var(--board-coords, block);
   position: absolute;
   inset: 0;
   pointer-events: none;

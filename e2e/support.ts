@@ -33,6 +33,31 @@ export async function seed(
 }
 
 /**
+ * For the tests that ask whether words fit a phone: gives the open page a font a phone could have.
+ * Where one of the app's own named fonts (--font in tokens.css) is installed, as Segoe UI on the
+ * owner's PC, nothing changes. A bare Linux has none of them and falls back to whatever it has,
+ * often DejaVu Sans, about a quarter wider than any phone's font, so words that fit every phone
+ * are cut there. It gets Arial instead (Liberation Sans on Linux, the same widths), which is a
+ * little wider than Segoe UI, so the test is not easier for it. Call it again after a reload.
+ */
+export async function usePhoneFont(page: Page): Promise<void> {
+  const font = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d')!;
+    const width = (family: string) => {
+      context.font = `40px ${family}`;
+      return context.measureText('Open-source licenses, Game Review').width;
+    };
+    // Installed: the words are not as wide as in the fallback behind it, whichever that is.
+    const installed = (name: string) =>
+      ['monospace', 'serif'].every((back) => width(`'${name}', ${back}`) !== width(back));
+    if (['-apple-system', 'SF Pro Text', 'Segoe UI', 'Roboto'].some(installed)) return 'own';
+    return installed('Arial') ? 'Arial' : 'none';
+  });
+  expect(font, 'a phone-like font is installed (on Linux: fonts-liberation)').not.toBe('none');
+  if (font !== 'own') await page.addStyleTag({ content: `:root { --font: ${font} !important }` });
+}
+
+/**
  * Collects the requests the page sends to any site other than the app's own (the config's
  * baseURL, so the suite also runs on another port).
  */
@@ -121,3 +146,67 @@ export function setPower(
     (window as unknown as { __power: { set(v: unknown): void } }).__power.set(value);
   }, change);
 }
+
+/** One thing the page did: an animation started, ended or was started by a script, or a dialog closed. */
+export interface Motion {
+  what: 'start' | 'end' | 'script' | 'close';
+  /** The CSS animation's name ('' for a script's and for a close). */
+  name: string;
+  tag: string;
+  id: string;
+  text: string;
+  /** When a starting animation ends, in ms after its start (its delay and duration). */
+  ends: number;
+  /** Whether the element had chessground's `anim` class (a piece sliding between squares). */
+  sliding: boolean;
+  /** Whether the element was on a board marked as arriving. */
+  arriving: boolean;
+}
+
+/**
+ * Writes down every animation as the page runs it. Call it before the page opens, then read the
+ * list with `motions`. A sheet rises in a quarter of a second: a test that asks the page what is
+ * moving right now (getAnimations) finds nothing when the computer is slow to ask, although the
+ * sheet did rise. The list keeps what happened, however late it is read.
+ */
+export async function recordMotion(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen: unknown[] = [];
+    (window as unknown as { motionSeen: unknown[] }).motionSeen = seen;
+    const note = (what: string, element: Element, name: string) => {
+      const animation = element
+        .getAnimations()
+        .find((one) => (one as CSSAnimation).animationName === name);
+      const timing = animation?.effect?.getComputedTiming();
+      seen.push({
+        what,
+        name,
+        tag: element.tagName.toLowerCase(),
+        id: element.id,
+        text: (element.textContent ?? '').slice(0, 60),
+        ends: timing ? Number(timing.delay) + Number(timing.duration) : 0,
+        sliding: element.classList.contains('anim'),
+        arriving: element.closest('[data-arriving]') !== null,
+      });
+    };
+    const listen = (event: string, what: string) =>
+      document.addEventListener(
+        event,
+        (e) => note(what, e.target as Element, (e as AnimationEvent).animationName ?? ''),
+        true,
+      );
+    listen('animationstart', 'start');
+    listen('animationend', 'end');
+    listen('close', 'close');
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...given) {
+      const animation = animate.apply(this, given);
+      if (animation.playState === 'running') note('script', this, '');
+      return animation;
+    };
+  });
+}
+
+/** What `recordMotion` has written down since the page opened, oldest first. */
+export const motions = (page: Page): Promise<Motion[]> =>
+  page.evaluate(() => (window as unknown as { motionSeen: Motion[] }).motionSeen);

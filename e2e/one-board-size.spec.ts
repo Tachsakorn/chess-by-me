@@ -4,7 +4,7 @@ import { seed } from './support';
 /**
  * One board size (owner, 2026-11-30, U5.1; src/styles/board.css): whatever the screen and the mode,
  * the board is the same size and in the same place, as on chess.com. The review sets it: 390x844
- * 360, iPhone SE 296, 375x812 344, 430x932 400, iPad as the review's; with the side rail (U7)
+ * 360, iPhone SE 296, 375x812 344, 430x932 400, 402x774 336, iPad as the review's; with the side rail (U7)
  * iPad on its side 648, the 1280x820 desktop drawing 688.
  */
 const REVIEW = `/review/${encodeURIComponent('lichess:LAGvRNey')}`;
@@ -21,6 +21,8 @@ for (const [width, height, side, phone] of [
   [375, 667, 296, true],
   [375, 812, 344, true],
   [430, 932, 400, true],
+  // An iPhone in Safari (owner, 2027-01-01): the height limits the board here.
+  [402, 774, 336, true],
   [820, 1180, 608, false],
   // From 1024px wide the side rail takes 88px and the right column 360-420 (U7).
   [1180, 820, 648, false],

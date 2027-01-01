@@ -7,6 +7,7 @@ import { BackButton } from '@/ui/components/BackButton';
 import { ConfirmSheet } from '@/ui/components/ConfirmSheet';
 import { Group, Row } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './SettingsScreen.module.css';
 
@@ -33,6 +34,7 @@ function withBackfill(section: PrivacyText['sections'][number], text: PrivacyTex
 export function PrivacyScreen() {
   const messages = useMessages();
   const text = messages.privacy;
+  usePageTitle(text.title);
   const t = messages.settings;
   const navigate = useNavigate();
   const [clearing, setClearing] = useState(false);
@@ -103,7 +105,7 @@ export function PrivacyScreen() {
           <h2 className={styles.textTitle}>{text.contactTitle}</h2>
           <p className={`${styles.textBox} t-body`}>
             {text.contactBody}{' '}
-            <a className={styles.mail} href={`mailto:${CONTACT_EMAIL}`}>
+            <a className={`${styles.mail} tap-area`} href={`mailto:${CONTACT_EMAIL}`}>
               {CONTACT_EMAIL}
             </a>
           </p>

@@ -16,6 +16,7 @@ import { SettingsScreen } from '@/ui/screens/settings/SettingsScreen';
 import { RailLayout } from '@/ui/components/SideRail';
 import { StudyPuzzleScreen } from '@/ui/study/StudyPuzzleScreen';
 import { StudyScreen } from '@/ui/study/StudyScreen';
+import { WelcomeScreen } from '@/ui/screens/welcome/WelcomeScreen';
 import { ErrorScreen } from './ErrorScreen';
 import { RequireAccount } from './RequireAccount';
 
@@ -51,6 +52,8 @@ const screens: RouteObject[] = [
   { path: '/settings/privacy', element: <PrivacyScreen /> },
   { path: '/settings/home-screen', element: <HomeScreenGuide /> },
   { path: '/connect', element: <ConnectScreen /> },
+  // The landing page (owner, 2026-12-19): a first visit without an account opens here.
+  { path: '/welcome', element: <WelcomeScreen /> },
   // Short game addresses (1.2): chessby.me/lichess/<id>, /chesscom/<id>, /chesscom/daily/<id>.
   { path: '/lichess/:id', element: <OpenGameScreen /> },
   { path: '/chesscom/:id', element: <OpenGameScreen /> },

@@ -179,9 +179,22 @@ test.describe('analysis board, phone', () => {
     await expect(page.getByText(/^(The position is equal|White is|Black is)/)).toBeVisible();
 
     // Read out as shown, after "Play": "Play +0.4 1. e4 Best e5 Nf3 …".
-    const first = await cards.first().ariaSnapshot();
-    const san = first.match(/"Play \S+ 1\. (\S+) /)![1]!;
+    expect(await cards.first().ariaSnapshot()).toMatch(/"Play \S+ 1\. \S+ Best /);
+    // The engine is still thinking and may put another move first at any moment, so the card is
+    // read as the tap lands on it, not before.
+    await page.evaluate(() => {
+      document.addEventListener(
+        'click',
+        (event) => {
+          const card = (event.target as Element).closest('button');
+          (window as unknown as { tapped?: string }).tapped = card?.innerText;
+        },
+        { capture: true, once: true },
+      );
+    });
     await cards.first().click();
+    const tapped = await page.evaluate(() => (window as unknown as { tapped?: string }).tapped);
+    const san = tapped!.match(/1\. (\S+)/)![1]!;
     await expect.poll(() => movesInAddress(page)).toMatch(/^[a-h][1-8][a-h][1-8]$/);
     await expect(page.getByText('Black to move')).toBeVisible();
     // The board says the move it now shows.

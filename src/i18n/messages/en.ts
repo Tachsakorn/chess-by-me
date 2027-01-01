@@ -14,6 +14,18 @@ export const en = {
   app: {
     name: 'Chess by me',
   },
+  /** The browser tab's name of each screen; most use the screen's own title. */
+  pageTitles: {
+    /** The landing page: the site's own title, the same words as index.html. */
+    site: 'Chess by me: free, unlimited chess game review',
+    page: (name: string) => `${name} · Chess by me`,
+    /** "ni5hu – EricRosen · Game Review" */
+    review: (players: string) => `${players} · Game Review`,
+    mirrorGame: 'Mirror game',
+    /** "Opening puzzle · Study" */
+    puzzle: (topic: string) => `${topic} puzzle · Study`,
+    connect: 'Connect your account',
+  },
   sites: siteNames,
   /** Never translated. */
   timeClass: {
@@ -311,7 +323,8 @@ export const en = {
     /** The words after the move in that line (" is inaccurate"): on a narrow card they are the
      *  part that shortens, never the move. isCategory = the move + these words. */
     afterMove: (category: MoveCategory) => ` is ${cardPhrase[category]}`,
-    /** The foot of the review on a phone (Walnut + Forest, 2026-12-01). */
+    /** The words of the step bar (Review, the analysis board), under its icons and on Next; their
+     *  spoken names are `showLabel`, `bestLabel` and `stepper`. */
     bar: {
       show: 'Show',
       showLabel: "Show the engine's best move",
@@ -321,6 +334,9 @@ export const en = {
        *  its tooltip, say why. */
       bestWaiting: 'Available when analysis finishes',
       flip: 'Flip',
+      start: 'Start',
+      end: 'End',
+      back: 'Back',
       next: 'Next',
     },
     /** Spoken: a move of the move strip, "12. e4" or "12... e5". */
@@ -336,8 +352,6 @@ export const en = {
     bookMove: 'Book move',
     start: 'Start of the game',
     startHint: 'Tap Next to step through the moves',
-    /** A wide screen has no Next word: its step bar has arrows. */
-    startHintWide: 'Use the arrows to step through the moves',
     analyzing: (n: number) => `Analyzing… ${n}%`,
     downloading: (n: number) => `Downloading the engine… ${n}%`,
     /** The engine's files are already on the device (1.1.1). */
@@ -366,6 +380,9 @@ export const en = {
     stepper: {
       label: 'Step through the game',
       start: 'Go to start',
+      /** Back in the bar: the word on the button is in its spoken name (owner, 2026-12-31). */
+      back: 'Back one move',
+      /** The move strip's own arrow. */
       previous: 'Previous move',
       next: 'Next move',
       end: 'Go to end',
@@ -809,6 +826,44 @@ export const en = {
       sound: 'Sound',
     },
   },
+  /**
+   * The landing page (/welcome, owner 2026-12-19): what a first visit sees before Connect. Every
+   * claim is one the app keeps; the board is a real, public-domain game, named.
+   */
+  welcome: {
+    /** The large title is the promise; the name is in the top bar (owner, 2026-12-19). No-break
+     *  spaces keep the thought's groups together, so it breaks only as "See where / every game /
+     *  was won and lost." or "See where every game / was won and lost." */
+    title: 'See where every\u00a0game was\u00a0won and\u00a0lost.',
+    promise: 'Free, unlimited game review for Lichess and Chess.com, right in your browser.',
+    start: 'Review my games',
+    pasteInstead: 'Paste a PGN instead',
+    /** The top bar's link on the right (owner, 2026-12-19); it goes where Review my games goes. */
+    openApp: 'Open the app',
+    /** Three short feature lines (owner, 2026-12-19, worded so each says only what v1.9.0 does:
+     *  the review has no per-game rating and no coach-style notes). */
+    featuresLabel: 'What the review gives you',
+    features: {
+      marks: {
+        lead: 'Every move marked',
+        line: 'Brilliant to Blunder, with the better move where there was one.',
+      },
+      accuracy: {
+        lead: 'Accuracy and turning points',
+        line: 'How well each side played, and where the game turned.',
+      },
+      privacy: {
+        lead: 'Private',
+        line: 'The engine runs in your browser. Your games stay on your device.',
+      },
+    },
+    /** The quiet line pinned to the foot of the first screen. */
+    footer: 'No account needed · Your games stay on your device',
+    /** The board's name for screen readers (the caption is gone, owner 2026-12-19): the game, who
+     *  played and where. Its moves are not read out. */
+    boardLabel:
+      'Animated board: the Opera Game, Paul Morphy against Duke Karl of Brunswick and Count Isouard, Paris 1858',
+  },
   connect: {
     /** The first launch (UX review 2026-12-11): the first screen says what the app is. */
     title: 'Chess by me',
@@ -1024,6 +1079,8 @@ export const en = {
     thinking: 'Thinking',
     bookMove: 'From your book',
     movesLabel: 'Moves',
+    /** Spoken name of the bar under the board. */
+    toolbar: 'Game actions',
     resign: 'Resign',
     offerDraw: 'Offer draw',
     takeBack: 'Take back',
@@ -1031,6 +1088,8 @@ export const en = {
     resignConfirm: 'Resign',
     cancel: 'Cancel',
     drawDeclined: 'Draw declined',
+    /** Spoken after the bot's move, which only the board shows. */
+    botPlayed: (name: string, san: string) => `${name} played ${san}.`,
     /** The end of the game. */
     won: 'You won',
     lost: 'You lost',

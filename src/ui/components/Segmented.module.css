@@ -6,7 +6,8 @@
  */
 .track {
   display: grid;
-  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  /* equal, but never narrower than its word: "Random" at 320 takes a little from the others */
+  grid-template-columns: repeat(var(--count), minmax(min-content, 1fr));
   gap: 2px;
   padding: 2px;
   border-radius: var(--r-control);
@@ -25,6 +26,7 @@
   position: relative;
   min-width: 0;
   height: 100%;
+  padding: 0 4px;
   border-radius: calc(var(--r-control) - 2px);
   color: var(--text-2);
   font-weight: 500;

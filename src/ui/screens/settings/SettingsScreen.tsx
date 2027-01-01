@@ -20,6 +20,7 @@ import { BackButton } from '@/ui/components/BackButton';
 import { ChoiceList } from '@/ui/components/ChoiceList';
 import { Group, Row, SwitchRow } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { setSoundEnabled, soundEnabled } from '@/ui/sound/player';
 import { backgroundLine } from './backgroundStatus';
@@ -31,6 +32,7 @@ import styles from './SettingsScreen.module.css';
  *  (owner, 2026-11-16). */
 export function SettingsScreen() {
   const text = useMessages();
+  usePageTitle(text.settings.title);
   const accounts = useApp((s) => s.accounts);
   const [sound, setSound] = useState(soundEnabled);
   const [depth, setDepth] = useState(readDepth);

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { Chess } from 'chess.js';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchGameByLink, findGameLink, openPasted, parseGameLink, searchPlayers } from './lookup';
-import { MAX_PGN_CHARS } from './pgn';
+import { MAX_PGN_CHARS, PREVIEW_GAMES } from './pgn';
 
 const recorded = readFileSync(
   fileURLToPath(new URL('./__fixtures__/lichess-user.ndjson', import.meta.url)),
@@ -236,16 +237,21 @@ describe('openPasted', () => {
   });
 
   // Security audit 2026-11-29, S-02: a shared database opens its first game without reading all.
-  it('opens the first game of a large PGN quickly', async () => {
+  it('opens the first game of a large PGN reading no further than the preview', async () => {
     const { doFetch } = spyFetch();
     // As many copies of a real game as fit under the limit.
     const copies = Math.floor(MAX_PGN_CHARS / (line.pgn.length + 2)) - 1;
     const text = Array.from({ length: copies }, () => line.pgn).join('\n\n');
     expect(copies).toBeGreaterThan(100);
-    const start = performance.now();
-    const result = await openPasted(text, { fetch: doFetch });
-    expect(performance.now() - start).toBeLessThan(1500);
-    expect(result.kind).toBe('game');
+    // Counted, not timed: a busy machine took longer than any limit worth setting.
+    const read = vi.spyOn(Chess.prototype, 'loadPgn');
+    try {
+      const result = await openPasted(text, { fetch: doFetch });
+      expect(result.kind).toBe('game');
+      expect(read.mock.calls.length).toBeLessThanOrEqual(PREVIEW_GAMES);
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it('fetches a Lichess game link from Lichess only', async () => {

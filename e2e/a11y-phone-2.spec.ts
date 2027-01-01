@@ -11,4 +11,5 @@ screensAt('phone', [
   'Privacy',
   'Home Screen guide',
   'Connect',
+  'Welcome',
 ]);

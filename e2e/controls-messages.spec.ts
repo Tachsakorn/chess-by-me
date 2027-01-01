@@ -90,8 +90,11 @@ test('message controls - storage refused: Try again opens the app once storage i
   });
   await again.click();
   await expect(title).toHaveCount(0);
-  // Nothing is saved in this browser yet: the app starts at Connect.
-  await expect(page.getByRole('heading', { name: 'Chess by me' })).toBeVisible();
+  // Nothing is saved in this browser yet: the app starts at the landing page (2026-12-19).
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'See where every game was won and lost.' }),
+  ).toBeVisible();
 });
 
 test('message controls - the "couldn’t save" note: Close puts it away', async ({ page }) => {

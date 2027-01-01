@@ -5,7 +5,7 @@ import { useMessages } from '@/ui/i18n/LanguageContext';
 import type { AnalysisState } from './analysisState';
 import { bookRange, listBadge } from './badge';
 import { ListBadge } from './ReviewPanels';
-import { HoldButton } from './Stepper';
+import { HoldButton } from '@/ui/components/HoldButton';
 import { centredScroll, plyAtCentre, type StripItem } from './stripCentre';
 import styles from './MoveStrip.module.css';
 
@@ -159,8 +159,10 @@ export function MoveStrip({ game, state, ply, onGoTo, steps }: MoveStripProps) {
                 className={`${styles.move}${on ? ` ${styles.on}` : ''}`}
                 onClick={() => onGoTo(at)}
               >
-                {badge && <ListBadge badge={badge} />}
-                {move.san}
+                <span className={styles.chip}>
+                  {badge && <ListBadge badge={badge} />}
+                  {move.san}
+                </span>
               </button>
             </li>
           );

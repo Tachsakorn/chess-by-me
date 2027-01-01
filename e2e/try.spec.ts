@@ -285,10 +285,14 @@ test('try - Escape closes the piece list at once, and after a click beside the b
       observer.disconnect();
       const target = document.activeElement ?? document.body;
       target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.body.dataset.escaped = 'yes';
     });
     observer.observe(document.body, { childList: true, subtree: true });
   });
   await drag(page, 'h7', 'h8');
+  // The list opens a moment after the drop (chessground's timer), later still on a busy machine:
+  // "no list" says nothing until it has been there, and the next drag would run into it.
+  await expect(page.locator('body')).toHaveAttribute('data-escaped', 'yes');
   await expect(picker).toHaveCount(0);
   await expect(page.getByText(/Your line/)).toHaveCount(0);
 

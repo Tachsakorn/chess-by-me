@@ -41,7 +41,7 @@
   --accent-tint: #dce7f0;
   /* a fill one step deeper than the tint, with no words on it */
   --accent-tint-2: #c9d7e5;
-  /* The edge colour of a card, a field, the tab bar and the stepper (1.39:1 on --ground, decorative
+  /* The edge colour of a card, a field and the tab bar (1.39:1 on --ground, decorative
      like the hairline). Flat cards (owner, 2026-12-01): a card's edge is 1.5px all round in this
      colour; only buttons keep a thick bottom edge (the deep accent under a primary button). */
   --ledge: #d1d1d6;
@@ -223,9 +223,12 @@
      until 2026-12-01: the owner found the last card and Play Mirror too close to the bar) */
   /* 24 clear above the floating bar at the end of a list (16 until 2026-12-06) */
   --float-clearance: calc(var(--tabbar-height) + var(--float-bottom) + 24px);
-  --stepper-clearance: calc(var(--stepper-height) + var(--float-bottom) + var(--stepper-gap));
-  /* between the end of the review panel and the stepper: 12, 10 on a short screen (v6) */
-  --stepper-gap: 12px;
+  /* the bottom bar of every screen with a board (owner, 2026-12-31, ActionBar.module.css): its
+     height, the least room over it (4 on a short screen), and its side margin, the app's gutter
+     also where a screen has a gutter of its own (Analysis) */
+  --bar-height: 56px;
+  --bar-gap: 8px;
+  --bar-side: 20px;
   --hairline-width: 1.5px;
   --hairline-thick: var(--hairline-width) solid var(--hairline-color);
 
@@ -234,7 +237,7 @@
   --r-card: 16px;
   --r-board: 12px;
   --r-thumb-sm: 8px;
-  /* round ends: the two floating capsules, the selected tab of the tab bar, the stepper's buttons,
+  /* round ends: the tab bar and its selected tab,
      and the pills not yet moved to --r-control (half their height, whatever it is) */
   --r-pill: 999px;
   /* the small icon tiles of Search's actions */
@@ -278,12 +281,7 @@
   /* a small control that must read as a button on the ground (Home's account circle) */
   --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.12);
   --shadow-callout: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.28);
-  /* the two floating capsules (v6, flat 2026-12-01): the tab bar and the move stepper, solid white,
-     a 1.5px --ledge edge all round, no shadow. The tab bar is 70 high with 58 items; the stepper
-     72 with a 60 accent next button. On a screen under 760px tall the stepper is 66 with a 56
-     next button, and the panel ends 10 above it instead of 12: at 72, or at 66 alone, the board of
-     a 375x667 phone would lose a row of 8px (the review board's FIXED counts both; the v6
-     addendum's height budget: the board never gets smaller). */
+  /* the floating capsule of the tab bar (v6, flat 2026-12-01): 70 high with 58 items */
   /* direction C (2026-12-05): the tab bar's frosted glass (iOS 26), its shadow lifting it off
      the page; text on it stays --text, which reads on any page colour under 72% white */
   --glass-bg: rgba(255, 255, 255, 0.72);
@@ -291,11 +289,8 @@
   --shadow-glass: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tabbar-height: 70px;
   --tabbar-item: 58px;
-  --stepper-height: 72px;
-  --stepper-next: 60px;
   --float-inset: 5px;
-  /* the side margin of the tab bar capsule (14 as drawn); the stepper keeps --gutter, so its
-     edges line up with the analysis board's */
+  /* the side margin of the tab bar capsule (14 as drawn) */
   --tabbar-side: 14px;
   /* the side rail of a big screen, 1024px wide and more (U7, SideRail.module.css) */
   --rail-width: 88px;
@@ -348,12 +343,10 @@
   --sheet-slide: 250ms ease-out;
 }
 
-/* v6: a shorter stepper on a short screen, so the board keeps its size (see --stepper-height). */
+/* A short screen: a little less room over the bottom bar, so the board keeps its size. */
 @media (max-height: 759.98px) {
   :root {
-    --stepper-height: 66px;
-    --stepper-next: 56px;
-    --stepper-gap: 10px;
+    --bar-gap: 4px;
   }
 }
 

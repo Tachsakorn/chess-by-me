@@ -268,11 +268,13 @@ test('mirror - Analyse games: the engine file is fetched on the page, no engine 
 
 // Analyse games (owner, 2026-11-28): the seeded account has 3 games, 1 analysed, so the first
 // button over what is left reads "2 left" (owner Q1); the others are disabled. The real engine
-// analyses both games through the app's queue.
+// analyses both games through the app's queue, at depth 14 (a choice of Settings): this is about
+// the batch, and at 18 the first game alone took over 90 s on a slow computer (2026-12-31).
 test('mirror - Analyse games: a button, the progress with time left, then the result', async ({
   page,
 }) => {
   test.setTimeout(180_000);
+  await page.addInitScript(() => localStorage.setItem('cbm.depth', '14'));
   await seed(page, '/');
   await page
     .getByRole('navigation', { name: 'Main menu' })
@@ -290,9 +292,7 @@ test('mirror - Analyse games: a button, the progress with time left, then the re
   // it is the line under the row: 1 + 2 = 3, still rough.
   await expect(left).not.toContainText('Rough');
   await expect(
-    page.getByText(
-      'Still a rough Mirror with all 3 games analyzed. The next step needs 10.',
-    ),
+    page.getByText('Still a rough Mirror with all 3 games analyzed. The next step needs 10.'),
   ).toBeVisible();
 
   await left.click();
@@ -544,4 +544,30 @@ test('mirror - 320x568: "Play as" and "Mode" read in full; the segments give up 
   );
   expect(cut).toEqual([]);
   await expect(page.getByText('Play as', { exact: true })).toBeVisible();
+});
+
+// Accessibility round 1: "Random" filled its segment from edge to edge, so with a slightly wider
+// system font it was cut ("Rando…"). Measured as the word itself, with room on both sides.
+test('mirror - 320x568: every word of the segments stands clear of its edges', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seed(page, '/mirror');
+  await expect(page.getByRole('radio', { name: 'Random' })).toBeVisible();
+  const tight = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[aria-label="Play as"] [role=radio], [aria-label="Mode"] [role=radio]',
+      ),
+    ].flatMap((segment) => {
+      const words = document.createTreeWalker(segment, NodeFilter.SHOW_TEXT).nextNode()!;
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const word = range.getBoundingClientRect();
+      const box = segment.getBoundingClientRect();
+      const room = Math.min(word.left - box.left, box.right - word.right);
+      return room < 4 ? [`${segment.textContent}: ${room.toFixed(1)}`] : [];
+    }),
+  );
+  expect(tight).toEqual([]);
+  const row = page.getByRole('radiogroup', { name: 'Play as' });
+  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

@@ -9,8 +9,12 @@
  * most below its board), so the review's limit is the limit everywhere:
  *
  *   phone:  board = min(min(width, 640) − 2 × 10 − 10,  height − top − FIXED − bar bottom)
- *           FIXED = 44 header + 32 + 32 rows + 4 + 1 + 45 tabs + (panel − 4) + 12 + 72 bar = 366
- *           (334 under 760px tall: the panel and the step bar are smaller there)
+ *           FIXED = 398: everything the review draws above and below its board, the header and the
+ *           room over the bottom bar included (334 under 760px tall, where those are smaller).
+ *           It was 366 on a phone until 2027-01-01: between 760 and about 830px tall, where the
+ *           height limits the board, the move strip then lay over the bottom bar by up to 27px
+ *           (an iPhone in Safari). Where the width limits the board, as at 390x844, FIXED changes
+ *           nothing.
  *   wide:   board = min(height − top − bottom − 2 × 32,  width − 2 × 20 − side − 32 − 10)
  *           side = the 390px column at the right (less on a phone on its side, at least 280)
  *   big (1024px wide and more, U7): the 88px side rail on the left, the board in the middle, a
@@ -24,7 +28,7 @@
 :root {
   --board-eval-w: 10px;
   --board-row: 32px;
-  --board-fixed: 366px;
+  --board-fixed: 398px;
   --board-side: 390px;
   --board-fit: min(
     min(100vw, 640px) - 2 * 10px - var(--board-eval-w),
@@ -42,15 +46,6 @@
     --board-fixed: 334px;
     /* 37 + 24 + 28 on a short phone */
     --above-board: 89px;
-  }
-}
-/* A tablet held upright, 600-899px wide (2026-12-05): the review's card and step bar sit lower
-   than on a phone, so 366 left the move strip running into the step bar where the height is what
-   limits the board (768x1024 608 → 584, 893x1007 600 → 568). Where the width limits it, as at
-   820x1180 (608), nothing changes; under 600px wide, nothing changes. */
-@media (min-width: 600px) and (min-height: 760px) {
-  :root {
-    --board-fixed: 398px;
   }
 }
 /* Two columns (the board on the left): the same query as useWide.ts. */
@@ -89,5 +84,35 @@
 @supports (width: round(down, 100px, 8px)) {
   :root {
     --board-size: round(down, var(--board-fit), 8px);
+  }
+}
+
+/*
+ * The one exception (owner, 2026-12-19): the landing page's moving board (/welcome) is a picture
+ * beside the words, not a board to work on, so it has its own size. No other screen uses it; every
+ * working board keeps --board-size.
+ *   One column (a phone, an iPad upright): the column's width, at most 560: 344 at 390x844, 280 at
+ *   320x568, 560 at 820x1180.
+ *   Two columns (1024 wide and more): from the screen's height, 62% of it between 480 and 720, and
+ *   never closer than 200 to its full height (the top bar, the foot line and air): 496 at 1280x800,
+ *   552 at 1440x900, 664 at 1920x1080, 720 at 2560x1440. A narrow column shrinks it further
+ *   (WelcomeScreen.module.css).
+ */
+:root {
+  --welcome-board-size: min(560px, 100vw - 2 * var(--gutter));
+}
+@media (min-width: 1024px) {
+  :root {
+    --welcome-board-size: min(clamp(480px, 62dvh, 720px), 100dvh - 200px);
+  }
+}
+@supports (width: round(down, 100px, 8px)) {
+  :root {
+    --welcome-board-size: round(down, min(560px, 100vw - 2 * var(--gutter)), 8px);
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --welcome-board-size: round(down, min(clamp(480px, 62dvh, 720px), 100dvh - 200px), 8px);
+    }
   }
 }

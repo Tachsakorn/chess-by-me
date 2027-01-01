@@ -75,7 +75,7 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' })
 
 /** Leaves the Analysis board: Back goes Home when the board was the first page opened. */
 async function leaveBoard(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
 }
 
 /** Opens the Analysis board from the main menu (Board, then Search's Analysis board row). */

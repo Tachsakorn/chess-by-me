@@ -175,9 +175,7 @@ export function MovePanel({
           <p className={`${styles.line2} t-body tabular`}>{progress}</p>
         ) : (
           <>
-            <p className={`${styles.line3} t-body c-2`}>
-              {card ? text.review.startHint : text.review.startHintWide}
-            </p>
+            <p className={`${styles.line3} t-body c-2`}>{text.review.startHint}</p>
             {/* Analysed: the pieces can be moved (owner, 2026-11-16). */}
             <p className={`${styles.line3} t-body c-2`}>{text.review.tryLine.startHint}</p>
           </>

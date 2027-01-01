@@ -99,6 +99,15 @@ export const screens: { name: string; open: (page: Page) => Promise<void> }[] = 
       await page.locator('h1').first().waitFor();
     },
   },
+  {
+    // The landing page (2026-12-19): with reduced motion its board stands on 16. Qb8+.
+    name: 'Welcome',
+    open: async (page) => {
+      await page.goto('/welcome');
+      await page.locator('h1').first().waitFor();
+      await page.locator('[data-ply] cg-board').waitFor();
+    },
+  },
 ];
 
 export async function violations(page: Page): Promise<string[]> {

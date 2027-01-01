@@ -151,6 +151,21 @@ test('sync - a new Chess.com month with 50+ games: the end of the last month is 
   await expect.poll(() => owners(page), { timeout: 15_000 }).toEqual({ 'chesscom:testplayer': 80 });
 });
 
+/** Waits until the update in progress has ended and everything it read is stored. */
+async function updateEnded(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const MODULE = '/src/ui/app/appStore.ts';
+        const { useApp } = (await import(MODULE)) as {
+          useApp: { getState(): { refresh: string } };
+        };
+        return useApp.getState().refresh;
+      }),
+    )
+    .toBe('done');
+}
+
 test('sync - coming back to the app updates the games, at most every 5 minutes', async ({
   page,
 }) => {
@@ -162,6 +177,9 @@ test('sync - coming back to the app updates the games, at most every 5 minutes',
   const updates = () => seen.filter((search) => !search.includes('until=')).length;
   await seed(page, '/games');
   await expect.poll(updates).toBe(1);
+  // Only then is the clock moved: a request still on its way when the clock jumps a minute is given
+  // up by the app (15 seconds without an answer), and an unread back-fill is rightly asked again.
+  await updateEnded(page);
   const comeBack = () =>
     page.evaluate(() => {
       for (const state of ['hidden', 'visible']) {
@@ -178,6 +196,7 @@ test('sync - coming back to the app updates the games, at most every 5 minutes',
   await page.clock.fastForward('05:00');
   await comeBack();
   await expect.poll(updates).toBe(2);
+  await updateEnded(page);
   // The first back-fill found nothing older, so the second update does not ask again.
   expect(seen).toHaveLength(3);
 });
@@ -218,9 +237,7 @@ test('sync - a failed update shows the banner on Home, and Retry asks the site a
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('Showing saved data.');
   // The line above it keeps the account and what the change is measured against.
-  await expect(
-    page.getByText(/^Lichess · \S+ · change over the last 12 games$/),
-  ).toBeVisible();
+  await expect(page.getByText(/^Lichess · \S+ · change over the last 12 games$/)).toBeVisible();
   const before = asked.length;
   fail = false;
   await page.getByRole('button', { name: 'Try again to update Lichess' }).click();

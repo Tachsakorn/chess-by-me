@@ -25,11 +25,12 @@ import { reviewPath } from '@/ui/app/paths';
 import { dialogOpen, studyShortcutFor, typingInto, type StudyShortcut } from '@/ui/app/shortcuts';
 import { peekCurrentAnalysis } from '@/ui/app/savedAnalysis';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
+import { ActionBar } from '@/ui/components/ActionBar';
 import { BackButton } from '@/ui/components/BackButton';
-import { Icon } from '@/ui/components/Icon';
 import type { IconName } from '@/ui/components/icons';
 import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { stateFromAnalysis, type AnalysisState } from '@/ui/review/analysisState';
 import { badgeFor } from '@/ui/review/badge';
@@ -130,19 +131,18 @@ export function StudyPuzzleScreen() {
  */
 function PuzzleLoading({ puzzle }: { puzzle: StudyPuzzle | null }) {
   const messages = useMessages();
+  usePageTitle(
+    puzzle
+      ? messages.pageTitles.puzzle(messages.study.topicNames[puzzle.category])
+      : messages.study.title,
+  );
   const navigate = useNavigate();
   const wide = useWide();
   const header = (
     <header className={styles.header}>
       <BackButton onBack={() => void navigate('/study', { replace: true, viewTransition: true })} />
       <h1 className="t-nav-title">
-        {puzzle ? (
-          <>
-            {messages.study.topicNames[puzzle.category]}
-          </>
-        ) : (
-          messages.study.title
-        )}
+        {puzzle ? <>{messages.study.topicNames[puzzle.category]}</> : messages.study.title}
       </h1>
     </header>
   );
@@ -193,7 +193,8 @@ function PuzzleLoading({ puzzle }: { puzzle: StudyPuzzle | null }) {
  * The game move replayed (owner, 2026-12-07): the board's own slide, then the move held with its
  * badge, then the puzzle position again. With reduced motion there is no slide, only the hold.
  */
-/** A button of the toolbar: its icon, its short label under it, and its spoken name. */
+/** A button of the bottom bar: its icon and short label (the main one: only the label, on blue),
+ *  and its spoken name. */
 interface Tool {
   icon: IconName;
   label: string;
@@ -226,6 +227,7 @@ function PuzzleView({
   onResult(entry: StudyResult): void;
 }) {
   const messages = useMessages();
+  usePageTitle(messages.pageTitles.puzzle(messages.study.topicNames[puzzle.category]));
   const text = messages.study.puzzle;
   const navigate = useNavigate();
   const wide = useWide();
@@ -485,8 +487,8 @@ function PuzzleView({
     counter?: string;
     tools: Tool[];
   };
-  // The buttons of the toolbar under the board (owner, 2026-12-07): at most three, the main one
-  // of the moment (Try again, Play on, Next puzzle, Retry) filled with the accent.
+  // The buttons of the bottom bar (owner, 2026-12-07): at most three, the main one of the moment
+  // (Try again, Play on, Next puzzle, Retry) the blue one at the right.
   const hintTool = (run: () => void): Tool[] =>
     hintSquare ? [{ icon: 'bulb', label: text.hint, aria: text.hint, key: 'hint', run }] : [];
   const answerTool: Tool[] = bestUci
@@ -816,7 +818,7 @@ function PuzzleView({
   // belonged to. When focus was in the actions, it moves to the new set's main button (the first,
   // when none is main), also when the set comes a moment later (after the engine); never when the
   // reader has since moved on to something else (the board, Back, the game move).
-  const actionsRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLElement>(null);
   const focusInActions = useRef(false);
   useEffect(() => {
     const note = (event: Event) => {
@@ -860,29 +862,17 @@ function PuzzleView({
     </p>
   );
   const keysSheet = <ShortcutsHelp list="study" open={help} onClose={() => setHelp(false)} />;
+  const mainTool = card.tools.find((tool) => tool.primary);
   const actions = (
-    <nav
+    <ActionBar
       ref={actionsRef}
-      aria-label={text.toolbar}
-      className={styles.toolbar}
-      data-count={card.tools.length}
-    >
-      {card.tools.map((tool) => (
-        <button
-          key={tool.aria}
-          type="button"
-          aria-label={tool.aria}
-          data-primary={tool.primary ? '' : undefined}
-          className={`${styles.tool} pressable`}
-          onClick={tool.run}
-        >
-          <span className={`${styles.toolCircle} ${tool.primary ? styles.toolMain : ''}`}>
-            <Icon name={tool.icon} size={20} stroke={2.3} />
-          </span>
-          <span className={`${styles.toolLabel} t-tab c-2`}>{tool.label}</span>
-        </button>
-      ))}
-    </nav>
+      label={text.toolbar}
+      docked={wide}
+      tools={card.tools
+        .filter((tool) => !tool.primary)
+        .map(({ icon, label, aria, run }) => ({ icon, label, spoken: aria, onPress: run }))}
+      main={mainTool && { label: mainTool.label, spoken: mainTool.aria, onPress: mainTool.run }}
+    />
   );
 
   if (wide) {

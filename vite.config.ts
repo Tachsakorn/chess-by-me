@@ -104,6 +104,8 @@ export default defineConfig({
       'deploy/**/*.test.ts',
       // dev/: the pure maths of development pages (dev/bg-spike/measure.ts).
       'dev/**/*.test.ts',
+      // scripts/ci/: the summary of the full test run on GitHub.
+      'scripts/ci/**/*.test.ts',
     ],
     // The cburnett pieces are read from chessground's stylesheet with ?raw (src/ui/board/pieces.ts);
     // Vitest blanks stylesheets unless told to keep them.

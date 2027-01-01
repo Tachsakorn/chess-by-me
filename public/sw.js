@@ -11,6 +11,8 @@
  *   (A6-04).
  * - The engine (/engines/): its own cache, named after its files, kept across app builds: it is
  *   7 MB and changes only with Stockfish.
+ *   A first visit can download it before this worker controls the page, so it never passes here:
+ *   the page then hands its copy over (message 'keep-engine', src/analysis/browser.ts).
  * - A file is stored only when what came back is that kind of file: the server answers a missing
  *   file with the app's page, and that page must never be kept under a script's address (A3-03).
  * - Other sites (Lichess, Chess.com) are never cached: their answers go to the app as they are.
@@ -110,6 +112,15 @@ self.addEventListener('activate', (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+/** The engine file of a page this worker did not control yet when it downloaded it. */
+self.addEventListener('message', (event) => {
+  const { type, path, file } = event.data ?? {};
+  if (type !== 'keep-engine' || !(file instanceof Blob)) return;
+  if (typeof path !== 'string' || !path.startsWith('/engines/')) return;
+  const headers = { 'content-type': file.type, 'content-length': String(file.size) };
+  event.waitUntil(store(path, new Response(file, { headers })));
 });
 
 function cachedShell() {

@@ -12,6 +12,7 @@ import { ownerKey } from '@/data/local';
 import { useApp } from '@/ui/app/appStore';
 import { connectedAccounts } from '@/ui/model/accounts';
 import type { AccountSource } from '@/data/ratings';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { formatShortDate } from '@/ui/model/games';
 import { type TimeChoice } from './game';
@@ -136,6 +137,7 @@ function StatusCard({ source }: { source: MirrorSource }) {
 export function MirrorSetupScreen() {
   const text = useMessages();
   const t = text.mirror;
+  usePageTitle(t.title);
   const navigate = useNavigate();
   const source = useMirrorProfile();
   const [choices, setChoices] = useState(readChoices);

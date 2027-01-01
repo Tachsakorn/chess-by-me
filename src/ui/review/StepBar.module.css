@@ -1,0 +1,16 @@
+/* Best in the step bar: the Best badge (star) as on the board, 26px. */
+.star {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--q-best);
+  color: var(--badge-mark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.starIcon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}

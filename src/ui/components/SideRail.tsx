@@ -1,13 +1,15 @@
+import { useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
+import { useRouteFocus } from '@/ui/app/routeFocus';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { Icon } from './Icon';
 import { sectionOf } from './menuSection';
 import { TABS } from './TabBar';
 import styles from './SideRail.module.css';
 
-/** Screens with no menu on a phone and none on a big screen: before an account, and the pages
- *  that only open a link and move on. */
-const NO_RAIL = /^\/(connect|share|lichess\/|chesscom\/)/;
+/** Screens with no menu on a phone and none on a big screen: before an account (the landing page
+ *  and Connect), and the pages that only open a link and move on. */
+const NO_RAIL = /^\/(welcome|connect|share|lichess\/|chesscom\/)/;
 
 /**
  * The menu of a big screen (U7, 1024px wide and more): an 88px white rail on the left with the
@@ -55,9 +57,11 @@ export function SideRail() {
 /** Every screen, with room for the rail on its left where it has one (routes.tsx). */
 export function RailLayout() {
   const rail = !NO_RAIL.test(useLocation().pathname);
+  const screens = useRef<HTMLDivElement>(null);
+  useRouteFocus(screens);
   return (
     <>
-      <div className={rail ? styles.room : undefined}>
+      <div ref={screens} className={rail ? styles.room : undefined}>
         <Outlet />
       </div>
       <SideRail />

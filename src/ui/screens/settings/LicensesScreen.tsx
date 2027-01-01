@@ -1,6 +1,7 @@
 import { BackButton } from '@/ui/components/BackButton';
 import { Group, Row } from '@/ui/components/GroupedList';
 import { Page } from '@/ui/components/Page';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { SOURCE_CODE_URL } from '@/ui/app/config';
 import { LICENSES } from './licenses';
@@ -9,6 +10,7 @@ import styles from './SettingsScreen.module.css';
 /** Settings › Open-source licenses: package and licence, in the grey group of Settings. */
 export function LicensesScreen() {
   const text = useMessages().licenses;
+  usePageTitle(text.title);
   return (
     <Page
       mode="scrollWhenShort"

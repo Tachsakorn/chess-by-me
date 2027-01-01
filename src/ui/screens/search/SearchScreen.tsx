@@ -17,6 +17,7 @@ import { Page } from '@/ui/components/Page';
 import { SettingsButton } from '@/ui/components/SettingsButton';
 import { useApp } from '@/ui/app/appStore';
 import { TabBar } from '@/ui/components/TabBar';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
 import { MiniBoard } from '@/ui/board/MiniBoard';
@@ -58,6 +59,7 @@ export function SearchScreen() {
   const field = useRef<HTMLTextAreaElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'board' | 'find'>('board');
+  usePageTitle(mode === 'find' ? text.search.findPlayer : text.search.title);
   // A Chess.com link handed over by a short address or a share (1.2): shown in the field, and
   // either looked up as if typed, or (`ask`) straight at the name question.
   const handover = location.state as Partial<SearchHandover> | null;
@@ -308,16 +310,15 @@ export function SearchScreen() {
               <h2 id="review-any" className={styles.cardTitle}>
                 {text.search.reviewAny}
               </h2>
-              <div className={styles.pasteField}>
+              {/* The whole 48px field is the label: a tap beside the one line of text types too. */}
+              <label htmlFor="review-field" className={styles.pasteField}>
                 <Icon name="link" size={22} stroke={2.4} className={styles.fieldIcon} />
-                <label htmlFor="review-field" className="visually-hidden">
-                  {text.search.reviewField}
-                </label>
                 <textarea
                   ref={field}
                   id="review-field"
                   rows={1}
                   value={pasted}
+                  aria-label={text.search.reviewField}
                   placeholder={text.search.reviewPlaceholder}
                   spellCheck={false}
                   autoCapitalize="off"
@@ -343,7 +344,7 @@ export function SearchScreen() {
                     }
                   }}
                 />
-              </div>
+              </label>
               {shownError ? (
                 <p id="review-error" role="alert" className={`${styles.error} t-caption appear`}>
                   {shownError === 'unsupported'

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seed } from './support';
+import { motions, recordMotion, seed } from './support';
 
 /**
  * Home, direction C (2026-12-05): the large title, the account button, and the Continue group
@@ -146,13 +146,14 @@ test('home - links inside the screen cross the screens over too, and lists ease 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await recordMotion(page);
   await seed(page, '/');
   // The recent games and the graph animate as Home opens.
-  const running = await page.evaluate(() =>
-    document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? ''),
-  );
-  expect(running).toEqual(expect.arrayContaining(['list-in']));
-  expect(running.some((name) => name.includes('graph-draw'))).toBe(true);
+  for (const part of ['list-in', 'graph-draw']) {
+    await expect
+      .poll(async () => (await motions(page)).some((one) => one.name.includes(part)), part)
+      .toBe(true);
+  }
 
   // Continue review (a link inside Home, not the tab bar) starts a View Transition.
   await page.evaluate(() => {

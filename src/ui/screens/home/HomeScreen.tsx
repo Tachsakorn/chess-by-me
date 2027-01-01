@@ -10,6 +10,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { LargeTitle } from '@/ui/components/LargeTitle';
 import { TabBar } from '@/ui/components/TabBar';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   finalPosition,
@@ -38,6 +39,7 @@ import styles from './HomeScreen.module.css';
 
 export function HomeScreen() {
   const text = useMessages();
+  usePageTitle(text.home.title);
   const {
     accounts,
     games,

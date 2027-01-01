@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { MiniBoard } from '@/ui/board/MiniBoard';
 import styles from './MessageScreen.module.css';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
@@ -19,6 +20,7 @@ export function MessageScreen({
   /** None while something is under way (opening a game from its address, 1.2). */
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
+  usePageTitle(title);
   return (
     <main className={`${styles.page} stagger`}>
       <MiniBoard fen={START} lastMove={null} palette={DEFAULT_PALETTE} className={styles.board} />

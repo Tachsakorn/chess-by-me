@@ -120,9 +120,9 @@ for (const [width, height] of PHONES) {
     await page.locator('cg-board').waitFor();
     await expect(page.getByText('Getting the engine ready')).toHaveCount(0, { timeout: REPLY });
     await tap(page, 'e2', 'e4');
-    await expect(
-      page.getByRole('list', { name: 'Moves' }).getByRole('listitem'),
-    ).toHaveCount(2, { timeout: REPLY });
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('listitem')).toHaveCount(2, {
+      timeout: REPLY,
+    });
     await page.getByRole('button', { name: 'Resign' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Resign' }).click();
     await expect(page.getByRole('heading', { name: 'You lost' })).toBeVisible();
@@ -134,9 +134,11 @@ for (const [width, height] of PHONES) {
       await expect(button).toBeVisible();
       boxes.push((await button.boundingBox())!);
     }
-    // One row, left to right, every button whole on the screen.
+    // One row, left to right, every button whole on the screen. The blue button is as tall as the
+    // group its tools are in, so the row is one middle line.
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
     for (const box of boxes) {
-      expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(box) - middle(boxes[0]!))).toBeLessThanOrEqual(1);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       expect(box.y + box.height).toBeLessThanOrEqual(height);

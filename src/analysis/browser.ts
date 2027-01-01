@@ -48,6 +48,18 @@ async function storedOnDevice(url: string): Promise<boolean> {
   }
 }
 
+/**
+ * Hands the downloaded engine file to the service worker to keep, without downloading it twice.
+ * For a first visit: the worker only sees requests of pages it controls, and a visitor who reviews
+ * a game at once downloads the engine before that. Waits until there is a worker (in development
+ * there never is one).
+ */
+async function keepOnDevice(url: string, file: Blob): Promise<void> {
+  const { active } = await navigator.serviceWorker.ready;
+  const path = new URL(url, window.location.href).pathname;
+  active?.postMessage({ type: 'keep-engine', path, file });
+}
+
 /** The downloaded lite engine as a blob address: one download per session. */
 let liteWasm: Promise<string> | null = null;
 /** That download has finished this session. */
@@ -57,6 +69,8 @@ const watchers = new Set<Progress>();
 
 async function download(url: string): Promise<string> {
   const cached = await storedOnDevice(url);
+  // A service worker in control of the page stores the file itself as it passes (public/sw.js).
+  const passesWorker = Boolean(navigator.serviceWorker?.controller);
   const controller = new AbortController();
   let stall = setTimeout(() => controller.abort(), STALL_MS);
   try {
@@ -76,7 +90,9 @@ async function download(url: string): Promise<string> {
       loaded += value.byteLength;
       for (const watch of watchers) watch(loaded, total, cached);
     }
-    return URL.createObjectURL(new Blob(chunks as BlobPart[], { type: 'application/wasm' }));
+    const file = new Blob(chunks as BlobPart[], { type: 'application/wasm' });
+    if (!passesWorker && 'serviceWorker' in navigator) void keepOnDevice(url, file).catch(() => {});
+    return URL.createObjectURL(file);
   } catch (error) {
     if (controller.signal.aborted) {
       throw new Error(`no data for ${STALL_MS / 1000} seconds`, { cause: error });

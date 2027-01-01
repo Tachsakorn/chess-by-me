@@ -217,7 +217,8 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  /* 12 between two rows: each chip's target reaches 6 above and below it */
+  gap: 12px 8px;
 }
 .moment {
   height: 32px;

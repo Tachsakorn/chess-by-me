@@ -16,6 +16,7 @@ import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { Tabs } from '@/ui/components/Tabs';
 import { useSwapMotion } from '@/ui/components/useSwapMotion';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { material } from '@/ui/board/material';
 import { boardSide, moveLabel } from '@/ui/model/games';
@@ -28,10 +29,9 @@ import { PlayerRow } from './PlayerRow';
 import { EvalBar } from './EvalBar';
 import { EvalLine } from './EvalLine';
 import { MoveStrip } from './MoveStrip';
-import { ReviewBar, StepperShowBest } from './ReviewBar';
 import { ReviewBoard } from './ReviewBoard';
 import { MovePanel, MoveTable, SummaryPanel, TryPanel, tryWords } from './ReviewPanels';
-import { Stepper } from './Stepper';
+import { StepBar } from './StepBar';
 import { boardPosition } from './tryLine';
 import { tryText } from './tryPanel';
 import { useReviewActions, useReviewPosition } from './useReviewNavigation';
@@ -51,6 +51,8 @@ type Loaded =
 export function ReviewScreen() {
   // The router has already decoded the id (decoding it twice broke /review/%25, A3-02).
   const { gameId: id = '' } = useParams();
+  // Until the game is read; then its players are in it (ReviewView).
+  usePageTitle(useMessages().review.title);
   const [loaded, setLoaded] = useState<Loaded>(null);
 
   useEffect(() => {
@@ -88,6 +90,7 @@ type Panel = 'move' | 'summary' | 'moves';
 
 function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | null }) {
   const text = useMessages();
+  usePageTitle(text.pageTitles.review(text.game.players(game.white.name, game.black.name)));
   const location = useLocation();
   const navigate = useNavigate();
   // Share, for a Mirror game only (owner, 2026-11-27, answer 1a: top right, on every panel).
@@ -357,9 +360,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       : text.review.tryLine.title(shownLine.moves[0]!.moveNumber);
   const tabsOrLine = line ? (
     <div className={styles.tryBar}>
-      <span className={`${styles.tryTitle} t-caption w-600 c-2`}>
-        {lineTitle(line)}
-      </span>
+      <span className={`${styles.tryTitle} t-caption w-600 c-2`}>{lineTitle(line)}</span>
       <button
         type="button"
         className={`${styles.tryBack} t-caption w-600 pressable`}
@@ -453,23 +454,23 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
       {panelBody}
     </div>
   );
-  // Show and Best on a wide screen (owner, 2026-12-08, option B): the phone's two actions,
-  // icon-only, at the left of the step bar; after Best, the line's Back to game is the way back.
-  const showBest = (
-    <StepperShowBest
-      showing={showing && bestUci !== undefined}
-      canShow={bestUci !== undefined}
-      canPlay={canBest}
-      waiting={waitingBest}
-      onShow={() => setShowing((on) => !on)}
-      onBest={() => {
-        if (canBest && gameBest) go({ best: gameBest });
+  // The step bar (owner, 2026-12-31): the same on every screen, at the foot of the right-hand
+  // column of a wide one. A phone has no Start, End or Back: its move strip steps back.
+  const stepBar = (
+    <StepBar
+      docked={wide}
+      nextOnly={!wide}
+      showBest={{
+        showing: showing && bestUci !== undefined,
+        canShow: bestUci !== undefined,
+        canPlay: canBest,
+        waiting: waitingBest,
+        onShow: () => setShowing((on) => !on),
+        onBest: () => {
+          if (canBest && gameBest) go({ best: gameBest });
+        },
+        onWaiting: () => setBestNote(Date.now()),
       }}
-      onWaiting={() => setBestNote(Date.now())}
-    />
-  );
-  const stepper = (
-    <Stepper
       // In a line: back always (to the game in the end), on to its next move or the engine's
       // best reply once that is known, and to either end of the game.
       can={
@@ -477,7 +478,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           ? {
               first: true,
               previous: true,
-              next: line.at < line.moves.length || replyUci !== undefined,
+              next: (inBest && !wide) || line.at < line.moves.length || replyUci !== undefined,
               last: true,
             }
           : {
@@ -488,13 +489,11 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
             }
       }
       onAction={go}
-      docked={wide}
-      lead={wide ? showBest : undefined}
     />
   );
 
   // iPad in landscape (BRIEF-UI section 4): the board on the left, everything else in a 390px
-  // column on the right, the step bar at its foot instead of floating.
+  // column on the right, the step bar at its foot.
   if (wide) {
     return (
       <Page mode="fixed" className={`${styles.screen} ${styles.wide}`}>
@@ -510,7 +509,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
             ply={line ? -1 : nav.ply}
             onGoTo={(ply) => go({ goTo: ply })}
           />
-          {stepper}
+          {stepBar}
         </div>
         {helpSheet}
       </Page>
@@ -565,23 +564,7 @@ function ReviewView({ game, saved }: { game: GameRecord; saved: AnalysisState | 
           />
         )}
       </div>
-      <ReviewBar
-        showing={showing && bestUci !== undefined}
-        canShow={bestUci !== undefined}
-        canPlay={canBest}
-        waiting={waitingBest}
-        canNext={
-          inBest ||
-          (line ? line.at < line.moves.length || replyUci !== undefined : nav.ply < lastPly)
-        }
-        onShow={() => setShowing((on) => !on)}
-        onBest={() => {
-          if (canBest && gameBest) go({ best: gameBest });
-        }}
-        onFlip={() => go('flip')}
-        onNext={(repeat) => go('next', repeat)}
-        onWaiting={() => setBestNote(Date.now())}
-      />
+      {stepBar}
     </Page>
   );
 }

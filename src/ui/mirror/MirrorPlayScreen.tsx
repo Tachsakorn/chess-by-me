@@ -8,14 +8,18 @@ import type { BotModel } from '@/analysis/mirror/picker';
 import type { PriorFile } from '@/analysis/mirror/prior';
 import prior from '@/analysis/mirror/prior.json';
 import { useAnalysisQueue } from '@/ui/app/analysisQueue';
+import { focusHeading } from '@/ui/app/routeFocus';
+import { usePageTitle } from '@/ui/app/pageTitle';
+import { ActionBar, type BarTool } from '@/ui/components/ActionBar';
 import { BackButton } from '@/ui/components/BackButton';
 import { ConfirmSheet } from '@/ui/components/ConfirmSheet';
-import { Icon } from '@/ui/components/Icon';
 import { Page } from '@/ui/components/Page';
 import { material } from '@/ui/board/material';
 import { PlayerRow } from '@/ui/review/PlayerRow';
 import { BookMark } from './BookMark';
 import { useWide } from '@/ui/review/useWide';
+import { MoveField } from '@/ui/study/MoveField';
+import { useMoveFieldShown } from '@/ui/study/useMoveFieldShown';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';
 import { moveSoundKind } from '@/ui/sound/moveSound';
@@ -56,6 +60,9 @@ export function formatClock(ms: number): string {
   const seconds = Math.ceil(total / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
+
+/** Keys are being used now, not a finger or a mouse (src/ui/app/inputMode.ts). */
+const byKeyboard = () => document.documentElement.dataset.input === 'keyboard';
 
 const NO_HABITS: Pick<Behaviour, 'moveTime' | 'resignBelow'> = {
   moveTime: null,
@@ -189,6 +196,13 @@ function PlayBoard({
   const savedGame = useRef<MirrorGame | null>(null);
   const sharing = useSharePgn();
   const wide = useWide();
+  const field = useMoveFieldShown();
+  const fieldInput = useRef<HTMLInputElement>(null);
+  const resultTitle = useRef<HTMLHeadingElement>(null);
+  /** Play again was pressed: its button goes with the end of the game, so focus is put back. */
+  const restarted = useRef(false);
+  /** The game as the screen opened: focus is then the heading's (routeFocus.ts). */
+  const opened = useRef(game);
 
   // Saved as soon as it ends, once per game.
   useEffect(() => {
@@ -248,8 +262,47 @@ function PlayBoard({
     return () => clearTimeout(timer);
   }, [declined]);
 
+  // The game is over: focus on the result, not on a button, so a move typed as it ends presses
+  // nothing. A sheet that is open (Resign) gives focus back as it closes, so wait for that.
+  const over = game.result !== null;
+  useEffect(() => {
+    if (!over) return;
+    const focus = () => resultTitle.current?.focus({ preventScroll: true });
+    const sheet = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (!sheet) {
+      focus();
+      return;
+    }
+    sheet.addEventListener('close', focus, { once: true });
+    return () => sheet.removeEventListener('close', focus);
+  }, [over]);
+
+  // Focus that would be lost goes to the move field for a keyboard user: after Play again, and when
+  // the button just pressed turns off (Take back with nothing left to take back).
+  useEffect(() => {
+    if (game.result || game === opened.current) return;
+    const again = restarted.current;
+    restarted.current = false;
+    const active = document.activeElement;
+    const lost =
+      !active ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled);
+    if (!again && !lost) return;
+    if (byKeyboard()) fieldInput.current?.focus({ preventScroll: true });
+    else if (again) focusHeading(document);
+  }, [game]);
+
   const fen = fenOf(game);
   const userTurn = !game.result && turnOf(game) === state.color;
+  /** The board, and the move field, take a move now. */
+  const takesMove = userTurn && bot.engine === 'ready';
+  const play = (uci: string, on: string) =>
+    setGame((current) =>
+      fenOf(current) === on && turnOf(current) === state.color && !current.result
+        ? playMove(current, uci, Date.now())
+        : current,
+    );
   const last = game.moves.at(-1);
   const botColor: Color = state.color === 'white' ? 'black' : 'white';
   const timeClass = text.timeClass[bucket === 'ultraBullet' ? 'bullet' : (bucket as 'bullet')];
@@ -350,30 +403,83 @@ function PlayBoard({
           ply={game.moves.length}
           category={null}
           stepped={false}
-          movable={userTurn && bot.engine === 'ready' ? state.color : null}
-          onMove={(uci, on) => {
-            setGame((current) =>
-              fenOf(current) === on && turnOf(current) === state.color && !current.result
-                ? playMove(current, uci, Date.now())
-                : current,
-            );
-          }}
+          movable={takesMove ? state.color : null}
+          onMove={play}
           checking={false}
         />
       </div>
       {strip(state.color, t.you, null)}
     </>
   );
+  // The bottom bar (owner, 2026-12-31). During a game: Take back (Practice), Offer draw, Resign,
+  // none of them blue. Once it is over (owner, 2026-12-11): Share, Play again, and Review, the one
+  // blue button; Play again is the blue one when the game could not be saved.
+  const playAgain = {
+    label: t.playAgain,
+    onPress: () => {
+      lastSounded.current = 0;
+      restarted.current = true;
+      setNow(Date.now());
+      setStep(currentStep);
+      setGame(newGame(parseTimeChoice(state.time), state.color, Date.now()));
+    },
+  };
+  const tools: BarTool[] = result
+    ? [
+        ...(record
+          ? [
+              {
+                icon: 'share' as const,
+                label: t.share,
+                spoken: t.shareLabel,
+                onPress: () => sharing.share(record.pgn),
+              },
+            ]
+          : []),
+        ...(savedId ? [{ icon: 'play' as const, ...playAgain }] : []),
+      ]
+    : [
+        ...(state.mode === 'practice'
+          ? [
+              {
+                icon: 'undo' as const,
+                label: t.takeBack,
+                disabled: !canTakeBack,
+                onPress: () => setGame((g) => takeBack(g, Date.now())),
+              },
+            ]
+          : []),
+        {
+          icon: 'draw',
+          label: t.offerDraw,
+          disabled: !userTurn || game.moves.length < 2,
+          onPress: offerDraw,
+        },
+        {
+          icon: 'flag',
+          label: t.resign,
+          negative: true,
+          disabled: game.moves.length === 0,
+          onPress: () => setConfirm('resign'),
+        },
+      ];
+  const main = !result
+    ? undefined
+    : savedId
+      ? { label: t.review, onPress: () => void navigate(reviewPath(savedId)) }
+      : playAgain;
+  // With the move field there is no room for this line over the actions: the banner says it.
+  const declinedInBanner = declined && field.shown && !wide;
   const rest = (
     <>
-      {/* Two columns: the moves as a table above the actions, which keep their place at the foot
+      {/* Two columns: the moves as a table above the bar, which keeps its place at the foot
           (none before the first move). A phone keeps the band, so its sheet never jumps. */}
       {!wide && !result && (
         // "Your move" only once the board takes moves (owner, 2026-12-10): until the engine is
         // ready the banner says so, and a tap before then is not silently lost.
         <p
           className={`${styles.banner}${bot.engine === 'failed' ? ` ${styles.error}` : ''}`}
-          data-tone={userTurn && bot.engine === 'ready' ? 'move' : 'wait'}
+          data-tone={takesMove && !declinedInBanner ? 'move' : 'wait'}
           role="status"
         >
           <span aria-hidden="true" className={styles.bannerDot} />
@@ -381,18 +487,44 @@ function PlayBoard({
             ? t.engineLoading
             : bot.engine === 'failed'
               ? t.engineFailed
-              : userTurn
-                ? t.yourMove
-                : state.level === null
-                  ? t.mirrorThinking
-                  : t.botThinking(botName)}
+              : declinedInBanner
+                ? t.drawDeclined
+                : userTurn
+                  ? t.yourMove
+                  : state.level === null
+                    ? t.mirrorThinking
+                    : t.botThinking(botName)}
         </p>
       )}
-      {wide && game.moves.length > 0 && <MoveColumn moves={game.moves} ended={Boolean(result)} />}
-      <div className={styles.sheet}>
+      {wide &&
+        (game.moves.length > 0 ? (
+          <MoveColumn moves={game.moves} ended={Boolean(result)} />
+        ) : (
+          <div className={styles.room} />
+        ))}
+      {/* The whole game with the keyboard (accessibility round 1): the move field of the Study
+          puzzles, shown where there is a mouse or a trackpad or once a key is pressed. */}
+      {!result && (
+        <MoveField
+          fen={fen}
+          active={takesMove}
+          onMove={play}
+          help={false}
+          revealed={field.revealed}
+          className={styles.moveField}
+          inputRef={fieldInput}
+        />
+      )}
+      {/* The bot's move, which only the board shows, in words for a screen reader. */}
+      <p className="visually-hidden" aria-live="polite" data-bot-said="">
+        {last?.color === botColor ? t.botPlayed(botName, last.san) : ''}
+      </p>
+      <div className={styles.sheet} data-over={result ? '' : undefined}>
         {result ? (
           <section className={`${styles.end} appear`} aria-live="polite">
-            <h2 className="t-section">{t[outcome!]}</h2>
+            <h2 ref={resultTitle} tabIndex={-1} className="t-section">
+              {t[outcome!]}
+            </h2>
             <p className="t-body c-3">
               {t.resultLine(score, t.reasons[result.reason], Math.ceil(game.moves.length / 2))}
             </p>
@@ -432,78 +564,8 @@ function PlayBoard({
             <p className={`${styles.endNote} t-caption c-3`} role="status">
               {sharing.note || (savedId ? t.savedNote : '')}
             </p>
-            {/* The three choices in one row at the foot, where the game's actions were (owner,
-                2026-12-11): Share, Play again, and Review, the one blue button, at the right. */}
-            <div
-              className={styles.endButtons}
-              data-count={1 + (record ? 1 : 0) + (savedId ? 1 : 0)}
-            >
-              {record && (
-                <button
-                  type="button"
-                  aria-label={t.shareLabel}
-                  className={`${styles.endButton} btn-secondary`}
-                  onClick={() => sharing.share(record.pgn)}
-                >
-                  {t.share}
-                </button>
-              )}
-              <button
-                type="button"
-                className={`${styles.endButton} ${savedId ? 'btn-secondary' : 'btn-primary'}`}
-                onClick={() => {
-                  lastSounded.current = 0;
-                  setNow(Date.now());
-                  setStep(currentStep);
-                  setGame(newGame(parseTimeChoice(state.time), state.color, Date.now()));
-                }}
-              >
-                {t.playAgain}
-              </button>
-              {savedId && (
-                <button
-                  type="button"
-                  className={`${styles.endButton} btn-primary`}
-                  onClick={() => void navigate(reviewPath(savedId))}
-                >
-                  {t.review}
-                </button>
-              )}
-            </div>
           </section>
-        ) : (
-          <div className={styles.actions} data-count={state.mode === 'practice' ? 3 : 2}>
-            {state.mode === 'practice' && (
-              <button
-                type="button"
-                className={`${styles.action} btn-secondary`}
-                disabled={!canTakeBack}
-                onClick={() => setGame((g) => takeBack(g, Date.now()))}
-              >
-                <Icon name="undo" size={20} stroke={2.2} className={styles.actionIcon} />
-                {t.takeBack}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`${styles.action} btn-secondary`}
-              disabled={!userTurn || game.moves.length < 2}
-              onClick={offerDraw}
-            >
-              <Icon name="draw" size={20} stroke={2.2} className={styles.actionIcon} />
-              {t.offerDraw}
-            </button>
-            <button
-              type="button"
-              className={`${styles.action} ${styles.resign} btn-secondary`}
-              disabled={game.moves.length === 0}
-              onClick={() => setConfirm('resign')}
-            >
-              <Icon name="flag" size={20} stroke={2.2} className={styles.actionIcon} />
-              {t.resign}
-            </button>
-          </div>
-        )}
+        ) : null}
         <div aria-live="polite" className={styles.status}>
           {/* A phone says these in the banner during a game; said once, not twice. */}
           {bot.engine === 'loading' && (wide || result) && (
@@ -512,9 +574,12 @@ function PlayBoard({
           {bot.engine === 'failed' && (wide || result) && (
             <p className={`${styles.error} t-caption appear`}>{t.engineFailed}</p>
           )}
-          {declined && <p className="t-caption c-2 appear">{t.drawDeclined}</p>}
+          {declined && !declinedInBanner && (
+            <p className="t-caption c-2 appear">{t.drawDeclined}</p>
+          )}
         </div>
       </div>
+      <ActionBar label={t.toolbar} docked={wide} tools={tools} main={main} />
     </>
   );
   const confirmSheet = (
@@ -572,7 +637,9 @@ export function MirrorPlayScreen() {
   const [kept, setKept] = useState<MirrorSource | null>(null);
   if (kept === null && live.status === 'ready') setKept(live);
   const source = kept ?? live;
-  const t = useMessages().mirror;
+  const text = useMessages();
+  const t = text.mirror;
+  usePageTitle(text.pageTitles.mirrorGame);
   const owner =
     source.status === 'ready' ? ownerKey(source.account.source, source.account.username) : null;
   const adjust = useMirrorAdjust((s) => (owner ? s.byOwner[owner] : undefined));

@@ -189,40 +189,63 @@ function lostConnection(error: unknown): boolean {
   );
 }
 
+/** The waits before opening again after `openedAfterClose` below, in ms. */
+const REOPEN_WAITS = [20, 100, 400];
+
+/**
+ * An open asked for while the browser is still closing the old connection is refused with
+ * AbortError ("The connection was closed"), though the next one works (measured in Edge,
+ * 2026-12-31). `reopening` opens in that very moment and tries once, so a close while the app was
+ * starting ended on the screen that says the browser blocks saving. Any other refusal is real.
+ */
+async function openedAfterClose<T>(open: () => Promise<T>): Promise<T> {
+  for (const wait of REOPEN_WAITS) {
+    try {
+      return await open();
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'AbortError') throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return open();
+}
+
 let opening: Promise<IDBPDatabase<Schema>> | null = null;
 function db(): Promise<IDBPDatabase<Schema>> {
   if (opening) return opening;
   // A refused open is not kept, so "Try again" can open again.
-  const thisOpen: Promise<IDBPDatabase<Schema>> = openDB<Schema>('chessbyme', 2, {
-    // Closed by the browser: the next use opens it again (Fable review 1.1 B4-05).
-    terminated() {
-      if (opening === thisOpen) opening = null;
-    },
-    // A newer version of the app (another tab) needs the database: let it go, open again later.
-    blocking(_current, _blocked, event) {
-      (event.target as IDBDatabase).close();
-      if (opening === thisOpen) opening = null;
-    },
-    async upgrade(database, oldVersion, _newVersion, transaction) {
-      if (oldVersion < 1) {
-        const games = database.createObjectStore('games', { keyPath: 'id' });
-        games.createIndex('owner', 'owner');
-        database.createObjectStore('analyses', { keyPath: 'gameId' });
-        database.createObjectStore('summaries', { keyPath: 'gameId' });
-        database.createObjectStore('kv');
-      }
-      if (oldVersion === 1) {
-        // Version 1 kept other games with owner null, outside the owner index.
-        let cursor = await transaction.objectStore('games').openCursor();
-        while (cursor) {
-          if ((cursor.value.owner as string | null) === null) {
-            await cursor.update({ ...cursor.value, owner: OTHER_GAMES });
-          }
-          cursor = await cursor.continue();
+  const thisOpen: Promise<IDBPDatabase<Schema>> = openedAfterClose(() =>
+    openDB<Schema>('chessbyme', 2, {
+      // Closed by the browser: the next use opens it again (Fable review 1.1 B4-05).
+      terminated() {
+        if (opening === thisOpen) opening = null;
+      },
+      // A newer version of the app (another tab) needs the database: let it go, open again later.
+      blocking(_current, _blocked, event) {
+        (event.target as IDBDatabase).close();
+        if (opening === thisOpen) opening = null;
+      },
+      async upgrade(database, oldVersion, _newVersion, transaction) {
+        if (oldVersion < 1) {
+          const games = database.createObjectStore('games', { keyPath: 'id' });
+          games.createIndex('owner', 'owner');
+          database.createObjectStore('analyses', { keyPath: 'gameId' });
+          database.createObjectStore('summaries', { keyPath: 'gameId' });
+          database.createObjectStore('kv');
         }
-      }
-    },
-  }).catch((error: unknown) => {
+        if (oldVersion === 1) {
+          // Version 1 kept other games with owner null, outside the owner index.
+          let cursor = await transaction.objectStore('games').openCursor();
+          while (cursor) {
+            if ((cursor.value.owner as string | null) === null) {
+              await cursor.update({ ...cursor.value, owner: OTHER_GAMES });
+            }
+            cursor = await cursor.continue();
+          }
+        }
+      },
+    }),
+  ).catch((error: unknown) => {
     if (opening === thisOpen) opening = null;
     throw error;
   });

@@ -1,0 +1,147 @@
+/*
+ * The bottom bar of every screen with a board (owner, 2026-12-31, option C): a white group of
+ * tools (an icon, its word under it) and, at the right, the main action as a blue button of its
+ * own. One height (--bar-height) and one place: the last thing in the page's column, so it is at
+ * the foot of the screen, and nothing passes under it.
+ */
+.bar {
+  flex: none;
+  align-self: center;
+  /* the app's side margin on every screen, also where a screen has a margin of its own (Analysis) */
+  width: calc(100% - 2 * var(--bar-side));
+  height: calc(var(--bar-height) + var(--bar-gap));
+  margin: auto 0 var(--float-bottom);
+  padding-top: var(--bar-gap);
+  display: flex;
+  gap: 8px;
+}
+
+/* As wide as the bar leaves it, never narrower than its words. */
+.tools {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: var(--r-control);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+}
+
+.tool {
+  flex: 1 1 0;
+  height: 48px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: var(--r-badge);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The least a tool can be: a finger, or its word where that is wider. */
+.icon {
+  min-width: var(--tap);
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.on {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+.negative {
+  color: var(--negative);
+}
+@media (hover: hover) {
+  .tool:hover:not(:disabled):not([aria-disabled='true']):not(.on) {
+    background: var(--hover-fill);
+  }
+}
+
+/* The main action (base.css .btn-primary), as tall as the group; it gives way to the tools down to
+   its own word. Alone (Try again after a failed check) it takes the whole row. */
+.main {
+  flex: 0 1 132px;
+  height: var(--bar-height);
+  padding: 0 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.main:only-child {
+  flex-grow: 1;
+}
+
+/* A 320px phone: a finished puzzle's three words fill the row, and more than fill it in a font
+   wider than Windows' own, so the gap and the main action give a little. */
+@media (max-width: 359.98px) {
+  .bar {
+    gap: 6px;
+  }
+  .main {
+    padding: 0 8px;
+  }
+}
+
+/* ---- two columns: at the foot of the right-hand column ---- */
+.docked {
+  width: 100%;
+  height: var(--bar-height);
+  margin: auto 0 0;
+  padding: 0;
+}
+.docked .short {
+  flex-basis: 96px;
+}
+
+/* A big screen: the foot of the white column, a hairline over it; the group is the quiet grey. The
+   360px column of an iPad on its side holds the review's seven buttons, 44 each and Next. */
+@media (min-width: 1024px) {
+  .docked {
+    height: auto;
+    padding: 10px;
+    gap: 6px;
+    border-top: var(--hairline);
+  }
+  .docked .tools {
+    padding: 4px 2px;
+    background: var(--fill);
+  }
+}
+@media (min-width: 1280px) {
+  .docked {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+  .docked .tools {
+    padding-inline: 4px;
+  }
+}
+
+/* A small phone on its side: a column of 280 to 390px for the review's seven buttons, so they give
+   way below 44 (as before this bar) rather than run out of it. */
+@media (orientation: landscape) and (max-height: 499.98px) and (max-width: 799.98px) {
+  .docked {
+    gap: 4px;
+  }
+  .docked .tools {
+    padding: 0;
+  }
+  .docked .icon {
+    min-width: 32px;
+  }
+  .docked .main {
+    padding: 0 8px;
+  }
+  .docked .short {
+    flex-basis: 56px;
+  }
+}

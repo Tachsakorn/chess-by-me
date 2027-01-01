@@ -17,6 +17,13 @@
   align-items: center;
   justify-content: center;
   color: var(--text);
+  position: relative;
+}
+/* 44 to tap, drawn 36 */
+.arrow::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 .arrow:disabled {
   opacity: var(--disabled-opacity);
@@ -27,7 +34,8 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 100%;
+  /* a finger's height, a little over the strip's own above and below */
+  height: var(--tap);
   display: flex;
   align-items: center;
   gap: 2px;
@@ -63,7 +71,16 @@
   font-weight: 600;
   padding-left: 4px;
 }
+/* A move takes a finger over 44x44; what is drawn is the chip inside it (accessibility round 1). */
 .move {
+  min-width: var(--tap);
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+}
+.chip {
   height: 34px;
   padding: 0 8px;
   border-radius: 10px;
@@ -75,11 +92,8 @@
   color: var(--text-2);
   white-space: nowrap;
 }
-.move {
-  scroll-snap-align: center;
-}
 /* The move on the board: the pale blue chip of what is chosen, 600, and a deep blue underline. */
-.on {
+.on .chip {
   background: var(--accent-tint);
   color: var(--text);
   font-weight: 600;
@@ -92,11 +106,14 @@
 }
 
 @media (hover: hover) {
-  .move:hover:not(.on) {
+  .move:hover:not(.on) .chip {
     background: var(--hover-fill);
   }
 }
-.move:focus-visible,
+.move:focus-visible {
+  outline: none;
+}
+:root:not([data-input='pointer']) .move:focus-visible .chip,
 .arrow:focus-visible {
   outline: var(--focus-ring);
   outline-offset: -2px;
@@ -107,7 +124,7 @@
   .strip {
     height: 36px;
   }
-  .move {
+  .chip {
     height: 32px;
   }
 }

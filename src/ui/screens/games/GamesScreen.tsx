@@ -20,6 +20,7 @@ import { LargeTitle } from '@/ui/components/LargeTitle';
 import { TabBar } from '@/ui/components/TabBar';
 import { Tabs } from '@/ui/components/Tabs';
 import { useSwapMotion } from '@/ui/components/useSwapMotion';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import {
   formatMonth,
@@ -62,6 +63,7 @@ function lastResults(
 
 export function GamesScreen() {
   const text = useMessages();
+  usePageTitle(text.games.title);
   const { loaded, accounts, games, otherGames, refresh, failed, busy, refreshFromSite } = useApp();
   // Every site that failed asked the app to wait: say "try again in a moment" (HTTP 429).
   const onlyBusy = failed.length > 0 && failed.every((site) => busy.includes(site));

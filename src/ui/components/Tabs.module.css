@@ -73,6 +73,12 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* The row clips what scrolls: room inside it for the pills' 44px targets, taken back outside
+   (twice the class: the screen's own margin at the sides must not undo it). */
+.pills.pills {
+  padding-block: 4px;
+  margin-block: -4px;
+}
 .pill {
   flex: none;
   height: 36px;
@@ -94,7 +100,11 @@
 .pill::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  left: 50%;
+  top: 50%;
+  width: max(100% + 2px, var(--tap));
+  height: var(--tap);
+  transform: translate(-50%, -50%);
 }
 .pill[aria-selected='true'] {
   background: var(--accent-tint);

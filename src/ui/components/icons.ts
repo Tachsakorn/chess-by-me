@@ -30,6 +30,8 @@ export const ICON = {
   share: 'M12 3v12M8 7l4-4 4 4M6 11H5v9h14v-9h-1',
   /** v6 Settings rows (as drawn): Sound, Version, Privacy. */
   play: 'M8 5l11 7-11 7z',
+  /** A closed lock: the landing page's "Private" line (owner, 2026-12-19). */
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   flag: 'M6 21V4h11l-2 4 2 4H6',
   book: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z',
   /** A circle split down the middle, one half hatched: the way into Mirror (1.4). */

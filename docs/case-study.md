@@ -73,8 +73,8 @@ a desktop size, and the main screens in dark mode. A unit test reads the design 
 each colour pair in both themes (text at least 4.5:1, meaningful lines and icons 3:1). The whole
 app works from the keyboard, and each move stepped to is read out.
 
-**Testing.** 1,869 unit tests (Vitest) sit beside the code; the analysis logic was written
-test-first. 337 browser tests (Playwright, 58 files) run against the development server, and ten
+**Testing.** 2,012 unit tests (Vitest) sit beside the code; the analysis logic was written
+test-first. 588 browser tests (Playwright, 76 files) run against the development server, and 13
 more against the production build and a local copy of the deployed site (offline use, the update
 from the previous release). The accuracy code is checked against five games analysed by Lichess:
 both players come out within 1.0 of Lichess's own figure.

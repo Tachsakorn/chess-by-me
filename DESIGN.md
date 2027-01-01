@@ -149,9 +149,18 @@ groups, dark text, a slate-blue primary button (the owner's colour, 2026-12-06).
   **app's icon** (`/icons/icon.svg` as it is), 56×56 with `--r-button` corners: a link to Home,
   named "Chess by me" for screen readers, with the focus ring (owner, 2026-12-08, in place of the
   "c.me" wordmark).
-- **Step bar** (`Stepper`): a floating capsule 72 high (66 on short phones); the round Next 60 (56)
-  is the board screens' primary button. From 1024 wide it is a flat bar at the foot of the right
-  column.
+- **Bottom bar** (`ActionBar`; owner, 2026-12-31, option C, in place of the 72 high step capsule and
+  the icon-only wide bar of 2026-12-08): one bar on every screen with a board (Review, Analysis, a
+  Study puzzle, Mirror play). A white group edged by `--group-edge`, `--r-control` corners, 56 high
+  (`--bar-height`), holds the tools: a 24px icon with its **word under it** (12/600), 48 high, at
+  least 44 wide, sharing the width; a tool that is on is `--accent-tint`, a dangerous one
+  `--negative`. The **main action** is a blue button of its own at the right, words only, up to 132
+  wide (no blue button where the screen has none; alone, it fills the row). It is in the page's
+  flow at the foot of the screen, 20 from the sides (`--bar-side`) on every screen, and nothing
+  passes under it. From 1024 wide: at the foot of the right column, a hairline over it, the group
+  `--fill`, **the words there too**. With nothing to press (a move being checked) it keeps its room.
+  **Exception:** on a small phone on its side (under 800 wide) the review's seven buttons may be
+  narrower than 44, down to 32.
 - **Bottom sheets** (`ConfirmSheet`, Analysis settings, Mirror time control, shortcuts): a modal
   `<dialog>`, focus kept inside, Escape or a tap above it closes. The settings sheet is on
   `--ground` with white groups inside, a Fraunces 22 title and a round white close button.
@@ -207,6 +216,17 @@ changes in place does so as a jump.
   letters rise (`LargeTitle`), then the words and the form come up · switching Lichess / Chess.com
   eases the username label over · the field's focus ring closes in from 6px out · Continue and
   "Paste a PGN instead" change screen with the View Transition.
+- **Welcome (the landing page, owner 2026-12-19):** the title's letters rise (`LargeTitle`), the
+  line, buttons and feature lines come up 12px, the board arrives as every board does
+  (`ReviewBoard`), then plays the Opera Game: one move about every 1.2 s (1.9 s after a Brilliant
+  one, so its name strip finishes), the pieces slide, the review board's own badge shows on
+  the square each move lands on, one at a time, for every move, Book moves included (owner,
+  2026-12-20), with the last-move highlight, gone as the next move starts, decorative
+  (aria-hidden); the badges are all it shows, no card and no accuracies (owner, 2026-12-20); the
+  final position (17. Rd8#) holds 8 s with its badge, then the board fades out (420 ms), its pieces go home
+  unseen and it fades in again: the pieces never slide back (owner, 2026-12-20) · no pause button (owner-approved exception, see 9) ·
+  it waits while off-screen or the tab is hidden · with reduced motion nothing moves: the final
+  position, still, with its badge (no entrance).
 - **Figures:** accuracies count up from 0 and ratings from their previous value in 0.9 s when they
   come into view (`CountFigure.tsx`, the app's own code).
 - **Interaction:** buttons shrink to 0.97 · the chosen tab icon pops · Analyze fills as the
@@ -220,13 +240,14 @@ changes in place does so as a jump.
 ## 7. Layout and screen sizes
 
 - Designed at 390×844. **Every phone screen fits without scrolling as a whole**, except the Study
-  hub, Settings and the text pages under Settings; Games scrolls as a whole, a swipe anywhere moves
+  hub, Settings and the text pages under Settings; the landing page `/welcome` on a phone or an iPad
+  upright (owner, 2026-12-19; one screen from 1024 wide); Games scrolls as a whole, a swipe anywhere moves
   the list, with the title and the filter pinned at the top (owner, 2026-12-11, in place of "its
   list only"); Home scrolls when it
   does not fit; Mirror scrolls, with Play Mirror in the content under the Game group, never floating
   (owner, 2026-12-11, in place of 2026-12-06). Test sizes: 390×844, 375×667, 375×812, 430×932, 820×1180, 320×568 and 1280×820.
-- **Short phones (under 760 tall):** a lower header, closer section titles, Home's graph 84, the
-  step bar 66; Board leaves out Recently reviewed on a phone; Analysis shows two suggestions.
+- **Short phones (under 760 tall):** a lower header, closer section titles, Home's graph 84, 4
+  over the bottom bar (8 otherwise); Board leaves out Recently reviewed on a phone; Analysis shows two suggestions.
 - **Hub screens** (the menu, no Back): Home, Games, Study, Mirror, Board. **Task screens** (Back,
   no menu): the review, Analysis, Mirror play, a Study puzzle, Settings.
 - **Wide screens, 1024 and up** (iPad landscape, desktop): the side rail replaces the tab bar;
@@ -235,7 +256,7 @@ changes in place does so as a jump.
   reviewed) · Study (Next puzzle | topic list) · Mirror (status + Play | Game + Mirror groups) · Settings (Accounts + General |
   Analysis + About). Focus order follows the phone order. Other screens stay at most 560 wide.
 - **Board screens in two columns** (900 wide and up, or a phone on its side): the board on the
-  left, a right column with the header, panel, move table and step bar; from 1024 the right column
+  left, a right column with the header, panel, move table and bottom bar; from 1024 the right column
   is a full-height white sheet, 420 wide (360 when narrower).
 
 ## 8. The board
@@ -294,9 +315,9 @@ changes in place does so as a jump.
 - **Board:** Review any game (one field for a link or PGN) · Analysis board and Find a player in
   one group · Recently reviewed · Find a player as its own view.
 - **Game Review:** tabs Move / Summary / Moves · eval bar, player rows, board, quality card
-  ("d5 is inaccurate"), move strip · Show / Best / Flip / Next (wide screens: Show and Best
-  icon-only at the left of the step bar, a thin divider, every button 44px, Next 52px, a tooltip
-  on each; after Best the line's "Back to game" takes Resume's place; while the game is analysed
+  ("d5 is inaccurate"), move strip · the bottom bar: Show, Best, Flip and Next (wide
+  screens: Show, Best, Flip, Start, End, Back and Next, owner 2026-12-31; a tooltip on Show and
+  Best; after Best the line's "Back to game" takes Resume's place; while the game is analysed
   Best is greyed but pressable, and says "Available when analysis finishes" in the title's place
   for a moment and as its tooltip) · **After Best** (every size, owner 2026-12-11): the line bar
   reads "Best line · from move N" with one "Back to game", a quiet `--back-bg` pill rather than the
@@ -306,24 +327,57 @@ changes in place does so as a jump.
   room and its dots go to the same moves).
 - **Analysis:** tabs Suggestions / Move / Moves · plain words for who is ahead + whose move · up to
   three suggestions in one white group (mono score, mono first move, Best / Good / Weaker tag;
-  a tap plays it) · the settings button opens the sheet (On the board, Engine, General).
+  a tap plays it) · the settings button opens the sheet (On the board, Engine, General) · the bottom
+  bar: Flip, Start, End, Back and Next, in this order at every size (owner, 2026-12-31).
 - **Mirror:** status (name · site with "Updated today" in the head line · Rough Mirror · N analyzed
   games · a four-step bar · Built from N games) · Game (Play as, Time control, Mode) · **Play Mirror
   in the content under the Game group, not kept above the menu** (owner 2026-12-11 in place of
   2026-12-06; wide screens: left column under the status card) · Mirror (Auto-adjust, Analyze
   games). **Mirror play:**
   time·mode chip, player rows with clocks, the "Your move" banner, the moves (the newest as a white
-  chip), Take back / Offer draw / Resign · **Game over:** one row of Share, Play again, Review
-  (Review the primary, owner 2026-12-11) with a short note above it.
-- **Settings:** Accounts · General (Appearance, Sound) · Analysis (Engine, Depth) · About (Add to
-  Home Screen, Version, Contact, Privacy, Licenses). **Connect:** board picture, large title, the
+  chip), the bottom bar with Take back / Offer draw / Resign (no blue button, Resign in red) ·
+  **Game over:** the bar stays in its place with Share, Play again and Review (Review the primary,
+  owner 2026-12-11), the result and a short note above it.
+- **Settings:** Accounts · General (Appearance, Sound) · Analysis (Engine, Depth, Background
+  analysis: a switch, on by default, on every device including the live site (owner, 2026-12-15),
+  with a status line under its name such as "Analyzing your games · 12 of 180 done", "Stopped to
+  save battery" on low battery, "Paused while Data Saver is on" (Chrome, Edge and Android only); it
+  was named "Analyze in the background" until the owner renamed it on 2026-12-16, when it was cut
+  off at 390 px; a switch row's long name now goes on to a second line instead of ending in "…",
+  as at 320 px) · About (Add to Home Screen, Version, Contact, Privacy, Licenses). **Connect:** board picture, large title, the
   site as a segmented control, the username field, Continue at the foot; the title is "Chess by me"
   the first time and "Lichess account" (or Chess.com) from Settings, whose button is Change account.
+- **Welcome** (the landing page `/welcome`, owner 2026-12-19): a visitor with no connected account
+  who opens `/` comes here instead of Connect · no tab bar or rail (`NO_RAIL`) · **a top bar**
+  (64: the app's icon and "Chess by me" in small type, "Open the app" to Connect), **the content**
+  and **a quiet foot line** ("No account needed · Your games stay on your device", 14 `--text-3`),
+  all in one frame at most 1200 wide (64 side padding), 1400 from 1600 wide (96) · **from 1024
+  wide one screen:** two columns 45/55 with an 80 gap; on the left one group, centred with the
+  board: the large title is the promise ("See where every game was won and lost.", its thought's
+  groups held together by no-break spaces, so it breaks only as "See where / every game / was won
+  and lost." or between "was won" and "and lost."), a line under it, Review my games (the one blue
+  button, its own width) with Paste a PGN instead beside it, then three feature lines 48 below (a
+  neutral icon chip, a 17/600 lead, a 15 `--text-2` line); under 860 tall the title also follows
+  the height and the gaps close a little · **phones and an iPad upright:** one column, it scrolls:
+  the words, the way in, the board, the feature lines, the foot line · **the board alone** (no
+  player strips, no caption, no faded edge): the app's own board (`ReviewBoard`, view-only) playing the
+  Opera Game, named for screen readers with the game, who played and where ("Animated board: the
+  Opera Game, Paul Morphy against Duke Karl of Brunswick and Count Isouard, Paris 1858"), its
+  moves not read out · **only the move badges** on the board, Book moves included: no card and no accuracies
+  (owner, 2026-12-20) · the marks are the app's own analysis (`src/ui/screens/welcome/operaGame.json`, written by
+  `scripts/make-opera-game.script.ts`; no engine on the page) · no mention of open source · no
+  made-up data · **owner-approved exceptions (2026-12-19):** the board's own size
+  `--welcome-board-size` (`board.css`: one column, the column's width, at most 560; from 1024
+  wide, 62% of the screen's height between 480 and 720), not `--board-size`; no coordinates on it;
+  **no pause button on the moving board, against WCAG 2.2.2 (Pause, Stop, Hide)** — only reduced
+  motion stops it, and it waits off-screen and in a hidden tab; the display-size title (Fraunces,
+  40 on a phone to 64, up to 80 from 1600 wide); the frame's wider side padding.
 - **Study:** the Next puzzle card on top (small board, topic · date, "Find a better move for
   White", the game it came from, Start), then the topic list as one-line Settings rows (icon, name,
   the count or "None yet" / "All solved" at the right, chevron; a topic with "None yet" is not
   tappable). **A puzzle:** the result card
-  above the board, the board at the review's size, Show answer / Try again / Next puzzle. **The
+  above the board, the board at the review's size, the bottom bar with Hint / Skip, Answer,
+  Try again, Game Review, Next puzzle as the moment asks (three at most). **The
   move field** (R3, `MoveField`): a field like Board's search field, 48 high, `--r-control`, the
   move in monospace; a move typed in SAN or UCI and Enter plays it as a drag would. Under the
   progress row on a phone, the board's width; on a wide screen in the side column under the card,
@@ -343,6 +397,20 @@ changes in place does so as a jump.
   beside their word), board coordinates, decorative hairlines and disabled buttons.
 - **axe-core** (`e2e/a11y.spec.ts`): WCAG 2.1 A/AA on every screen at 390×844 and 1280×820, and
   the main screens in dark mode.
+- **Titles and focus** (2026-12-31): every screen calls `usePageTitle` ("Games · Chess by me"; the
+  review "White – Black · Game Review · …"; Welcome keeps the site's own title). Going to another
+  screen moves focus to its `h1` (`routeFocus.ts`), unless the screen opens on a field of its own;
+  the ring on a heading shows to keyboard users only.
+- **Tap targets**: 44×44 on every screen at 390 and 320 wide, measured in
+  `e2e/tap-targets-phone.spec.ts`. The review's move strip draws a 34/32 chip inside a 44×44
+  button. **The one exception:** the compact rows of the Moves tab on a phone and an upright
+  iPad (review and Analysis) are 32 high, the owner's choice (2026-12-31), so more moves show
+  at once.
+- **Mirror play by keyboard** (2026-12-31): Study's move field, shown on the same terms. On a phone
+  under the banner, the board's width, with a wrong move and "Draw declined" said in the banner's
+  place so nothing moves; on a wide screen above the actions. The end of the game takes focus to
+  the result, Play again back to the field.
+- **Segmented control**: segments are equal but never narrower than their word and 4 each side.
 - A visible focus ring everywhere (`--focus-ring`); the whole app works by keyboard; a row reached
   with Tab is scrolled clear of the tab bar (`scroll-padding-bottom`). Shortcuts
   (`src/ui/app/shortcuts.ts`): → j n next · ← k p previous · Home ↑ first · End ↓ last · F flip ·

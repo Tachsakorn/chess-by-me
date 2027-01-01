@@ -1,8 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { fetchChessComMonth } from './chesscom';
+import { describe, expect, it, vi } from 'vitest';
 import { createGate } from './http';
+
+// Reading a PGN is what costs time here (about 20 ms a game), so the tests use few games and count
+// the PGNs read: 60 games took over a second alone, and passed the 5 s limit on a busy machine.
+const parse = vi.hoisted(() => ({ calls: 0 }));
+vi.mock('./pgn', async (original) => {
+  const actual = await original<typeof import('./pgn')>();
+  return {
+    ...actual,
+    gameFromPgn: (...args: Parameters<typeof actual.gameFromPgn>) => {
+      parse.calls += 1;
+      return actual.gameFromPgn(...args);
+    },
+  };
+});
+const { fetchChessComMonth } = await import('./chesscom');
 
 // R4 Task 9: one archive month of a player's older games for the back-fill.
 type Raw = Record<string, unknown> & { uuid: string; end_time: number };
@@ -69,14 +83,17 @@ describe('fetchChessComMonth', () => {
   });
 
   it('leaves out games stored already and variants, newest first, at most max', async () => {
-    const month = [...games(60), { ...games(61)[60]!, rules: 'chess960' }];
-    const known = new Set([`chesscom:${month[59]!.uuid}`]);
+    const month = [...games(6), { ...games(7)[6]!, rules: 'chess960' }];
+    const known = new Set([`chesscom:${month[5]!.uuid}`]);
     const s = stub({ [LIST]: { archives: ARCHIVES }, [at('2025/11')]: { games: month } });
-    const got = await fetchChessComMonth('hikaru', { ...want, known }, s);
+    parse.calls = 0;
+    const got = await fetchChessComMonth('hikaru', { ...want, known, max: 3 }, s);
     if (!got.ok) throw new Error('failed');
-    expect(got.games).toHaveLength(50);
-    expect(got.games.map((game) => game.id)).not.toContain(`chesscom:${month[59]!.uuid}`);
-    expect(got.games[0]!.id).toBe(`chesscom:${month[58]!.uuid}`);
+    expect(got.games.map((game) => game.id)).toEqual(
+      [4, 3, 2].map((i) => `chesscom:${month[i]!.uuid}`),
+    );
+    // The month's other games are not read: a busy month holds hundreds.
+    expect(parse.calls).toBe(3);
   });
 
   it('uses the archive list it is given instead of reading it again', async () => {

@@ -12,6 +12,7 @@ import { LargeTitle } from '@/ui/components/LargeTitle';
 import { Segmented } from '@/ui/components/Segmented';
 import { SettingsButton } from '@/ui/components/SettingsButton';
 import { useSwapMotion } from '@/ui/components/useSwapMotion';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './ConnectScreen.module.css';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
@@ -46,6 +47,7 @@ export function ConnectScreen() {
   const [deleteFailed, setDeleteFailed] = useState(false);
   const inputId = useId();
   const errorId = useId();
+  usePageTitle(fromSettings ? text.connect.accountTitle(site) : text.pageTitles.connect);
   // "Lichess username" eases over to "Chess.com username" when the site changes.
   const label = useSwapMotion<HTMLLabelElement>(site);
   const connected = accounts?.[site] ?? null;
@@ -226,7 +228,9 @@ export function ConnectScreen() {
             {text.connect.pasteInstead}
           </Link>
         )}
-        {!fromSettings && <p className={`${styles.note} t-caption c-3`}>{text.connect.laterNote}</p>}
+        {!fromSettings && (
+          <p className={`${styles.note} t-caption c-3`}>{text.connect.laterNote}</p>
+        )}
       </form>
       {connected && (
         <ConfirmSheet

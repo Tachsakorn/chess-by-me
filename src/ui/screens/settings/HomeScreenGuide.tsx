@@ -1,5 +1,6 @@
 import { BackButton } from '@/ui/components/BackButton';
 import { Page } from '@/ui/components/Page';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './SettingsScreen.module.css';
 
@@ -10,6 +11,7 @@ import styles from './SettingsScreen.module.css';
  */
 export function HomeScreenGuide() {
   const text = useMessages().homeScreen;
+  usePageTitle(text.title);
   return (
     <Page mode="scroll" className={styles.page}>
       <header className={styles.header}>

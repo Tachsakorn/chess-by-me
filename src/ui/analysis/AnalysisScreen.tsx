@@ -10,6 +10,7 @@ import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { Tabs } from '@/ui/components/Tabs';
 import { useSwapMotion } from '@/ui/components/useSwapMotion';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { EvalBar } from '@/ui/review/EvalBar';
 import { EvalLine } from '@/ui/review/EvalLine';
@@ -17,7 +18,7 @@ import { formatScore } from '@/ui/review/model';
 import { moveText, numberedLine } from '@/ui/review/panel';
 import { ReviewBoard } from '@/ui/review/ReviewBoard';
 import { MoveTable, secondLine, toneClass } from '@/ui/review/ReviewPanels';
-import { Stepper } from '@/ui/review/Stepper';
+import { StepBar } from '@/ui/review/StepBar';
 import { useWide } from '@/ui/review/useWide';
 import { moveSoundKind } from '@/ui/sound/moveSound';
 import { playMoveSound } from '@/ui/sound/player';
@@ -70,6 +71,7 @@ function soundOf(before: Board, after: Board, action: BoardAction, repeat: boole
 export function AnalysisScreen() {
   const text = useMessages();
   const t = text.analysis;
+  usePageTitle(t.title);
   const [params, setParams] = useSearchParams();
   const [board, setBoard] = useState<Board>(() => {
     const moves = movesFromParam(params.get('moves'));
@@ -247,8 +249,8 @@ export function AnalysisScreen() {
     </>
   );
 
-  const stepper = (
-    <Stepper
+  const stepBar = (
+    <StepBar
       can={{
         first: board.ply > 0,
         previous: board.ply > 0,
@@ -287,7 +289,7 @@ export function AnalysisScreen() {
                 onGoTo={(ply) => go({ goTo: ply })}
               />
             )}
-            {stepper}
+            {stepBar}
           </div>
         </Page>
         {sheet}
@@ -298,7 +300,7 @@ export function AnalysisScreen() {
   // tabs Suggestions / Move / Moves (owner, 2026-12-01: no feature of the board is left out), the
   // evaluation across the board in plain words with whose move it is, all in the room the review
   // keeps above its board (the board does not move between them), then the board and the panel
-  // above the floating step bar. The page never scrolls.
+  // above the step bar. The page never scrolls.
   const said = view.evaluation ? standingWords(t, standing(view.evaluation.score)) : t.thinking;
   return (
     <>
@@ -374,7 +376,7 @@ export function AnalysisScreen() {
               />
             ))}
         </section>
-        {stepper}
+        {stepBar}
       </Page>
       {sheet}
     </>
@@ -607,9 +609,7 @@ function LinesTab({
         );
       })}
       {/* The depth and time only (UX review 2026-12-11): the settings button is beside the title. */}
-      <p className={`${styles.foot} t-caption c-3`}>
-        {t.linesFoot(readDepth(), settings.seconds)}
-      </p>
+      <p className={`${styles.foot} t-caption c-3`}>{t.linesFoot(readDepth(), settings.seconds)}</p>
     </div>
   );
 }

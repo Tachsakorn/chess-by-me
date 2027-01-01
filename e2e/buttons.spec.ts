@@ -53,7 +53,7 @@ test('buttons - the move bar Next is flat grey when there is no next move', asyn
 
   // With a move to step to it is the blue main button again.
   await seed(page, '/analysis?moves=e2e4,e7e5');
-  await page.getByRole('button', { name: 'Previous move' }).click();
+  await page.getByRole('button', { name: 'Back one move' }).click();
   await expect(next).toBeEnabled();
   await expect.poll(async () => (await style(next)).background).toBe('rgb(87, 112, 154)');
 });

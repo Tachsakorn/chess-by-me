@@ -106,13 +106,13 @@ test.describe('1280x820', () => {
     await step(page, 'Go to start').click();
     await expect(title(page)).toHaveCount(0); // the start: no move yet
     await expect(step(page, 'Go to start')).toBeDisabled();
-    await expect(step(page, 'Previous move')).toBeDisabled();
+    await expect(step(page, 'Back one move')).toBeDisabled();
 
     await step(page, 'Next move').click();
     await expect(title(page)).toContainText('1. e4');
     await step(page, 'Next move').click();
     await expect(title(page)).toContainText('1... e5');
-    await step(page, 'Previous move').click();
+    await step(page, 'Back one move').click();
     await expect(title(page)).toContainText('1. e4');
 
     await step(page, 'Go to end').click();

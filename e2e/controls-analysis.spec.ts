@@ -57,7 +57,7 @@ test.describe('phone', () => {
     await seed(page, '/search');
     await page.getByRole('button', { name: /Analysis board/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/\/search$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Board' })).toBeVisible();
   });
@@ -73,7 +73,7 @@ test.describe('phone', () => {
     await step(page, 'Go to start').click();
     await expect(said).not.toContainText('Nf3');
     await expect(step(page, 'Go to start')).toBeDisabled();
-    await expect(step(page, 'Previous move')).toBeDisabled();
+    await expect(step(page, 'Back one move')).toBeDisabled();
     await expect(step(page, 'Next move')).toBeEnabled();
     // The moves stay in the address: only the place in them changed.
     expect(movesInAddress(page)).toBe('e2e4,e7e5,g1f3');
@@ -112,7 +112,7 @@ test.describe('phone', () => {
     await expect(page.locator('cg-board piece.white.rook')).toHaveCount(3);
 
     // One step back, and the same pawn becomes a bishop instead.
-    await step(page, 'Previous move').click();
+    await step(page, 'Back one move').click();
     await drag(page, 'h7', 'h8');
     await picker.getByRole('button', { name: 'Bishop' }).click();
     await expect.poll(() => movesInAddress(page)).toBe(`${line},h7h8b`);

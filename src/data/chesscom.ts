@@ -352,12 +352,16 @@ export async function fetchChessComMonth(
           typeof game === 'object' && game !== null && !Array.isArray(game),
       )
     : [];
-  const games = raw
+  const unknown = raw
     .filter((game) => !(game.uuid !== undefined && want.known.has(`chesscom:${game.uuid}`)))
-    .sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0))
-    .map(toRecord)
-    .filter((game): game is GameRecord => game !== null)
-    .slice(0, Math.max(0, want.max));
+    .sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0));
+  // Read one by one and no further than `max`: a PGN takes about 20 ms, a busy month holds hundreds.
+  const games: GameRecord[] = [];
+  for (const game of unknown) {
+    if (games.length >= want.max) break;
+    const record = toRecord(game);
+    if (record) games.push(record);
+  }
   return { ok: true, games, month: monthOf(url), olderLeft: inRange.length > 1, archives };
 }
 

@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { seed, stepBar } from './support';
 
 /**
- * Show and Best on a wide screen (owner, 2026-12-08, option B): the phone's two actions, icon-only,
- * at the left of the step bar, before a thin divider. Show draws the engine's best move and hides it again; Best plays it as a line of one's
+ * Show and Best on a wide screen (owner, 2026-12-08, option B): the phone's two actions, at the left
+ * of the step bar, with their words under the icons (owner, 2026-12-31). Show draws the engine's best move and hides it again; Best plays it as a line of one's
  * own, greyed while it is on the board, and the line's Back to game is the way back. Both follow
  * the phone's rule for when they can be used.
  */
@@ -71,17 +71,17 @@ for (const size of [
     expect(buttons.map((b) => b.label)).toEqual([
       "Show the engine's best move",
       "Play the engine's best move",
-      'Go to start',
-      'Previous move',
-      'Next move',
-      'Go to end',
       'Flip board',
+      'Go to start',
+      'Go to end',
+      'Back one move',
+      'Next move',
     ]);
-    // Icon-only, the label as the tooltip.
+    // A short word under the icon, the whole label as the tooltip.
     expect(buttons[0]!.title).toBe(buttons[0]!.label);
     expect(buttons[1]!.title).toBe(buttons[1]!.label);
-    await expect(showButton(page)).toHaveText('');
-    await expect(bestButton(page)).toHaveText('');
+    await expect(showButton(page)).toHaveText('Show');
+    await expect(bestButton(page)).toHaveText('Best');
     const box = (await bar.boundingBox())!;
     for (const [i, b] of buttons.entries()) {
       expect(b.width, `${b.label} width`).toBeGreaterThanOrEqual(44);
@@ -89,14 +89,10 @@ for (const size of [
       expect(b.left).toBeGreaterThanOrEqual(box.x);
       expect(b.right).toBeLessThanOrEqual(box.x + box.width + 0.5);
       if (i > 0)
-        expect(b.left, `${b.label} clear of the one before`).toBeGreaterThan(buttons[i - 1]!.right);
+        expect(b.left, `${b.label} clear of the one before`).toBeGreaterThanOrEqual(
+          buttons[i - 1]!.right - 0.5,
+        );
     }
-    // The thin divider between Best and the steps.
-    const divider = bar.locator('span[aria-hidden="true"]').last();
-    const line = (await divider.boundingBox())!;
-    expect(line.width).toBeLessThanOrEqual(1.5);
-    expect(line.x).toBeGreaterThan(buttons[1]!.right);
-    expect(line.x + line.width).toBeLessThan(buttons[2]!.left);
   });
 }
 

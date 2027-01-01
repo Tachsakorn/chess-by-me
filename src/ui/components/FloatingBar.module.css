@@ -1,5 +1,5 @@
 /*
- * The two floating capsules (UI v6): the tab bar and the move stepper. Solid white, flat
+ * The floating capsule (UI v6) of the tab bar. Solid white, flat
  * (owner, 2026-12-01): a 1.5px --ledge edge all round, drawn as .ledge-card draws it (base.css) so
  * the capsule keeps its size and its items their place; no shadow, no glass. On a wide screen the capsule
  * stays 440px wide, centred.

@@ -1,0 +1,309 @@
+/*
+ * The landing page (owner, 2026-12-19, fourth pass). A top bar, the content and a quiet line at the
+ * foot, all in one centred frame (at most 1200 wide inside its side padding).
+ *   Phones and narrow screens: one column, scrolling (the landing page's exception): the words and
+ *   the way in, the review-like board, the three feature lines, the foot line.
+ *   From 1024 wide: one screen, no scrolling. Two columns, 45/55 with an 80 gap: on the left the
+ *   words, the feature lines and the way in, spread over the board block's height; on the right
+ *   the board block.
+ * Tokens only; blue only on the one primary button and focus. Owner-approved exceptions
+ * (DESIGN.md, Welcome): the board's own size (--welcome-board-size), the display-size title, the
+ * frame's wider padding on wide screens, and no pause button on the moving board.
+ */
+.page {
+  --frame-pad: var(--gutter);
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* The one frame: the top bar, the content and the foot line share its width and side padding, so
+   the words line up under the app's mark. */
+.topbar,
+.content,
+.footer {
+  width: 100%;
+  max-width: calc(1200px + 2 * var(--frame-pad));
+  margin-inline: auto;
+  padding-inline: var(--frame-pad);
+}
+
+/* ---- the top bar ---- */
+.topbar {
+  /* 64 high under the phone's status bar (the safe area on top). */
+  min-height: calc(64px + var(--safe-top));
+  padding-top: var(--safe-top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.brandIcon {
+  flex: none;
+  border-radius: var(--r-badge);
+}
+.topLink {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text);
+}
+
+/* ---- the content ---- */
+.content {
+  padding-block: 12px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'hero'
+    'actions'
+    'board'
+    'features';
+  row-gap: 28px;
+}
+
+.hero {
+  grid-area: hero;
+}
+
+/* The name at display size (an owner-approved exception to the type scale, 2026-12-19): Fraunces
+   from 40 on a phone to 64 on a wide screen. The letters still rise one by one (LargeTitle). */
+.hero .title {
+  font-size: clamp(40px, 3.5vw + 20px, 64px);
+  line-height: 1.08;
+}
+
+/* Two lines at most: about 30 characters a line. */
+.promise {
+  margin-top: 12px;
+  max-width: 40ch;
+  font-size: 19px;
+  line-height: 26px;
+}
+
+/* The one blue button and the PGN link, both from the column's left edge. */
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.primary {
+  width: 100%;
+}
+.link {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+}
+
+/* Three feature lines: a neutral icon chip (as a Settings row), a 17 lead, a 15 line. */
+.features {
+  grid-area: features;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+}
+.feature {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+.featureLead {
+  display: block;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.featureLine {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* ---- the board block: the board alone, with its move badges ---- */
+.figure {
+  grid-area: board;
+  width: 100%;
+  max-width: var(--welcome-board-size);
+  justify-self: center;
+  margin: 0;
+}
+
+/* The board: the block's width (never past the landing size, board.css), ReviewBoard reading it
+   through --board; a size container, so a narrow column shrinks it.
+   No coordinates (a picture, not a board to work on), no shadow, no fade (owner, 2026-12-19). */
+.boardBox {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  --board: 100cqw;
+  --board-coords: none;
+  --board-shadow: none;
+  transition: opacity var(--motion-enter) var(--ease-out);
+}
+/* Back to the start (owner, 2026-12-20): the board fades out, its pieces go home unseen, it fades
+   in (OperaBoard.tsx). Never with reduced motion: the board does not play then. */
+.boardBox[data-fading] {
+  opacity: 0;
+}
+
+/* From an iPad upright up, the main button at its own width with the PGN link beside it. */
+@media (min-width: 600px) {
+  .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  .primary {
+    width: auto;
+    padding-inline: 32px;
+  }
+}
+
+/* ---- the quiet line at the foot ---- */
+.footer {
+  padding-block: 12px calc(var(--pad-bottom-34) + 4px);
+}
+.footer p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---- wide screens: one screen, two columns ---- */
+@media (min-width: 1024px) {
+  .page {
+    --frame-pad: 64px;
+    height: 100dvh;
+  }
+  .topbar {
+    min-height: 64px;
+    padding-top: 0;
+  }
+  .content {
+    align-self: center;
+    padding-block: 0;
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    /* The left column is one group (the words, the way in 28 below, the feature lines 48 below
+       that), centred against the board block: an empty row above and below it takes the rest. */
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-areas:
+      '. board'
+      'hero board'
+      'actions board'
+      'features board'
+      '. board';
+    column-gap: 80px;
+    row-gap: 0;
+  }
+  .actions {
+    margin-top: 28px;
+  }
+  .features {
+    margin-top: 48px;
+  }
+  .promise {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .figure {
+    justify-self: end;
+    /* centred against the words, whichever of the two is taller */
+    align-self: center;
+  }
+  .footer {
+    height: 48px;
+    padding-block: 0;
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* A short wide screen (a 1280x720 laptop, an iPad on its side): the title also follows the
+   height and the gaps close a little, so the left group still fits one screen. */
+@media (min-width: 1024px) and (max-height: 859.98px) {
+  .hero .title {
+    font-size: clamp(40px, min(3.5vw + 20px, 7vh), 64px);
+  }
+  .promise {
+    font-size: 19px;
+    line-height: 26px;
+  }
+  .actions {
+    margin-top: 24px;
+  }
+  .features {
+    margin-top: 32px;
+    gap: 12px;
+  }
+}
+
+/* A big screen (1600 wide and more): the frame grows to 1400 with 96 at its sides, and the title
+   to 80 where the height allows (owner, 2026-12-19: fill it by scaling, not by decoration). */
+@media (min-width: 1600px) {
+  .page {
+    --frame-pad: 96px;
+  }
+  .topbar,
+  .content,
+  .footer {
+    max-width: calc(1400px + 2 * var(--frame-pad));
+  }
+}
+@media (min-width: 1600px) and (min-height: 860px) {
+  .hero .title {
+    font-size: clamp(64px, 2.5vw + 32px, 80px);
+  }
+}
+
+/* ---- arriving (as Connect): the title's letters rise (LargeTitle), the words, buttons and feature
+   lines come up; the board arrives as every board of the app does (ReviewBoard), then plays. ---- */
+.promise {
+  animation: welcome-in var(--motion-enter) var(--ease-out) 220ms backwards;
+}
+.actions {
+  animation: welcome-in var(--motion-enter) var(--ease-out) 300ms backwards;
+}
+.features {
+  animation: welcome-in var(--motion-enter) var(--ease-out) 380ms backwards;
+}
+.footer {
+  animation: welcome-fade var(--motion-enter) var(--ease-out) 420ms backwards;
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes welcome-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* nothing moves; each part still fades in */
+  .promise,
+  .actions,
+  .features,
+  .footer {
+    animation: welcome-fade 200ms linear both !important;
+  }
+}

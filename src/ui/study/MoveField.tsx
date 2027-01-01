@@ -1,10 +1,10 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type Ref } from 'react';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import styles from './MoveField.module.css';
 import { readTypedMove } from './typedMove';
 
 /**
- * The move field of a Study puzzle (R3, owner 2026-12-08): a move typed in the usual notation or
+ * The move field of a Study puzzle (R3, owner 2026-12-08) and of Mirror play: a move typed in the usual notation or
  * from square to square, and Enter plays it as if it were dragged on the board (`onMove`, with
  * the position it was typed on). A move that cannot be played moves nothing: a line under the
  * field says why, until the text or the position changes.
@@ -22,6 +22,7 @@ export function MoveField({
   help,
   revealed,
   className,
+  inputRef,
 }: {
   /** The position on the board. */
   fen: string;
@@ -32,9 +33,9 @@ export function MoveField({
   help: boolean;
   revealed: boolean;
   className?: string;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const text = useMessages().study.puzzle;
-  const id = useId();
   const lineId = useId();
   const [value, setValue] = useState('');
   // Kept with the position it was given for: gone once the board shows another.
@@ -73,16 +74,14 @@ export function MoveField({
       data-revealed={revealed ? '' : undefined}
       onSubmit={submit}
     >
-      <label htmlFor={id} className="visually-hidden">
-        {text.moveField}
-      </label>
       <div
         className={styles.field}
         data-invalid={shownError ? '' : undefined}
         data-idle={active ? undefined : ''}
       >
         <input
-          id={id}
+          ref={inputRef}
+          aria-label={text.moveField}
           className={styles.input}
           value={value}
           readOnly={!active}

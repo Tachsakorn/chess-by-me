@@ -1,5 +1,5 @@
 /* Mirror play (1.4; U5 in the v6 style, as drawn): the strips with their clocks around the board,
-   the moves on a white band, then a white sheet with the actions (or the end of the game).
+   the moves, the end of the game when it is over, and the bottom bar.
    U5.1: the board is the app's one board size (src/styles/board.css) and sits where the review's
    does: a 44px header, a 32px strip, and the 10px room of the evaluation bar on its left, empty
    here. Whatever height is left goes to the sheet. */
@@ -83,76 +83,17 @@
   color: var(--q-book);
 }
 
-/* The white sheet under the moves, to the foot of the screen (as drawn: top corners 20). */
+/* Under the moves, over the bottom bar (ActionBar.module.css): the end of the game, and one line of
+   news (the engine, a declined draw). */
 .sheet {
   flex: 1 0 auto;
   width: 100%;
-  margin-top: 8px;
-  padding: 14px var(--gutter) var(--pad-bottom-34);
-  background: var(--bg);
-  border-top: var(--hairline);
-  border-radius: var(--r-box) var(--r-box) 0 0;
-}
-
-/* The actions in one row: Take back (Practice), Offer draw, Resign. */
-.actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.actions[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.action {
-  min-width: 0;
-  padding: 0 8px;
-  gap: 8px;
-  white-space: nowrap;
-}
-.actionIcon {
-  flex: none;
-}
-/* Three in a row on a phone leaves no room for the icons. */
-@media (max-width: 440px) {
-  .actions[data-count='3'] .actionIcon {
-    display: none;
-  }
-}
-
-/* Resign in red (still asks first). */
-.resign {
-  color: var(--negative);
-}
-
-.status {
-  min-height: 28px;
-  padding-top: 8px;
 }
 
 .end {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.endButtons {
-  margin-top: 6px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.endButtons[data-count='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.endButtons[data-count='1'] {
-  grid-template-columns: minmax(0, 1fr);
-}
-/* The shared ledge buttons (base.css .btn-primary / .btn-secondary), as the game's actions. */
-.endButton {
-  min-width: 0;
-  padding: 0 8px;
-  white-space: nowrap;
 }
 
 .waiting {
@@ -198,16 +139,34 @@
   padding: 0;
   height: 44px;
 }
-/* The sheet (the actions, or the end of the game) sits at the foot of the column, as the step
-   bar of the analysis board; the move table above it takes what is left. */
+/* Over the bar at the foot of the column; the move table above it takes what is left. The end of
+   the game is a card there, the line of news has its room from the start. */
 .wide .sheet {
   flex: 0 1 auto;
   min-height: 0;
-  margin-top: auto;
+  margin: auto 0 8px;
   overflow-y: auto;
+}
+.wide .sheet[data-over] {
   padding: 14px 16px;
   border: var(--hairline);
   border-radius: var(--r-card);
+  background: var(--bg);
+}
+.wide .sheet:not([data-over]) .status {
+  min-height: 18px;
+  text-align: center;
+}
+
+/* The table's room before the first move: the move field is at the foot from the start. */
+.room {
+  flex: 1 1 0;
+}
+
+/* The move field (Study's, MoveField.tsx) above the sheet; an error under it takes its line from
+   the table. */
+.wide .moveField {
+  margin: 0 0 8px;
 }
 
 /* The move table (two columns only), as the analysis board's (ReviewScreen.module.css
@@ -276,7 +235,16 @@
   .wide .moveTable {
     margin: 12px 16px;
   }
+  .wide .moveField {
+    margin: 0 16px 12px;
+    --move-field-bg: var(--ground);
+  }
   .wide .sheet {
+    margin-bottom: 8px;
+    padding-inline: 16px;
+  }
+  .wide .sheet[data-over] {
+    margin-bottom: 0;
     padding: 12px 16px;
     border: 0;
     border-top: var(--hairline);
@@ -290,6 +258,7 @@
  * the page's own ground (no white sheet). No two-knight tile and no Mirror card here. */
 .page:not(.wide) {
   --eval-w: 0px;
+  --banner-h: 52px;
 }
 .timeChip {
   justify-self: end;
@@ -313,7 +282,7 @@
 .banner {
   flex: none;
   width: var(--board);
-  height: 52px;
+  height: var(--banner-h);
   margin: 8px auto 0;
   /* flat, as Home's groups (2026-12-06): the hairline edge, no ledge */
   border-radius: var(--r-group);
@@ -344,6 +313,30 @@
   flex: none;
 }
 
+/* The move field under the banner, the board's width. Its error covers the banner instead of taking
+   a line of its own: a 320px phone has none left, and nothing jumps. */
+.page:not(.wide) .moveField {
+  position: relative;
+  width: var(--board);
+  margin: 8px auto 0;
+}
+.page:not(.wide) .moveField [role='alert'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  height: var(--banner-h);
+  margin: 0;
+  padding: 0 10px;
+  border-radius: var(--r-group);
+  background: var(--bg);
+  box-shadow: var(--group-edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .page:not(.wide) .moves {
   /* as tall as its chips, 16px over the bot's strip (owner, 2026-12-11: at 6, then 8, the chosen
      move still sat close to the bot's clock). The strip rises into the empty room under the
@@ -370,32 +363,24 @@
   font-weight: 600;
 }
 
-/* The actions at the foot of the page, on its ground. */
+/* The end of the game just over the bar, on the page's own ground. */
 .page:not(.wide) .sheet {
-  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  margin-top: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 8px var(--gutter) max(var(--safe-bottom), 18px);
+  padding: 8px var(--gutter) 0;
 }
 .page:not(.wide) .status {
   order: -1;
-  min-height: 0;
-  padding: 0 0 8px;
+  padding-bottom: 8px;
   text-align: center;
 }
-.page:not(.wide) .action,
-.page:not(.wide) .endButton {
-  height: var(--button-height);
+.page:not(.wide) .status:empty {
+  padding: 0;
 }
-
 /* A short phone: the banner is lower, never the board. */
 @media (max-height: 759.98px) {
-  .banner {
-    height: 44px;
+  .page:not(.wide) {
+    --banner-h: 44px;
   }
 }

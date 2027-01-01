@@ -8,8 +8,9 @@
  * board's top edge is where the review's is.
  */
 .analysis.analysis {
-  /* The side margin of everything (the header, the tabs, the panel and the step bar) is whatever
-     the board leaves, so all edges line up with the board's (owner, 2026-11-26). */
+  /* The side margin of everything (the header, the tabs and the panel) is whatever the board
+     leaves, so all edges line up with the board's (owner, 2026-11-26). The step bar keeps the
+     app's own margin, as on every screen with a board (--bar-side; owner, 2026-12-31). */
   --gutter: calc((min(100vw, 640px) - var(--board) - var(--eval-w)) / 2);
 }
 .analysis.analysis.wide {
@@ -62,8 +63,7 @@
   flex: none;
 }
 
-/* On a phone the white sheet reaches the bottom edge and its panel ends above the step bar (the
-   bar, its gap to the edge and 8: no overlap). The panel is as tall as what it holds (owner,
+/* The panel is as tall as what it holds (owner,
    2026-11-26), and only shrinks, then scrolls, when a short screen has less room than that (the
    Lines). */
 .column {
@@ -72,10 +72,6 @@
 }
 .sheet {
   min-height: 0;
-  padding-bottom: var(--stepper-clearance);
-}
-.wide .sheet {
-  padding-bottom: 0;
 }
 .panelScroll {
   flex: 0 1 auto;
@@ -142,7 +138,7 @@
 /* ---- a phone or an upright iPad (Walnut + Forest, 2026-12-01, drawing FINAL 5) ----
  * In the room above the board (--above-board, as the review's): the tabs Suggestions / Move /
  * Moves, the evaluation across the board and the plain words with whose move it is. Then the board
- * (--board-size, its own corners) and the panel, which ends above the floating step bar: the page
+ * (--board-size, its own corners) and the panel, which ends above the step bar: the page
  * never scrolls. A short phone shows two suggestions, never a smaller board. */
 .phone {
   --eval-w: 0px;
@@ -187,13 +183,13 @@
   font-weight: 500;
 }
 
-/* The panel: a margin, not a padding, so nothing passes under the floating step bar. */
+/* The panel: a little air between it and the step bar. */
 .phonePanel {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   width: var(--board);
-  margin: 6px auto var(--stepper-clearance);
+  margin: 6px auto 4px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -340,6 +336,17 @@
   }
   .phoneTabs [role='tab'] {
     height: 36px;
+  }
+  /* 44 to tap, as the review's (ReviewScreen.module.css) */
+  .phoneTabs {
+    position: relative;
+    z-index: 1;
+  }
+  .phoneTabs [role='tab']::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--tap);
   }
   .boardTop > [role='img']:first-child {
     margin-top: 2px;

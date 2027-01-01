@@ -69,8 +69,57 @@ test('review bar - the page fits the screen, nothing under the foot bar', async 
     await seed(page, review);
     const scroll = await page.evaluate(() => document.scrollingElement!.scrollHeight);
     expect(scroll).toBeLessThanOrEqual(size.height);
-    const bar = await page.getByRole('navigation', { name: 'Step through the game' }).boundingBox();
-    const strip = await page.getByRole('list', { name: 'Moves', exact: true }).boundingBox();
+    // the bar as drawn: its group of tools (the room above it belongs to the bar's box)
+    const bar = await page
+      .getByRole('navigation', { name: 'Step through the game' })
+      .locator('[data-tools]')
+      .boundingBox();
+    // The strip as drawn: its list is a finger's 44px high and reaches a little over it, never over
+    // the bar's buttons (tap-targets-phone.spec.ts).
+    const strip = await page
+      .getByRole('list', { name: 'Moves', exact: true })
+      .locator('..')
+      .boundingBox();
     expect(strip!.y + strip!.height).toBeLessThanOrEqual(bar!.y + 1);
   }
 });
+
+/**
+ * The heights between the short phone and the drawing (owner, 2027-01-01, on an iPhone in Safari,
+ * whose own bars take some of the height): there the height limits the board, and the board left
+ * too little room under it, so the move strip lay over the bar.
+ */
+for (const [width, height] of [
+  [375, 760],
+  [390, 770],
+  [402, 774],
+  [402, 790],
+  [430, 800],
+  [440, 830],
+  [500, 860],
+] as const) {
+  test.describe(`${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+
+    test(`review bar - ${width}x${height}: the move strip ends above the bar`, async ({ page }) => {
+      await seed(page, review);
+      const strip = await page
+        .getByRole('list', { name: 'Moves', exact: true })
+        .locator('..')
+        .boundingBox();
+      // The highest thing drawn in the bar: its group of tools or its blue button.
+      const barTop = await page
+        .getByRole('navigation', { name: 'Step through the game' })
+        .evaluate((nav) =>
+          Math.min(
+            ...[...nav.querySelectorAll('[data-tools], [data-primary]')].map(
+              (part) => part.getBoundingClientRect().top,
+            ),
+          ),
+        );
+      expect(strip!.y + strip!.height).toBeLessThanOrEqual(barTop);
+      const scroll = await page.evaluate(() => document.scrollingElement!.scrollHeight);
+      expect(scroll).toBeLessThanOrEqual(height);
+    });
+  });
+}

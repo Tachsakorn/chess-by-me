@@ -17,6 +17,21 @@ async function closeDatabase(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
+/**
+ * Seeds, opens `go` and waits until the app has read its storage: what it read is on the screen.
+ * The title seed() waits for is drawn before that read ends, and a database cleared in between is
+ * read empty: the app then has no account, and the Connect page no Disconnect button, so the click
+ * on it waited for the test's whole 3 minutes (about 1 run in 24 on a busy machine).
+ */
+async function seedAndLoad(page: Page, go: '/games' | '/settings'): Promise<void> {
+  await seed(page, go);
+  const read =
+    go === '/settings'
+      ? page.getByRole('link', { name: /Lichess.*ni5hu/ })
+      : page.locator('a[href^="/review/"]').first();
+  await expect(read).toBeVisible({ timeout: 30_000 });
+}
+
 const inApp = (page: Page, to: string) =>
   page.evaluate((path) => {
     history.pushState(null, '', path);
@@ -24,7 +39,7 @@ const inApp = (page: Page, to: string) =>
   }, to);
 
 test('db closed - opening a review afterwards never leaves a blank page', async ({ page }) => {
-  await seed(page, '/games');
+  await seedAndLoad(page, '/games');
   await closeDatabase(page);
   // Clearing the site's database deletes the game too: the app goes Home, as for any address of
   // a game that is not kept. On 1.1.0 this page stayed blank.
@@ -36,7 +51,7 @@ test('db closed - opening a review afterwards never leaves a blank page', async 
 });
 
 test('db closed - Disconnect finishes instead of freezing', async ({ page }) => {
-  await seed(page, '/settings');
+  await seedAndLoad(page, '/settings');
   await closeDatabase(page);
   await page.getByRole('link', { name: /Lichess/ }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
@@ -48,7 +63,7 @@ test('db closed - Disconnect finishes instead of freezing', async ({ page }) => 
 });
 
 test('db closed - a game pasted afterwards is analysed and saved', async ({ page }) => {
-  await seed(page, '/games');
+  await seedAndLoad(page, '/games');
   await closeDatabase(page);
   await inApp(page, '/search');
   await page
@@ -77,6 +92,32 @@ test('db closed - a game pasted afterwards is analysed and saved', async ({ page
   expect(saved).toBe(1);
 });
 
+test('db closed while the app reads it at the start - never says that the browser blocks saving', async ({
+  page,
+}) => {
+  // Keeps the storage busy from before the app starts, so its first read is still waiting when
+  // the database is closed: what a slow machine does now and then, here every time.
+  await page.addInitScript(() => {
+    if (location.pathname.startsWith('/dev/')) return;
+    const open = indexedDB.open('chessbyme');
+    open.onsuccess = () => {
+      const kv = open.result.transaction('kv', 'readwrite').objectStore('kv');
+      const hold = () => {
+        kv.get('none').onsuccess = hold;
+      };
+      hold();
+    };
+  });
+  await seed(page, '/settings');
+  await expect(page.getByRole('link', { name: /Lichess.*ni5hu/ })).toHaveCount(0);
+  await closeDatabase(page);
+  // Opened again, the database is empty: the app starts over, as on a first visit.
+  await inApp(page, '/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'See where every game was won and lost.' }),
+  ).toBeVisible({ timeout: 10_000 });
+});
+
 /** After the close, the browser refuses to open the database again (storage blocked or broken). */
 async function refuseDatabase(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -87,13 +128,13 @@ async function refuseDatabase(page: Page): Promise<void> {
 }
 
 test('db closed and refused - the review and Disconnect show the error state', async ({ page }) => {
-  await seed(page, '/games');
+  await seedAndLoad(page, '/games');
   await refuseDatabase(page);
   await closeDatabase(page);
   await inApp(page, `/review/${encodeURIComponent('lichess:LAGvRNey')}`);
   await expect(page.getByText("This page couldn't be shown")).toBeVisible({ timeout: 10_000 });
 
-  await seed(page, '/settings');
+  await seedAndLoad(page, '/settings');
   await refuseDatabase(page);
   await closeDatabase(page);
   await page.getByRole('link', { name: /Lichess/ }).click();

@@ -8,6 +8,7 @@ import type { IconName } from '@/ui/components/icons';
 import { LargeTitle } from '@/ui/components/LargeTitle';
 import { Page } from '@/ui/components/Page';
 import { TabBar } from '@/ui/components/TabBar';
+import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { formatShortDate, opponentOf } from '@/ui/model/games';
 import { hubState, leftIn, nextPuzzle, puzzlePath } from './studyText';
@@ -28,6 +29,7 @@ const TOPIC_ICON: Record<StudyCategory, IconName> = {
 export function StudyScreen() {
   const text = useMessages().study;
   const study = useStudyPuzzles();
+  usePageTitle(text.title);
   const state =
     study.status === 'ready'
       ? hubState({

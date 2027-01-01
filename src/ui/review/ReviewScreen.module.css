@@ -366,8 +366,8 @@
 
 /* ---- panels ---- */
 /* The white sheet under the board (UI v5): top corners 20, a hairline along its top, as wide as
- * the screen (up to 640) and down to the bottom edge, the stepper floating over it. It holds the
- * text tabs and the panel; the panel ends 12px above the stepper and takes all the height the
+ * the screen (up to 640) and down to the bottom edge. It holds the
+ * text tabs and the panel; the panel takes all the height the
  * board leaves (at least --panel-h − 4: 4 + 1 + 45 tabs + panel − 4 = FIXED's share). It scrolls
  * only when what it holds is taller still (Summary on an iPhone SE). */
 .sheet {
@@ -377,7 +377,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-bottom: var(--stepper-clearance);
   background: var(--bg);
   border-top: var(--hairline);
   border-radius: var(--r-box) var(--r-box) 0 0;
@@ -572,84 +571,6 @@
   }
 }
 
-/* ---- the stepper bar ---- */
-/* The capsule is the class of FloatingBar.module.css that Stepper.tsx adds. */
-.stepper {
-  height: var(--stepper-height);
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: center;
-  justify-items: center;
-}
-
-.stepButton {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.stepNext {
-  composes: stepButton;
-  width: var(--stepper-next);
-  height: var(--stepper-next);
-  background: var(--primary);
-  border-bottom: var(--ledge-width) solid var(--accent-ledge);
-  color: var(--on-primary);
-}
-.stepNext:active:not(:disabled) {
-  background: var(--primary-pressed);
-}
-/* Nothing further: the app's disabled button (base.css), flat grey with grey words, not a faded
-   blue. Two class names so it wins over .pressable's dimming. */
-.stepNext.stepNext:disabled {
-  background: var(--button-disabled-bg);
-  border-bottom-color: var(--button-disabled-bg);
-  color: var(--button-disabled-text);
-  opacity: 1;
-}
-
-/* A wide screen with Show and Best at the left of the bar (owner, 2026-12-08, option B): eight
-   things in a row, spread evenly, every button 44px (Next 52px). Where the column is too narrow
-   for that (a phone on its side, 280-315px), the buttons give way down to 32px (Next 44px) rather
-   than run out of the bar. */
-.withLead {
-  display: flex;
-  justify-content: space-between;
-  gap: 2px;
-}
-.withLead .stepButton,
-.withLead > button {
-  flex: 0 1 44px;
-  width: 44px;
-  min-width: 32px;
-  height: 44px;
-}
-.withLead .stepNext {
-  flex: 0 1 52px;
-  width: 52px;
-  min-width: 44px;
-  height: 52px;
-}
-.stepDivider {
-  flex: none;
-  width: 1px;
-  height: 28px;
-  background: var(--hairline-color);
-}
-
-@media (hover: hover) {
-  .stepButton:hover:not(:disabled):not(.stepNext) {
-    background: var(--hover-fill);
-  }
-}
-
 /* ---- iPad in landscape: two columns (BRIEF-UI section 4) ----
  * Left: the board, as big as the height allows, with a player row above and below.
  * Right: a 390px column with the header, graph, tabs, the panel taking what is left, and the
@@ -690,11 +611,10 @@
 }
 
 /* In the side column the sheet is a block of its own, as tall as what it holds, 12px above the
-   move table (and the stepper, on the analysis board). */
+   move table (and the step bar, on the analysis board). */
 .wideSide .sheet {
   margin: 8px 0 12px;
   flex: none;
-  padding-bottom: 0;
   border: var(--hairline);
   border-radius: var(--r-card);
   overflow: hidden;
@@ -707,13 +627,6 @@
 .wideSide .graph {
   flex: none;
   height: 72px;
-}
-
-.docked {
-  position: static;
-  margin: auto 0 0;
-  max-width: none;
-  flex: none;
 }
 
 /* ---- the move table: iPad in landscape only (owner, 2026-11-15) ----
@@ -811,6 +724,8 @@
   overscroll-behavior: contain;
 }
 .compactTable .tableRow {
+  /* 32, not 44: the one exception to the tap target rule, the owner's choice (2026-12-31), so
+     more moves show at once (DESIGN.md section 4) */
   height: 32px;
   scroll-snap-align: start;
 }
@@ -914,13 +829,6 @@
   }
   .screen.wide .moveTable {
     margin: 12px 16px;
-  }
-  .screen.wide .docked {
-    height: auto;
-    padding: 12px;
-    border: 0;
-    border-top: var(--hairline);
-    border-radius: 0;
   }
 }
 
@@ -1157,6 +1065,17 @@
   .phoneTabs [role='tab'] {
     height: 36px;
   }
+  /* drawn 36 high, 44 to tap: down over the evaluation, not up over the header's buttons */
+  .phoneTabs {
+    position: relative;
+    z-index: 1;
+  }
+  .phoneTabs [role='tab']::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--tap);
+  }
   .phone .tryBar {
     height: 37px;
   }
@@ -1190,5 +1109,15 @@
      fold here; the graph takes their room instead, and its dots go to the same moves. */
   .phone .chips {
     display: none;
+  }
+}
+
+/* The narrowest phone while the engine downloads: "Downloading the engine… 99%" takes two lines
+   there, which pushed the move strip over the foot bar's buttons. */
+@media (max-width: 340px) and (max-height: 759.98px) {
+  .qualityCard .line2 {
+    margin-top: 0;
+    font-size: 13px;
+    line-height: 18px;
   }
 }

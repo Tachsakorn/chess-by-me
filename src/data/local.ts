@@ -15,8 +15,9 @@
  *   Chess.com months already stored, how each account's games were imported (`import:<owner>`),
  *   the result of each Study puzzle tried (`study:results`, R2), and the background analysis (R4):
  *   where it stands (`background:state`) and which games it analysed (`background:analysed`); the
- *   Study puzzles of each analysed game (`study:index`, R4 Task 5), kept as given; and how far
- *   back each account's older games have been read (`backfill:<owner>`, R4 Task 9).
+ *   Study puzzles of each analysed game (`study:index`, R4 Task 5), kept as given; how far
+ *   back each account's older games have been read (`backfill:<owner>`, R4 Task 9); and the public
+ *   puzzles of each topic opened (`public:puzzles:<topic>`, R5), kept as given.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { validateGameAnalysis, type GameAnalysis, type GameRecord } from '@/contract';
@@ -664,6 +665,19 @@ const store = {
       all[puzzleId] = result;
       await tx.store.put(all, STUDY_RESULTS);
       await tx.done;
+    });
+  },
+
+  /**
+   * The public puzzle file of a topic (R5, `publicPuzzles.ts`), kept as it was fetched; undefined
+   * when there is none. They name no account, so only `clearAll` deletes them.
+   */
+  async getPublicPuzzles(topic: string): Promise<unknown> {
+    return (await db()).get('kv', `public:puzzles:${topic}`);
+  },
+  async setPublicPuzzles(topic: string, value: unknown): Promise<void> {
+    await writing(async () => {
+      await (await db()).put('kv', value, `public:puzzles:${topic}`);
     });
   },
 

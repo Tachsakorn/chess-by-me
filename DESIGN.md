@@ -300,7 +300,8 @@ changes in place does so as a jump.
 - **Home:** large title + round account button (Settings) · Continue (no visible "Continue"
   heading on one-column screens, owner 2026-12-11; white group: the game, a
   headline that speaks to the user, where the review stopped, the split Black/White graph with
-  three turning points marked by shape, turning-point chips, two accuracy cells, Continue review) ·
+  three turning points marked by shape, turning-point chips, accuracy on one line as on Summary
+  (a long name shortens, never a figure), Continue review) ·
   Your ratings (three columns, a tap switches site; what the change is measured against, "change
   over the last 12 games", ends the account line under the ratings) ·
   Recent games.
@@ -387,7 +388,16 @@ changes in place does so as a jump.
   edge and a `--q-blunder-text` line under the field. While the board takes no move (the engine
   checking or replying, the puzzle over): flat grey like a disabled button, still focusable. Keys:
   h Hint, s Skip, n Next puzzle, Esc Try again, ? the list (the review's sheet), each only while
-  its button shows.
+  its button shows. **Public puzzles** (R5, 2026-12-31): a group **"Not from your games"** under
+  Topics (wide screens: the right column, under Topics), four rows like the topic rows with a line
+  of explanation under the group. It shows while fewer than 20 puzzles from the reader's own games
+  are open, or once a public puzzle has been tried. On the message screens (no games yet, no
+  puzzles yet, an update needed) the message and its button come first and the group sits below;
+  when the storage cannot be read there is only the error. A public puzzle uses the same screen as
+  the reader's own (card, board, progress row, move field, bottom bar); its source line is "Not
+  from your games · rated N". A wrong move gets no quality label (no engine checks it), a right one
+  the Best label; there is no Game Review button. Could not load / all solved: a message in a white
+  group under the header, which has Back.
 
 ## 10. Accessibility
 

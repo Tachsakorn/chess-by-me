@@ -13,3 +13,4 @@ docs
 src/analysis/mirror/picker.ts
 src/analysis/mirror/quickLook.ts
 src/data/__fixtures__/chesscom-depth.json
+src/data/publicPuzzles/*.json

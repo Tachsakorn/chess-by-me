@@ -88,6 +88,30 @@ export const screens: { name: string; open: (page: Page) => Promise<void> }[] = 
         'LAGvRNey,HKl8S22m,f6WkG3uO',
       ),
   },
+  {
+    // After a wrong move: three buttons, the blue one among them.
+    name: 'Public puzzle',
+    open: async (page) => {
+      await page.goto('/study/practice/opening');
+      const field = page.getByRole('textbox', { name: 'Your move' });
+      await page.locator('[data-stage]').waitFor();
+      // The field shows once a key is pressed, on a touch-only phone too.
+      await page.keyboard.press('Shift');
+      await field.fill('a6');
+      await field.press('Enter');
+      await page.locator('[data-stage="wrong"]').waitFor();
+    },
+  },
+  {
+    name: 'Public puzzle, not loaded',
+    open: async (page) => {
+      await page.route(/endgame\.json/, (route) =>
+        route.request().resourceType() === 'fetch' ? route.abort() : route.continue(),
+      );
+      await page.goto('/study/practice/endgame');
+      await page.getByRole('alert').waitFor();
+    },
+  },
   { name: 'Settings', open: (page) => seed(page, '/settings') },
   { name: 'Licenses', open: (page) => seed(page, '/settings/licenses') },
   { name: 'Privacy', open: (page) => seed(page, '/settings/privacy') },

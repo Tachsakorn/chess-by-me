@@ -6,6 +6,8 @@ screensAt('phone', [
   'Study',
   'Study, no puzzles',
   'Study puzzle',
+  'Public puzzle',
+  'Public puzzle, not loaded',
   'Settings',
   'Licenses',
   'Privacy',

@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -22,12 +21,9 @@ import {
 import type { GameRecord, MoveCategory, MoveReview } from '@/contract';
 import { local, type StudyResult } from '@/data/local';
 import { reviewPath } from '@/ui/app/paths';
-import { dialogOpen, studyShortcutFor, typingInto, type StudyShortcut } from '@/ui/app/shortcuts';
 import { peekCurrentAnalysis } from '@/ui/app/savedAnalysis';
 import { DEFAULT_PALETTE } from '@/ui/board/board';
-import { ActionBar } from '@/ui/components/ActionBar';
 import { BackButton } from '@/ui/components/BackButton';
-import type { IconName } from '@/ui/components/icons';
 import { Page } from '@/ui/components/Page';
 import { ShortcutsHelp } from '@/ui/components/ShortcutsHelp';
 import { usePageTitle } from '@/ui/app/pageTitle';
@@ -55,8 +51,11 @@ import {
   slippedAt,
   type PuzzleState,
 } from './puzzleFlow';
-import { MoveField, keysPressed, noteKeysPressed } from './MoveField';
+import { MoveField } from './MoveField';
+import { PuzzleLoading } from './PuzzleLoading';
+import { PuzzleToolbar, type Tool } from './PuzzleToolbar';
 import { nextPuzzle, puzzlePath, topicOf } from './studyText';
+import { usePuzzleKeys } from './usePuzzleKeys';
 import { useStudyPuzzles } from './useStudyPuzzles';
 import styles from './StudyPuzzleScreen.module.css';
 
@@ -104,9 +103,9 @@ export function StudyPuzzleScreen() {
       }}
     />
   );
-  if (study.status === 'loading') return <PuzzleLoading puzzle={null} />;
+  if (study.status === 'loading') return <PuzzleLoading topic={null} />;
   if (study.status === 'error' || !puzzle || !game) return missing;
-  if (!loaded || loaded.id !== id) return <PuzzleLoading puzzle={puzzle} />;
+  if (!loaded || loaded.id !== id) return <PuzzleLoading topic={puzzle.category} />;
   if (!loaded.state) return missing;
   return (
     <PuzzleView
@@ -123,88 +122,9 @@ export function StudyPuzzleScreen() {
 }
 
 /**
- * While the puzzle or its game's analysis is read (a reload, a link, and a moment on each Next):
- * the screen's own header, and placeholders where the card and the board will be, the board at
- * the app's one size and place, so nothing moves when the puzzle comes. The placeholders fade in
- * only after a moment (CSS), so a quick read shows no flash; they breathe as the hub's do, still
- * with reduced motion.
- */
-function PuzzleLoading({ puzzle }: { puzzle: StudyPuzzle | null }) {
-  const messages = useMessages();
-  usePageTitle(
-    puzzle
-      ? messages.pageTitles.puzzle(messages.study.topicNames[puzzle.category])
-      : messages.study.title,
-  );
-  const navigate = useNavigate();
-  const wide = useWide();
-  const header = (
-    <header className={styles.header}>
-      <BackButton onBack={() => void navigate('/study', { replace: true, viewTransition: true })} />
-      <h1 className="t-nav-title">
-        {puzzle ? <>{messages.study.topicNames[puzzle.category]}</> : messages.study.title}
-      </h1>
-    </header>
-  );
-  const card = (
-    <div className={`${styles.card} ${styles.skelCard}`} aria-hidden="true">
-      <span className={styles.skel} />
-      <span className={`${styles.skel} ${styles.skelShort}`} />
-    </div>
-  );
-  const board = (
-    <div className={styles.boardRow} aria-hidden="true">
-      <span className={styles.noBar} />
-      <span className={`${styles.skel} ${styles.skelBoard}`} data-skeleton-board="" />
-    </div>
-  );
-  const status = (
-    <p role="status" className="visually-hidden">
-      {messages.study.puzzle.loading}
-    </p>
-  );
-  if (wide) {
-    return (
-      <Page mode="fixed" className={`${styles.page} ${styles.wide}`}>
-        <div className={styles.wideBoard}>
-          <span className={styles.row} />
-          {board}
-          <span className={styles.row} />
-        </div>
-        <div className={styles.wideSide}>
-          {header}
-          {status}
-          {card}
-        </div>
-      </Page>
-    );
-  }
-  return (
-    <Page mode="fixed" className={styles.page}>
-      {header}
-      {status}
-      <div className="above-board">{card}</div>
-      <div className={styles.column}>{board}</div>
-    </Page>
-  );
-}
-
-/**
  * The game move replayed (owner, 2026-12-07): the board's own slide, then the move held with its
  * badge, then the puzzle position again. With reduced motion there is no slide, only the hold.
  */
-/** A button of the bottom bar: its icon and short label (the main one: only the label, on blue),
- *  and its spoken name. */
-interface Tool {
-  icon: IconName;
-  label: string;
-  aria: string;
-  primary?: boolean;
-  /** Its key on the keyboard (R3): it works only while the button is on the screen. */
-  key?: StudyShortcut;
-  run(): void;
-}
-
 const REPLAY_SLIDE_MS = 150;
 const REPLAY_HOLD_MS = 1500;
 
@@ -430,44 +350,6 @@ function PuzzleView({
   const slipShow =
     state.stage === 'slipped' && line ? slipAnswer(line, tried.reviews, tried.evals) : null;
 
-  // The keys of the screen (R3, owner 2026-12-08). Escape: back to the position, where Try again
-  // is offered (as Escape leaves a line on review); h, s and n press Hint, Skip and Next puzzle
-  // while those buttons show; ? lists the keys. None while a move is typed into the field (but
-  // Escape from an empty one, and all of them while it takes no move), nor while a sheet is open.
-  // Any key also shows the move field on a touch-only device, for the rest of the session.
-  const [revealed, setRevealed] = useState(keysPressed);
-  const [help, setHelp] = useState(false);
-  const toolsNow = useRef<readonly Tool[]>([]);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Unidentified' && !event.isComposing) {
-        noteKeysPressed();
-        setRevealed(true);
-      }
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (dialogOpen()) return;
-      const target = event.target;
-      const field =
-        target instanceof HTMLInputElement && target.closest('[data-move-field]') !== null;
-      if (typingInto(target) && !(field && (target.readOnly || event.key === 'Escape'))) return;
-      const action = studyShortcutFor(event.key);
-      if (action === 'tryAgain') {
-        setReplay(0);
-        dispatch({ type: 'try-again' });
-      } else if (action === 'help') {
-        event.preventDefault();
-        setHelp(true);
-      } else if (action) {
-        const tool = toolsNow.current.find((each) => each.key === action);
-        if (!tool) return;
-        event.preventDefault();
-        tool.run();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
   // The card over the board: what happened, and what can be done next.
   const side = puzzle.color;
   const time = puzzle.timeClass ? messages.timeClass[puzzle.timeClass].toLowerCase() : null;
@@ -683,9 +565,9 @@ function PuzzleView({
     }
   }
   const badge = card.category ? badgeFor(card.category) : null;
-  // The buttons of the moment, for their keys.
-  useEffect(() => {
-    toolsNow.current = card.tools;
+  const keys = usePuzzleKeys(card.tools, () => {
+    setReplay(0);
+    dispatch({ type: 'try-again' });
   });
 
   // The board: the reader moves in the position, and on their turns while playing on. While the
@@ -814,35 +696,6 @@ function PuzzleView({
       />
     </div>
   );
-  // Keyboard focus (owner, 2026-12-07): a button pressed in the actions goes with the card it
-  // belonged to. When focus was in the actions, it moves to the new set's main button (the first,
-  // when none is main), also when the set comes a moment later (after the engine); never when the
-  // reader has since moved on to something else (the board, Back, the game move).
-  const actionsRef = useRef<HTMLElement>(null);
-  const focusInActions = useRef(false);
-  useEffect(() => {
-    const note = (event: Event) => {
-      focusInActions.current =
-        event.target instanceof Node && (actionsRef.current?.contains(event.target) ?? false);
-    };
-    document.addEventListener('focusin', note);
-    document.addEventListener('pointerdown', note, true);
-    return () => {
-      document.removeEventListener('focusin', note);
-      document.removeEventListener('pointerdown', note, true);
-    };
-  }, []);
-  const actionLabels = card.tools.map((tool) => tool.aria).join('\n');
-  useLayoutEffect(() => {
-    const area = actionsRef.current;
-    if (!focusInActions.current || !area) return;
-    const active = document.activeElement;
-    // Still on a button of the set, or somewhere else on purpose.
-    if (active && active !== document.body && active.isConnected) return;
-    const next =
-      area.querySelector<HTMLButtonElement>('[data-primary]') ?? area.querySelector('button');
-    next?.focus();
-  }, [actionLabels]);
   // The move field (R3), and the engine's reply spoken while playing on: only the board shows it.
   const moveField = (
     <MoveField
@@ -850,7 +703,7 @@ function PuzzleView({
       active={movable}
       onMove={(uci, on) => dispatch({ type: 'move', uci, on })}
       help={wide}
-      revealed={revealed}
+      revealed={keys.revealed}
       className={styles.moveField}
     />
   );
@@ -861,19 +714,8 @@ function PuzzleView({
         : ''}
     </p>
   );
-  const keysSheet = <ShortcutsHelp list="study" open={help} onClose={() => setHelp(false)} />;
-  const mainTool = card.tools.find((tool) => tool.primary);
-  const actions = (
-    <ActionBar
-      ref={actionsRef}
-      label={text.toolbar}
-      docked={wide}
-      tools={card.tools
-        .filter((tool) => !tool.primary)
-        .map(({ icon, label, aria, run }) => ({ icon, label, spoken: aria, onPress: run }))}
-      main={mainTool && { label: mainTool.label, spoken: mainTool.aria, onPress: mainTool.run }}
-    />
-  );
+  const keysSheet = <ShortcutsHelp list="study" open={keys.help} onClose={keys.closeHelp} />;
+  const actions = <PuzzleToolbar tools={card.tools} />;
 
   if (wide) {
     return (

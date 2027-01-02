@@ -11,8 +11,9 @@ import { TabBar } from '@/ui/components/TabBar';
 import { usePageTitle } from '@/ui/app/pageTitle';
 import { useMessages } from '@/ui/i18n/LanguageContext';
 import { formatShortDate, opponentOf } from '@/ui/model/games';
-import { hubState, leftIn, nextPuzzle, puzzlePath } from './studyText';
-import { useStudyPuzzles } from './useStudyPuzzles';
+import { practicePath, publicLeft, showPublic } from './publicPuzzles';
+import { hubState, leftIn, nextPuzzle, openPuzzles, puzzlePath } from './studyText';
+import { useStudyPuzzles, type StudyPuzzles } from './useStudyPuzzles';
 import styles from './StudyScreen.module.css';
 
 const TOPIC_ICON: Record<StudyCategory, IconName> = {
@@ -24,7 +25,8 @@ const TOPIC_ICON: Record<StudyCategory, IconName> = {
 
 /**
  * Study (R2, the hub the owner chose on 2026-12-07): the Next puzzle card on top, then the topic
- * list as Settings rows (a topic with none yet is not tappable). Wide screens: card | list.
+ * list as Settings rows (a topic with none yet is not tappable), then, for a reader with few
+ * puzzles of their own, the public ones (R5). Wide screens: card | lists.
  */
 export function StudyScreen() {
   const text = useMessages().study;
@@ -38,6 +40,10 @@ export function StudyScreen() {
           outdated: study.outdated,
         })
       : study.status;
+  const others = study.status === 'ready' &&
+    showPublic(openPuzzles(study.puzzles, study.results), study.results) && (
+      <PublicGroup results={study.results} />
+    );
 
   return (
     <Page mode="scroll" className={styles.twoColumn}>
@@ -64,61 +70,52 @@ export function StudyScreen() {
       )}
 
       {(state === 'no-games' || state === 'no-puzzles') && (
-        <Message
-          title={state === 'no-games' ? text.noGamesTitle : text.noPuzzlesTitle}
-          hint={
-            state === 'no-games'
-              ? text.noGamesHint
-              : study.outdated > 0
-                ? // Some analyses are of an older version: updating them may give puzzles.
-                  `${text.noPuzzlesHint} ${text.outdatedCount(study.outdated)}`
-                : text.noPuzzlesHint
-          }
-        />
+        <div className={styles.columns}>
+          <Message
+            title={state === 'no-games' ? text.noGamesTitle : text.noPuzzlesTitle}
+            hint={
+              state === 'no-games'
+                ? text.noGamesHint
+                : study.outdated > 0
+                  ? // Some analyses are of an older version: updating them may give puzzles.
+                    `${text.noPuzzlesHint} ${text.outdatedCount(study.outdated)}`
+                  : text.noPuzzlesHint
+            }
+            className={styles.done}
+          />
+          {others}
+        </div>
       )}
 
       {/* Only analyses of an older version: opening a game in Game Review updates it. */}
-      {state === 'outdated' && <Message title={text.outdatedTitle} hint={text.outdatedHint} />}
+      {state === 'outdated' && (
+        <div className={styles.columns}>
+          <Message title={text.outdatedTitle} hint={text.outdatedHint} className={styles.done} />
+          {others}
+        </div>
+      )}
 
       {state === 'ready' && (
-        <>
-          <div className={styles.columns}>
-            <NextCard puzzle={nextPuzzle(study.puzzles, study.results)} games={study.games} />
-            <Group title={text.topics} className={styles.section}>
-              {STUDY_CATEGORIES.map((category) => {
-                const total = study.puzzles.filter((p) => p.category === category).length;
-                const left = leftIn(study.puzzles, study.results, category);
-                const next = nextPuzzle(study.puzzles, study.results, category);
-                const name = text.topicNames[category];
-                return (
-                  <Row
-                    key={category}
-                    icon={TOPIC_ICON[category]}
-                    label={
-                      next ? (
-                        <>
-                          {name}
-                          <span className="visually-hidden">{text.left(left)}</span>
-                        </>
-                      ) : (
-                        name
-                      )
-                    }
-                    // One line per topic (UX review 2026-12-11): the count, or "None yet" /
-                    // "All solved" in its place.
-                    value={
-                      next ? (
-                        <span aria-hidden="true">{left}</span>
-                      ) : (
-                        <span className="c-3">{total === 0 ? text.noneYet : text.allSolved}</span>
-                      )
-                    }
-                    to={next ? puzzlePath(next.id, category) : undefined}
-                  />
-                );
-              })}
-            </Group>
-          </div>
+        <div className={styles.columns}>
+          <NextCard puzzle={nextPuzzle(study.puzzles, study.results)} games={study.games} />
+          <Group title={text.topics} className={styles.section}>
+            {STUDY_CATEGORIES.map((category) => {
+              const total = study.puzzles.filter((p) => p.category === category).length;
+              const left = leftIn(study.puzzles, study.results, category);
+              const next = nextPuzzle(study.puzzles, study.results, category);
+              // One line per topic (UX review 2026-12-11): the count, or "None yet" /
+              // "All solved" in its place.
+              return (
+                <TopicRow
+                  key={category}
+                  topic={category}
+                  left={left}
+                  none={total === 0 ? text.noneYet : text.allSolved}
+                  to={next ? puzzlePath(next.id, category) : undefined}
+                />
+              );
+            })}
+          </Group>
           <p className={`${styles.foot} t-caption c-3 tabular`}>
             {text.summary(study.puzzles.length, study.analysed)}
             {study.outdated > 0 && (
@@ -128,10 +125,66 @@ export function StudyScreen() {
               </>
             )}
           </p>
-        </>
+          {others}
+        </div>
       )}
       <TabBar />
     </Page>
+  );
+}
+
+/** The public puzzles (R5): a topic each, all of them from the start. None is downloaded here. */
+function PublicGroup({ results }: { results: StudyPuzzles['results'] }) {
+  const text = useMessages().study;
+  return (
+    <Group title={text.practice.group} note={text.practice.note} className={styles.section}>
+      {STUDY_CATEGORIES.map((topic) => {
+        const left = publicLeft(topic, results);
+        return (
+          <TopicRow
+            key={topic}
+            topic={topic}
+            left={left}
+            none={text.allSolved}
+            to={left > 0 ? practicePath(topic) : undefined}
+          />
+        );
+      })}
+    </Group>
+  );
+}
+
+/** One topic on one line: its name, then how many are left, or `none` in its place. */
+function TopicRow({
+  topic,
+  left,
+  none,
+  to,
+}: {
+  topic: StudyCategory;
+  left: number;
+  none: string;
+  /** Nothing left: no address, so the row cannot be tapped. */
+  to: string | undefined;
+}) {
+  const text = useMessages().study;
+  const name = text.topicNames[topic];
+  return (
+    <Row
+      icon={TOPIC_ICON[topic]}
+      label={
+        to ? (
+          <>
+            {name}
+            <span className="visually-hidden">{text.left(left)}</span>
+          </>
+        ) : (
+          name
+        )
+      }
+      value={to ? <span aria-hidden="true">{left}</span> : <span className="c-3">{none}</span>}
+      to={to}
+    />
   );
 }
 

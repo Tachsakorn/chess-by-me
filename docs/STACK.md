@@ -26,6 +26,7 @@ and compatible with GPL-3.0; nothing is paid for. Exact versions are locked in
 | lichess-org/chess-openings | — | CC0-1.0 | opening names (`src/analysis/classify/openings.json`, built by `scripts/build-openings.mjs`) |
 | Lichess–Chess.com rating conversion (Théophile Wallez, v1.0.0) | 2026-10 | CC-BY-4.0 | Mirror reads a Chess.com rating on the Lichess scale (`src/analysis/mirror/ratingScale.json`); credited on the Licenses page and in THIRD-PARTY-NOTICES |
 | Lichess open database (sample) | 2026-10 | CC0-1.0 | Mirror's starting blunder rates by rating (`src/analysis/mirror/prior.json`, from a 130.7 MB sample) |
+| Lichess puzzle database (https://database.lichess.org) | file dated 2026-12-01 | CC0-1.0 | the public puzzles in Study (`src/data/publicPuzzles/*.json`): four topics, 1,500 puzzles each; on the Licenses page and in THIRD-PARTY-NOTICES (note 5) |
 
 Written without a library: the evaluation graph and bar (SVG), the text system, move
 classification, accuracy, the rating estimate and the app's icons. These are the core of the app's
@@ -110,6 +111,14 @@ The source of every formula is recorded in `docs/sources/` (`import.md`, `accura
    licence text, as in the package's LICENSE, are served as `public/licenses/inter.txt`, linked
    from Settings › Open-source licenses ("Inter (badge marks)") and repeated in
    THIRD-PARTY-NOTICES.txt (`scripts/third-party-notices.mjs`).
+5. **The public puzzles in Study (licence checked 2026-12-31).** They are picked from
+   `lichess_db_puzzle.csv.zst` on https://database.lichess.org (the file dated 2026-12-01,
+   6,217,718 puzzles). That page releases the database exports under CC0-1.0: they may be used,
+   changed and shared without asking. CC0 asks for no credit; the app gives it all the same, on
+   the Licenses page and in THIRD-PARTY-NOTICES.txt. Only the data is used, no code of the puzzle
+   generator or of lila (both AGPL-3.0), and the links to the games the puzzles came from are left
+   out, as they lead to real players' games. Lichess does not endorse this app. How the puzzles are
+   picked is in `docs/sources/study.md`.
 
 ## Layout
 

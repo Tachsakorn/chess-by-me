@@ -459,15 +459,18 @@ function ContinueSection({ card }: { card: ContinueCard }) {
           </ul>
         )}
 
-        {/* Each player's accuracy in a cell of their own, named, White first (chess.com's review
-            summary): the colour square is never the only way to tell them apart. */}
+        {/* Each player's accuracy on one line, named, White first, as on Summary: the colour
+            square is never the only way to tell them apart. */}
         {summary && card.kind !== 'notAnalyzed' && (
           <div className={styles.accuracy}>
-            <p className={`${styles.small} c-3`}>{text.home.accuracy}</p>
+            <p className="t-caption w-600 c-3">{text.home.accuracy}</p>
             <dl className={styles.accuracyPair}>
               {(['white', 'black'] as const).map((side) => (
-                <div key={side} className={styles.accuracyCell}>
-                  <dt className={styles.accuracyName}>
+                <div
+                  key={side}
+                  className={`${styles.accuracyCell}${side === you ? ` ${styles.accuracyYou}` : ''}`}
+                >
+                  <dt className={`${styles.accuracyName} t-caption w-600 c-2`}>
                     <span
                       aria-hidden="true"
                       className={side === 'white' ? styles.swatchWhite : styles.swatchBlack}

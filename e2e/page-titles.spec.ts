@@ -19,6 +19,8 @@ const TITLES: Record<string, string> = {
   'Board (Search)': 'Board · Chess by me',
   Study: 'Study · Chess by me',
   'Study puzzle': 'Opening puzzle · Study · Chess by me',
+  'Public puzzle': 'Opening puzzle · Study · Chess by me',
+  'Public puzzle, not loaded': 'Endgame puzzle · Study · Chess by me',
   Settings: 'Settings · Chess by me',
   Licenses: 'Open-source licenses · Chess by me',
   Privacy: 'Privacy · Chess by me',

@@ -100,6 +100,13 @@ export function SearchScreen() {
     requests.current = new AbortController();
     return requests.current.signal;
   };
+  /** From Board to Find a player or back: what was being fetched is dropped, so its answer does
+   *  not land on the other one. */
+  const leave = () => {
+    run.current++;
+    requests.current?.abort();
+    setView({ kind: 'start' });
+  };
   const failureText = (code: string) =>
     code === 'rate-limited'
       ? text.search.busy
@@ -173,7 +180,8 @@ export function SearchScreen() {
 
   const search = async (value: string) => {
     const term = value.trim();
-    if (term === '') return setView({ kind: 'start' });
+    // One letter is no name on either site: not searched, and not an error while typing.
+    if (term.length < 2) return setView({ kind: 'start' });
     if (await openLink(term)) return;
     const mine = ++run.current;
     setView({ kind: 'busy' });
@@ -260,6 +268,21 @@ export function SearchScreen() {
   }, [progress, ownGames, otherGames]);
 
   const shownError = invalid ?? (preview?.tooLong ? 'tooLong' : null);
+  /** A link or a search that failed. Every 'message' is a failure; waiting and the Chess.com name
+   *  form are views of their own. */
+  const failure = view.kind === 'message' ? view.text : null;
+  /** What is wrong with the pasted text, under its field. It stays on Board: Find a player shows
+   *  only its own failure. */
+  const problem =
+    shownError === 'unsupported'
+      ? text.search.pgnUnsupported
+      : shownError === 'tooLong'
+        ? text.search.pgnTooLong
+        : shownError === 'unreadable'
+          ? text.search.pgnInvalid
+          : failure;
+  /** The name form asks whose game it is, or says why the last name did not find it. */
+  const nameFailed = view.kind === 'chesscom-name' && view.text !== text.search.chesscomWho;
   const many = preview?.first && preview.count > 1 ? preview.count : 0;
   const finding = mode === 'find';
 
@@ -274,10 +297,10 @@ export function SearchScreen() {
                   void search(query);
                   return;
                 }
-                run.current++;
-                requests.current?.abort();
+                leave();
+                // The name goes too, and with it a search still waiting for typing to pause.
+                setQuery('');
                 setMode('board');
-                setView({ kind: 'start' });
               }}
             />
           </div>
@@ -324,8 +347,8 @@ export function SearchScreen() {
                   autoCapitalize="off"
                   autoCorrect="off"
                   enterKeyHint="go"
-                  aria-invalid={shownError !== null}
-                  aria-describedby={shownError ? 'review-error' : many ? 'review-note' : undefined}
+                  aria-invalid={problem !== null}
+                  aria-describedby={problem ? 'review-error' : many ? 'review-note' : undefined}
                   className={styles.paste}
                   onChange={(event) => {
                     setPasted(event.target.value);
@@ -345,13 +368,9 @@ export function SearchScreen() {
                   }}
                 />
               </label>
-              {shownError ? (
+              {problem ? (
                 <p id="review-error" role="alert" className={`${styles.error} t-caption appear`}>
-                  {shownError === 'unsupported'
-                    ? text.search.pgnUnsupported
-                    : shownError === 'tooLong'
-                      ? text.search.pgnTooLong
-                      : text.search.pgnInvalid}
+                  {problem}
                 </p>
               ) : (
                 many > 0 &&
@@ -368,9 +387,6 @@ export function SearchScreen() {
               <div aria-live="polite">
                 {view.kind === 'busy' && (
                   <p className={`${styles.note} t-caption c-2`}>{text.search.searching}</p>
-                )}
-                {view.kind === 'message' && (
-                  <p className={`${styles.note} t-caption c-2 appear`}>{view.text}</p>
                 )}
               </div>
               <button
@@ -391,7 +407,12 @@ export function SearchScreen() {
                   if (name.trim()) void openChessCom(view.link, name);
                 }}
               >
-                <p id="chesscom-who" className="t-body c-2">
+                <p
+                  key={view.text}
+                  id="chesscom-who"
+                  role={nameFailed ? 'alert' : undefined}
+                  className={nameFailed ? `${styles.error} t-caption` : 't-body c-2'}
+                >
                   {view.text}
                 </p>
                 <div className={styles.pasteField}>
@@ -402,6 +423,7 @@ export function SearchScreen() {
                     id="chesscom-name"
                     value={name}
                     placeholder={text.search.chesscomName}
+                    aria-invalid={nameFailed}
                     aria-describedby="chesscom-who"
                     autoComplete="off"
                     autoCapitalize="off"
@@ -449,8 +471,8 @@ export function SearchScreen() {
               type="button"
               className={`${styles.rowCard} ${styles.findCard} pressable`}
               onClick={() => {
+                leave();
                 setMode('find');
-                setView({ kind: 'start' });
               }}
             >
               <span aria-hidden="true" className={`${styles.chip} icon-chip`}>
@@ -496,19 +518,30 @@ export function SearchScreen() {
               autoCapitalize="off"
               spellCheck={false}
               enterKeyHint="search"
+              aria-invalid={failure !== null}
+              aria-describedby={failure ? 'find-error' : undefined}
               className={styles.input}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                if (view.kind === 'message') setView({ kind: 'start' });
+              }}
             />
           </form>
+          {failure && (
+            <p
+              id="find-error"
+              role="alert"
+              className={`${styles.error} ${styles.findError} t-caption appear`}
+            >
+              {failure}
+            </p>
+          )}
           <div className={styles.body} aria-live="polite">
             {view.kind === 'start' && (
               <p className={`${styles.publicNote} t-caption c-3`}>{text.search.publicNote}</p>
             )}
             {view.kind === 'busy' && (
               <p className={`${styles.message} t-body c-2`}>{text.search.searching}</p>
-            )}
-            {view.kind === 'message' && (
-              <p className={`${styles.message} t-body c-2 appear`}>{view.text}</p>
             )}
             {view.kind === 'players' && (
               <div className={styles.results}>

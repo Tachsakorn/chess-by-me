@@ -45,6 +45,8 @@ for (const [width, height, side, phone] of [
       const review = await board(page);
       await page.goto(`/study/${encodeURIComponent('lichess:f6WkG3uO#15')}`);
       const study = await board(page);
+      await page.goto('/study/practice/opening');
+      const practice = await board(page);
       await page.goto('/analysis');
       const analysis = await board(page);
 
@@ -54,6 +56,7 @@ for (const [width, height, side, phone] of [
       expect(analysis).toEqual(review);
       expect(mirror).toEqual(review);
       expect(study).toEqual(review);
+      expect(practice).toEqual(review);
     });
   });
 }

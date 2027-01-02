@@ -552,6 +552,36 @@ export const en = {
       missingBody:
         'It may come from a game that is no longer on this device, or from a move made on low time.',
     },
+    /** The public puzzles (R5): Lichess puzzles, for a reader with few of their own. */
+    practice: {
+      /** The group on the hub, under Topics. */
+      group: 'Not from your games',
+      note: 'Puzzles from Lichess, near your rating. Downloaded once, then they work offline.',
+      /** Not "a better move", as on the reader's own puzzles: nobody made a worse one before. */
+      findBest: (side: 'white' | 'black') =>
+        `Find the best move for ${side === 'white' ? 'White' : 'Black'}`,
+      source: (rating: number) => `Not from your games · rated ${rating}`,
+      rightTitle: (san: string) => `${san} is right`,
+      rightLine: 'Now find the next move.',
+      /** No quality name: no engine has looked at a wrong move here. */
+      wrongTitle: (san: string) => `${san} isn't the move`,
+      solvedTitle: 'Solved',
+      solvedLine: 'You found every move.',
+      /** The row under the board: "Middlegame · not from your games". The smallest phones leave the
+       *  topic out (the screen's title says it), and the rest gets a capital letter. */
+      progressTopic: (topic: string) => `${topic} · `,
+      progress: 'not from your games',
+      /** Spoken (not shown): the stored reply, which only the board shows. */
+      replied: (san: string) => `The reply is ${san}.`,
+      /** Spoken while the puzzles are read or downloaded. */
+      loading: 'Getting the puzzles',
+      failedTitle: "Couldn't get these puzzles",
+      failedBody: 'Connect to the internet once, and they stay on this device.',
+      retry: 'Try again',
+      doneTitle: 'Every puzzle solved',
+      doneBody: (total: number) => `You solved all ${total} puzzles of this topic.`,
+      backToStudy: 'Back to Study',
+    },
   },
   search: {
     title: 'Board',
@@ -735,6 +765,7 @@ export const en = {
         body: [
           'Your usernames, the games the app loads, their reviews, your ratings and where you stopped in each game.',
           'Mirror: what it learns from your games, the games you play against it and its settings.',
+          'Study: how each puzzle went, and the Lichess puzzles you open. Those come with the app, not from Lichess.',
           'Engine results for positions already analyzed, so the next analysis is faster. Positions only, no names or games; up to about 50 MB.',
           'All of it stays in this browser. None of it is sent to the maker of the app.',
         ],

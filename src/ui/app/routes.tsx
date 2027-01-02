@@ -14,6 +14,7 @@ import { LicensesScreen } from '@/ui/screens/settings/LicensesScreen';
 import { PrivacyScreen } from '@/ui/screens/settings/PrivacyScreen';
 import { SettingsScreen } from '@/ui/screens/settings/SettingsScreen';
 import { RailLayout } from '@/ui/components/SideRail';
+import { PublicPuzzleScreen } from '@/ui/study/PublicPuzzleScreen';
 import { StudyPuzzleScreen } from '@/ui/study/StudyPuzzleScreen';
 import { StudyScreen } from '@/ui/study/StudyScreen';
 import { WelcomeScreen } from '@/ui/screens/welcome/WelcomeScreen';
@@ -45,6 +46,8 @@ const screens: RouteObject[] = [
   // readers to /courses, which now opens Study.
   { path: '/study', element: <StudyScreen /> },
   { path: '/study/:puzzleId', element: <StudyPuzzleScreen /> },
+  // Public puzzles of one topic (R5), for a reader with few of their own.
+  { path: '/study/practice/:topic', element: <PublicPuzzleScreen /> },
   { path: '/courses', element: <Navigate to="/study" replace /> },
   { path: '/search', element: <SearchScreen /> },
   { path: '/settings', element: <SettingsScreen /> },

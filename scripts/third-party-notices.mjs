@@ -28,7 +28,8 @@ const CREDITS = `Credits that are not packages
 - Lichess (lichess.org): the game accuracy method (win percentage, move accuracy, volatility
   weights, harmonic mean) follows Lichess's published method,
   https://lichess.org/page/accuracy. Opening names: lichess-org/chess-openings (CC0-1.0),
-  https://github.com/lichess-org/chess-openings.
+  https://github.com/lichess-org/chess-openings. Public puzzles in Study: the Lichess puzzle
+  database (CC0-1.0), https://database.lichess.org; not endorsed by Lichess.
 - Mirror's Chess.com to Lichess rating scale: Théophile Wallez, "What is a Lichess rating worth on
   Chess.com? An empirical conversion" (v1.0.0, 2026), CC BY 4.0,
   https://github.com/theophile-wallez/lichess-chesscom-ratings. Used read backward (Chess.com to

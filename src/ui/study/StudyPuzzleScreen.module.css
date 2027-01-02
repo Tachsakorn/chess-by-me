@@ -132,6 +132,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A public puzzle's row on the smallest phones: the board is too narrow for the topic as well, and
+   the title over the board says it. Beside a count of three figures the rest takes two lines. */
+@media (max-width: 359px) {
+  .progressText > .progressSource {
+    white-space: normal;
+  }
+  .progressSource > span {
+    display: none;
+  }
+  .progressSource::first-letter {
+    text-transform: uppercase;
+  }
+}
 .progressBar {
   display: block;
   height: 3px;

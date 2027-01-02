@@ -167,6 +167,8 @@
   --eval-black: #1c1c1e;
   --eval-mid: rgba(118, 118, 123, 0.55);
   --eval-radius: var(--r-board) 0 0 var(--r-board);
+  /* round the black pieces taken in the player strips: none on a light ground, a light line in dark */
+  --taken-outline: none;
 
   /* colour: boards (light / dark squares). Walnut + Forest (owner, 2026-12-01): the wood board is
      the board of every big board and of the small boards with no colours of their own */

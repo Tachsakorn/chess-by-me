@@ -94,6 +94,12 @@
   --glass-bg: rgba(21, 21, 23, 0.72);
   --shadow-glass: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
 
+  /* the black pieces taken, in the player strips: a thin light line round each, or they vanish on
+     the dark ground (UX review item 33). Four faint glows on top of one another: even all round and
+     sharp from 1x to 3x screens, where shadows moved by half a pixel lost their right edge */
+  --taken-outline: drop-shadow(0 0 0.4px var(--text)) drop-shadow(0 0 0.4px var(--text))
+    drop-shadow(0 0 0.4px var(--text)) drop-shadow(0 0 0.4px var(--text));
+
   /* where a picked-up piece can go, on the wood board */
   --board-dest: rgba(28, 28, 30, 0.32);
 }

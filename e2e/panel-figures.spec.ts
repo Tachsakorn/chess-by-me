@@ -54,6 +54,9 @@ for (const [width, height] of [
   [430, 739],
   [375, 667],
   [390, 844],
+  // Two columns (UX review item 32): the numbers were missing on the moves that went wrong.
+  [1180, 820],
+  [1024, 768],
 ] as const) {
   test(`panel figures - ${width}x${height}: on every move, nothing cut`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -68,9 +71,7 @@ for (const [width, height] of [
       .boundingBox();
     const { missing, cut } = await everyMove(page);
     expect(cut).toEqual([]);
-    // Short screens (under 760px high, Safari with its bars): the figures on every move. A tall
-    // screen is as before: a move whose label is long (Inaccuracy) leaves them out there.
-    if (height < 760) expect(missing).toEqual([]);
+    expect(missing).toEqual([]);
     // Board and graph as before.
     expect(await page.locator('cg-board').first().boundingBox()).toEqual(board);
     void graph;

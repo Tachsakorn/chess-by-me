@@ -23,7 +23,7 @@ export function LicensesScreen() {
       </header>
       <Group note={text.note} className={styles.group}>
         {LICENSES.map((item) => (
-          <Row key={item.name} label={item.name} value={item.license} href={item.href} />
+          <Row key={item.name} label={item.name} wrap value={item.license} href={item.href} />
         ))}
       </Group>
       <Group className={styles.group}>

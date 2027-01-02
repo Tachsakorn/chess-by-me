@@ -31,6 +31,8 @@ export function Group({
 
 interface RowProps {
   label: ReactNode;
+  /** The label goes on to another line rather than end in "…". */
+  wrap?: boolean;
   /** v6: an icon chip before the label (rows of a `card` group). */
   icon?: IconName;
   value?: ReactNode;
@@ -120,6 +122,7 @@ function RowIcon({ name }: { name: IconName }) {
 /** One 48px row: label, value, chevron when it leads somewhere. */
 export function Row({
   label,
+  wrap,
   icon,
   value,
   dot,
@@ -136,7 +139,7 @@ export function Row({
   const body = (
     <>
       {icon && <RowIcon name={icon} />}
-      <span className={`${styles.label} t-row`}>{label}</span>
+      <span className={`${styles.label}${wrap ? ` ${styles.wraps}` : ''} t-row`}>{label}</span>
       {dot && (
         <span className={styles.dot} role="img" aria-label={dotLabel} aria-hidden={!dotLabel} />
       )}

@@ -8,12 +8,8 @@
 }
 
 .header {
-  /* a hub title where Home and My Games have it */
+  /* the title starts at --safe-top, as on every tab (UX 45) */
   padding: var(--safe-top) var(--gutter) 0;
-  min-height: calc(var(--safe-top) + 56px);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
 }
 
 /* ---- the status card: a white inset group, its title 20/600 ---- */

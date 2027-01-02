@@ -107,6 +107,13 @@
     min-height: 16px;
   }
 }
+/* From a tablet up no thumb reaches for the foot of the screen: Continue follows the field (UX 25). */
+@media (min-width: 600px) {
+  .spacer {
+    flex: none;
+    height: 24px;
+  }
+}
 
 .primary {
   width: 100%;

@@ -55,7 +55,8 @@
   white-space: nowrap;
 }
 /* A switch row's label goes on to a second line rather than end in "…" where it does not fit
-   ("Background analysis" on a 320 screen, owner 2026-12-16): the switch cannot give up width. */
+   ("Background analysis" on a 320 screen, owner 2026-12-16): the switch cannot give up width.
+   A licence's name does too (UX 44): it is the credit we owe. */
 .wraps {
   white-space: normal;
   text-overflow: clip;

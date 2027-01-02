@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './support';
-import { ALL, menuFree, changeSavedAnalysis, type Local } from './studySupport';
+import { ALL, menuFree, changeSavedAnalysis, topics, type Local } from './studySupport';
 
 /** Study: the Study hub: the next puzzle, the topics and every state (split from study.spec.ts, test-speed round 2026-12-08). */
 
@@ -89,8 +89,8 @@ test('study - the hub: the next puzzle, then the topics with what is left', asyn
   );
   // No puzzles in these topics: shown, not tappable.
   for (const name of ['Endgame', 'Tactics']) {
-    await expect(main.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
-    await expect(main.getByText(name, { exact: true })).toBeVisible();
+    await expect(topics(page).getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
+    await expect(topics(page).getByText(name, { exact: true })).toBeVisible();
   }
   await expect(main.getByText('None yet')).toHaveCount(2);
   await expect(main.getByText('5 puzzles from 3 analyzed games')).toBeVisible();
@@ -118,9 +118,7 @@ test('study - a solved puzzle is left out of the next one and the counts', async
   );
 });
 
-test('study - analysed games with no clear mistakes: say so, and go to Games', async ({
-  page,
-}) => {
+test('study - analysed games with no clear mistakes: say so, and go to Games', async ({ page }) => {
   await seed(page, '/study', 'LAGvRNey');
   await expect(page.getByText('No clear mistakes yet')).toBeVisible();
   await page.getByRole('link', { name: 'Go to Games' }).click();
@@ -242,7 +240,7 @@ test('study - every puzzle solved: say so, and the topics are not tappable', asy
   // No "Next puzzle" heading when there is none left.
   await expect(main.getByRole('heading', { name: 'Next puzzle' })).toHaveCount(0);
   await expect(main.getByText('All solved')).toHaveCount(2);
-  await expect(main.getByRole('link', { name: /Opening|Middlegame/ })).toHaveCount(0);
+  await expect(topics(page).getByRole('link')).toHaveCount(0);
   await main.getByRole('link', { name: 'Go to Games' }).click();
   await expect(page).toHaveURL(/\/games$/);
 });

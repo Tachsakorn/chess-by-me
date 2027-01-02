@@ -244,9 +244,9 @@ export function MovePanel({
           <span className={`${styles.eval} t-body w-700 c-3 tabular`}>{shown.evalText}</span>
         )}
       </div>
-      {/* No room beside the move (a short screen, where the panel is as narrow as the board):
-          the figures take a line of their own, where "Win chance dropped" is left out (1.1.1,
-          Fable review 1.1 B6-02). */}
+      {/* No room beside the move (a narrow side column, a short screen): the figures take a line of
+          their own (1.1.1, Fable review 1.1 B6-02; UX review item 32). On a short screen "Win
+          chance dropped" is left out for it. */}
       {shown.evalText && hideEval && (
         <p className={`${styles.evalLine} t-body w-700 c-3 tabular`}>{shown.evalText}</p>
       )}

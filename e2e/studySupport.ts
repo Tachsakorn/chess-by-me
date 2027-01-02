@@ -11,6 +11,13 @@ export type Local = typeof import('../src/data/local');
 
 export const ALL = 'LAGvRNey,HKl8S22m,f6WkG3uO';
 export const menuFree = (page: Page) => page.getByRole('main');
+/** The hub's list of the reader's own topics, and under it the public puzzles (R5). */
+const hubGroup = (page: Page, title: string) =>
+  menuFree(page)
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+export const topics = (page: Page) => hubGroup(page, 'Topics');
+export const publicGroup = (page: Page) => hubGroup(page, 'Not from your games');
 
 /**
  * Changes a saved analysis straight in the store (the app's own writer refuses one that breaks

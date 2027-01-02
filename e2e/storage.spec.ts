@@ -412,3 +412,49 @@ test('storage - the back-fill cursor is kept, and its waiting games keep their p
     afterDelete: none,
   });
 });
+
+test('storage - a public puzzle topic is kept, and Clear saved data removes it', async ({
+  page,
+}) => {
+  // R5: the file comes from the app's own site once; after that the device has it.
+  await freshPage(page);
+  const files: string[] = [];
+  page.on('request', (request) => {
+    // Fetches only: on the dev server the addresses of the four files are modules, asked for too.
+    if (request.resourceType() === 'fetch') files.push(new URL(request.url()).pathname);
+  });
+  const result = await page.evaluate(async () => {
+    const LOADER_PATH = '/src/data/publicPuzzles.ts'; // page addresses, not files for the type checker
+    const STORE_PATH = '/src/data/local.ts';
+    const { loadPublicPuzzles } = (await import(
+      LOADER_PATH
+    )) as typeof import('../src/data/publicPuzzles');
+    const { local } = (await import(STORE_PATH)) as Local;
+    const open = async () => {
+      const got = await loadPublicPuzzles('endgame');
+      return got.ok ? got.puzzles.length : 0;
+    };
+    const first = await open();
+    const again = await open();
+    const other = await local.getPublicPuzzles('opening');
+    // Disconnecting an account leaves them: they belong to none.
+    await local.deleteOwner('lichess:me');
+    const afterDisconnect = (await local.getPublicPuzzles('endgame')) !== undefined;
+    await local.clearAll();
+    return {
+      first,
+      again,
+      other,
+      afterDisconnect,
+      afterClear: await local.getPublicPuzzles('endgame'),
+    };
+  });
+  expect(result).toEqual({
+    first: 1500,
+    again: 1500,
+    other: undefined,
+    afterDisconnect: true,
+    afterClear: undefined,
+  });
+  expect(files).toEqual(['/src/data/publicPuzzles/endgame.json']);
+});

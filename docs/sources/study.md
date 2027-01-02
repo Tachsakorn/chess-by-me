@@ -3,7 +3,8 @@
 Study, phase 1 (R2). The spec is `docs/superpowers/specs/2026-12-07-study-roadmap-design.md` and the
 plan is `docs/superpowers/plans/2026-12-07-r2-study-phase1.md`. Numbers marked (est.) are starting
 values that the owner tunes after trying Study on their own games (spec section 7). No code is
-copied from lila or Chesskit. The puzzles are this app's own saved analyses, not a puzzle database.
+copied from lila or Chesskit. The puzzles are this app's own saved analyses; the public puzzles (R5,
+last section) are the one exception.
 
 ## Phase (`phase.ts`)
 
@@ -113,3 +114,50 @@ copied from lila or Chesskit. The puzzles are this app's own saved analyses, not
   - Giving mate still proves it at once (unchanged): a won result is 1 for the mover.
 - The engine's replies come from the live evaluation of each new position (as on the review screen
   with `tried.evals`), never from the saved game evaluations.
+
+## Public puzzles (R5, `scripts/build-public-puzzles.mjs`, `src/data/publicPuzzles/`)
+
+For a reader whose own games give fewer than 20 puzzles. The plan is
+`docs/superpowers/plans/2026-12-31-r5-public-puzzles.md`. Every rule below is this project's own
+choice (est. where a number is not explained); the pure ones are in `scripts/public-puzzle-rules.mjs`.
+
+- **Source:** the Lichess puzzle database, `lichess_db_puzzle.csv.zst`, CC0-1.0,
+  https://database.lichess.org. Data only: no code of `ornicar/lichess-puzzler` or lila (AGPL-3.0).
+- **Filter:** `RatingDeviation` at most 90, `Popularity` at least 90, `NbPlays` at least 500, rating
+  600 to 2399, at most 4 moves by the reader.
+- **Topic:** `studyPhase` (above) on the position the reader gets, with no book ply. A middlegame
+  position goes to Tactics when Lichess tags it with a named motif or a mate (`MOTIFS`).
+- **Which 1,500 of a topic:** evenly from nine rating bands of 200, most popular first, then most
+  played, then by id. One puzzle per source game, and one per position (the same opening trap is
+  reached in many games). A band that runs out is filled from the nearest bands.
+- **Checked by our engine:** Stockfish 17.1 lite, depth 18, two lines, 16 MB hash, a cleared engine
+  for each position (as Game Review). At every position the reader gets, the engine's first move must be the
+  stored one and its second at least 0.10 expected points worse (where Mistake starts,
+  `LOSS_BELOW`; `expectedPointsFor`). At the last move of a mating line only the first half is
+  asked: any mate is accepted there in the app. A refused puzzle gives its place to the next one.
+- **The run (2027-01-01):** the file with `Last-Modified` 2026-12-01 20:55:29 GMT, 311,006,374 bytes.
+
+  | What | Number |
+  |---|---|
+  | Puzzles read | 6,217,718 |
+  | Left by the filter | 1,998,654 (Opening 42,522 · Middlegame 510,612 · Endgame 274,733 · Tactics 1,170,787) |
+  | Checked by the engine | 6,043 |
+  | Refused | 43: another first move 34, second move too good 9 (Opening 6 · Middlegame 3 · Endgame 5 · Tactics 29) |
+  | Shipped | 6,000, with 14,119 positions for the reader; every band full (166 or 167), none filled from another |
+  | Time | about 31 minutes for 5,570 puzzles, two engines, Node, the owner's desktop |
+
+- **Left out of the files:** the link to the game (it leads to real players), themes, opening tags.
+- **Judging a move (`src/ui/study/publicPuzzles.ts`):** the stored answer is right, and so is any
+  checkmate; every other move is wrong. No engine runs in the app for these.
+- **Level:** the primary account's rapid, else blitz, else bullet, else the other account's; a
+  Chess.com rating through `lichessEquivalent` (`mirror.md`). 1200 when none is known (est.). A
+  game rating is not a puzzle rating: it is only where to begin.
+- **When the group shows (`showPublic`):** fewer than 20 of the reader's own puzzles are open, or one
+  public puzzle has been tried (est., the owner's choice of 2026-12-31). Public puzzles never count in
+  the reader's own numbers.
+- **Which one is next (`nextPublicPuzzle`):** never a solved one. Untried ones first, then failed or
+  shown ones, then those opened this visit; within each, the nearest to the level, the easier of two
+  as near.
+- **What is kept:** the result under `public:<topic>:<id>`, with `tries`: the first move, and one more
+  for each wrong move after it. The topic's file is kept in the app's storage, so it outlives an
+  app update; a copy of another set version, or a damaged one, is fetched again.

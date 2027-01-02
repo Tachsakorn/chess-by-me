@@ -35,7 +35,9 @@ analysed by the app itself. How the app is built, and why, is in the
   an evaluation bar.
 - **Study.** Puzzles made from the mistakes in your own analysed games, sorted into opening,
   middlegame, endgame and tactics. A solved puzzle is played on against the engine's best replies.
-  Puzzles can be solved with the keyboard alone.
+  Puzzles can be solved with the keyboard alone. While your own games give few puzzles, there are
+  6,000 more from Lichess in the same four topics, chosen near your rating; a topic is downloaded
+  once and then works offline.
 - **Mirror.** A bot that plays like you: it opens with the moves you play and slips where you tend
   to slip, learnt from your own analysed games. Analyse a batch of your games to make it closer to
   you; with Auto-adjust, Serious games against it make it a little stronger or weaker. Without an
@@ -137,6 +139,8 @@ analysis and data layers.
   Lichess code); see `docs/sources/accuracy-rating.md`.
 - **[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)** (CC0-1.0):
   opening names.
+- **[Lichess puzzle database](https://database.lichess.org)** (CC0-1.0): the puzzles in Study that
+  are not from your own games; see `docs/sources/study.md`.
 - **Lichess open database** (CC0-1.0) and the **Lichess–Chess.com rating conversion** by Théophile
   Wallez (CC-BY-4.0): Mirror's starting figures; see `docs/sources/mirror.md`.
 - **Fonts**: the device's own system font for text; Fraunces (SIL Open Font License 1.1) for
